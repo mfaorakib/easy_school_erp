@@ -120,7 +120,7 @@ class TransactionController extends Controller
             'payment_method'  => ['required', 'string', 'max:30'],
             'reference'       => ['nullable', 'string', 'max:255'],
             'note'            => ['nullable', 'string'],
-            'attachment'      => ['nullable', 'file', 'max:4096'],
+            'attachment'      => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf'],
         ]);
 
         $data = $request->only('type', 'account_head_id', 'bank_account_id', 'title', 'amount', 'transaction_date', 'payment_method', 'reference', 'note');

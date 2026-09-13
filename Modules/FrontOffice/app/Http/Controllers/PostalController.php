@@ -82,7 +82,7 @@ class PostalController extends Controller
             'address'      => ['nullable', 'string', 'max:255'],
             'postal_date'  => ['required', 'date'],
             'note'         => ['nullable', 'string'],
-            'attachment'   => ['nullable', 'file', 'max:4096'],
+            'attachment'   => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
         ]);
 
         $data = $request->only('type', 'title', 'party', 'reference_no', 'address', 'postal_date', 'note');

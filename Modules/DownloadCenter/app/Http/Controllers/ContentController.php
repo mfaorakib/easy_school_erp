@@ -89,7 +89,7 @@ class ContentController extends Controller
             'audiences'       => ['array'],
             'audiences.*'     => ['in:all,admin,teacher,student,parent'],
             'external_url'    => ['nullable', 'url'],
-            'file'            => ['nullable', 'file', 'max:5120'],
+            'file'            => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,mp3,mp4'],
             'publish_date'    => ['nullable', 'date'],
             'is_published'    => ['nullable', 'boolean'],
         ]);

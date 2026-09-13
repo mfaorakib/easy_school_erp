@@ -35,7 +35,7 @@ class GroupChatController extends Controller
     {
         $request->validate([
             'body'       => ['required_without:attachment', 'nullable', 'string'],
-            'attachment' => ['nullable', 'file', 'max:5120'],
+            'attachment' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip'],
         ]);
 
         $data = [

@@ -72,7 +72,7 @@ class ComplaintController extends Controller
             'action_taken'      => ['nullable', 'string'],
             'assigned_to'       => ['nullable', 'exists:staff,id'],
             'status'            => ['required', 'in:open,in_progress,resolved'],
-            'attachment'        => ['nullable', 'file', 'max:4096'],
+            'attachment'        => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
         ]);
 
         $data = $request->only(
