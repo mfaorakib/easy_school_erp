@@ -43,6 +43,14 @@ services:
         value: en
       - key: APP_FAKER_LOCALE
         value: en_US
+      # First-boot-only password for the seeded admin@easyschool.test
+      # super-admin account (Modules/Access/database/seeders/AdminUserSeeder.php
+      # only sets this on creation, never on later boots, so changing it here
+      # after the admin already exists has no effect - change the password
+      # from inside the app instead). Set a real password before the first
+      # deploy; do not leave this unset in production.
+      - key: ADMIN_DEFAULT_PASSWORD
+        sync: false
 
       # --- Logging (stderr so Render's log viewer captures it) ---
       - key: LOG_CHANNEL

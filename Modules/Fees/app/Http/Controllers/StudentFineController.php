@@ -4,6 +4,8 @@ namespace Modules\Fees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
@@ -14,8 +16,16 @@ use Modules\Fees\Services\StudentFineService;
  * Ad-hoc, one-off student fines (disciplinary/other reasons) — separate from
  * the structured Fee Group/Type/Master/Assignment collection flow.
  */
-class StudentFineController extends Controller
+class StudentFineController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:fees.view', only: ['index', 'receipt']),
+            new Middleware('permission:fees.collect', only: ['store', 'collect']),
+        ];
+    }
+
     public function __construct(private readonly StudentFineService $service) {}
 
     public function index(Request $request)

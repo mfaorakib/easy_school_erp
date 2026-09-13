@@ -4,13 +4,25 @@ namespace Modules\Fees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\Fees\Models\FeeGroup;
 use Modules\Fees\Models\FeeMaster;
 use Modules\Fees\Models\FeeType;
 
-class FeeMasterController extends Controller
+class FeeMasterController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:fees.masters.view', only: ['index']),
+            new Middleware('permission:fees.masters.create', only: ['create', 'store']),
+            new Middleware('permission:fees.masters.edit', only: ['edit', 'update']),
+            new Middleware('permission:fees.masters.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $masters = FeeMaster::with(['group', 'type', 'schoolClass'])->latest()->get();

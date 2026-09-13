@@ -3,10 +3,19 @@
 namespace Modules\Fees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Fees\Models\FeePayment;
 
-class FeePaymentReceiptController extends Controller
+class FeePaymentReceiptController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:fees.view'),
+        ];
+    }
+
     public function show(FeePayment $payment)
     {
         $payment->load(['assignment.student', 'assignment.master.type', 'receiver']);

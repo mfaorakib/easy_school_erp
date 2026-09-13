@@ -4,12 +4,21 @@ namespace Modules\Access\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Access\Services\RoleManagementService;
 use Modules\Access\Support\PermissionRegistry;
 use Spatie\Permission\Models\Role;
 
-class RolePermissionController extends Controller
+class RolePermissionController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:roles.edit'),
+        ];
+    }
+
     public function __construct(private readonly RoleManagementService $roles) {}
 
     public function edit(Role $role)

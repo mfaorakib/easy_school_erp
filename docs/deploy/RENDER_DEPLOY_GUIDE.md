@@ -132,6 +132,7 @@ git push -u origin main
    - `APP_KEY` → ধাপ ১-এ কপি করা `base64:...` মানটি বসান।
    - `APP_URL` → এই মুহূর্তে খালি রাখুন বা যেকোনো placeholder দিন (যেমন `https://placeholder.onrender.com`), কারণ Render সার্ভিস তৈরি হওয়ার **পরেই** আসল URL দেবে। এটি একটু পরে ঠিক করতে হবে (নিচে দেখুন)।
    - `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSL_CA_CONTENT` → ধাপ ৩-এ Aiven থেকে পাওয়া মানগুলো বসান (CA certificate-এর ক্ষেত্রে পুরো multi-line টেক্সটটাই paste করুন, কোনো অংশ বাদ না দিয়ে)।
+   - `ADMIN_DEFAULT_PASSWORD` → একটা শক্তিশালী, আপনার নিজের পছন্দের পাসওয়ার্ড দিন — এটাই হবে `admin@easyschool.test`-এর প্রথমবার লগইনের পাসওয়ার্ড। **ডিফল্ট `password` রাখবেন না।**
    - যদি `.env.render.example` ফাইলে Stripe-সংক্রান্ত কোনো চাবি (যেমন `STRIPE_KEY`, `STRIPE_SECRET`) `sync: false` হিসেবে থাকে, সেগুলোও একইভাবে নিজের মান দিয়ে পূরণ করুন।
 8. সব পূরণ করে চূড়ান্ত **Create**/**Apply** বাটনে ক্লিক করুন। Render এখন কোড টেনে নিয়ে Docker image build করে deploy শুরু করবে — প্রথমবার build হতে (dependency install + build) সাধারণত ৫–১০ মিনিট বা তার বেশি সময় লাগতে পারে।
 9. Build শেষ হয়ে সার্ভিস তৈরি হলে, সার্ভিস পেজের উপরে Render একটি আসল URL দেখাবে, যেমন `https://easyschool-erp-xxxx.onrender.com`। এই URL-টি copy করুন।

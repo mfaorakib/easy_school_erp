@@ -4,11 +4,21 @@ namespace Modules\Fees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Fees\Models\FeePaymentIntent;
 use Modules\Fees\Services\FeePaymentIntentService;
 
-class FeePaymentIntentController extends Controller
+class FeePaymentIntentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:fees.view', only: ['index']),
+            new Middleware('permission:fees.intents.confirm', only: ['confirm', 'reject']),
+        ];
+    }
+
     public function __construct(private readonly FeePaymentIntentService $service) {}
 
     public function index()

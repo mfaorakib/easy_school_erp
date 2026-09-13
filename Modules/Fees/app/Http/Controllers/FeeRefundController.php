@@ -4,12 +4,21 @@ namespace Modules\Fees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Fees\Models\FeePayment;
 use Modules\Fees\Services\FeeService;
 use RuntimeException;
 
-class FeeRefundController extends Controller
+class FeeRefundController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:fees.collect'),
+        ];
+    }
+
     public function store(Request $request, FeePayment $payment, FeeService $fees)
     {
         $data = $request->validate([

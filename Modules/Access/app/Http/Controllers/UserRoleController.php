@@ -5,12 +5,22 @@ namespace Modules\Access\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Hash;
 use Modules\Access\Services\RoleManagementService;
 use Spatie\Permission\Models\Role;
 
-class UserRoleController extends Controller
+class UserRoleController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:users.view', only: ['index', 'edit']),
+            new Middleware('permission:users.assign_role', only: ['update']),
+        ];
+    }
+
     public function __construct(private readonly RoleManagementService $roles) {}
 
     public function index(Request $request)

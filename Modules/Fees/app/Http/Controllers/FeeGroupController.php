@@ -4,10 +4,22 @@ namespace Modules\Fees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Fees\Models\FeeGroup;
 
-class FeeGroupController extends Controller
+class FeeGroupController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:fees.masters.view', only: ['index']),
+            new Middleware('permission:fees.masters.create', only: ['create', 'store']),
+            new Middleware('permission:fees.masters.edit', only: ['edit', 'update']),
+            new Middleware('permission:fees.masters.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         return view('fees::groups.index', ['groups' => FeeGroup::orderBy('name')->get()]);

@@ -4,13 +4,23 @@ namespace Modules\Fees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\Section;
 use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeeMaster;
 use Modules\Fees\Services\FeeService;
 
-class FeeAssignController extends Controller
+class FeeAssignController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:fees.view', only: ['index']),
+            new Middleware('permission:fees.collect', only: ['store']),
+        ];
+    }
+
     public function __construct(private readonly FeeService $service) {}
 
     public function index()
