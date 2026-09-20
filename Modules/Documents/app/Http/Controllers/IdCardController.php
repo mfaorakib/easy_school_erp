@@ -13,6 +13,7 @@ use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Documents\Models\DocumentGenerationLog;
 use Modules\Documents\Models\IdCardTemplate;
+use Modules\Documents\Services\DocumentPrintHistory;
 use Modules\Documents\Services\DocumentService;
 use Modules\HumanResource\Models\Staff;
 
@@ -25,7 +26,7 @@ class IdCardController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request)
+    public function index(Request $request, DocumentPrintHistory $printHistory)
     {
         $templates = IdCardTemplate::active()->orderBy('name')->get();
         $history = DocumentGenerationLog::where('document_type', DocumentGenerationLog::TYPE_ID_CARD)
@@ -59,9 +60,31 @@ class IdCardController extends Controller implements HasMiddleware
             $staff = Staff::where('is_active', true)->orderBy('full_name')->get();
         }
 
-        return view('documents::id_cards.index', compact('templates', 'template', 'templateId', 'classId', 'sectionId', 'students', 'staff', 'history') + [
+        // When each listed holder last had a card printed, so the clerk can see
+        // who is still waiting instead of keeping it in their head.
+        $holders    = $template?->holder_type === 'staff' ? $staff : $students;
+        $printedAt  = $printHistory->lastPrintedFor(
+            DocumentGenerationLog::TYPE_ID_CARD,
+            $template?->holder_type ?? 'student',
+            $holders->pluck('id')->all(),
+        );
+
+        // "Only those not printed yet" -- the reprint case, where re-selecting
+        // by hand from a class list is where mistakes creep in.
+        if ($request->boolean('unprinted_only')) {
+            $holders = $holders->reject(fn ($h) => $printedAt->has($h->id))->values();
+
+            if ($template?->holder_type === 'staff') {
+                $staff = $holders;
+            } else {
+                $students = $holders;
+            }
+        }
+
+        return view('documents::id_cards.index', compact('templates', 'template', 'templateId', 'classId', 'sectionId', 'students', 'staff', 'history', 'printedAt') + [
             'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
+            'unprintedOnly' => $request->boolean('unprinted_only'),
         ]);
     }
 

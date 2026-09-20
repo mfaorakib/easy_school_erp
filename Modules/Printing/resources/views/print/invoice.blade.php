@@ -4,6 +4,10 @@
     .inv{background:#fff;max-width:760px;margin:24px auto;padding:32px 40px;box-shadow:0 14px 36px -18px rgba(2,6,23,.35);
         border:1px solid #e5e7eb;page-break-after:always}
     .inv:last-child{page-break-after:auto}
+    /* mPDF has no :last-child, so the final item is also marked
+       server-side with .is-last -- without it every generated PDF
+       ends on a blank page. */
+    .inv.is-last{page-break-after:auto}
     .inv .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #4f46e5;padding-bottom:12px;margin-bottom:16px}
     .inv .top h2{margin:0;font-size:1.35rem}
     .inv .top .r{text-align:end;font-size:.85rem;color:#64748b}
@@ -25,7 +29,7 @@
 @php $svc = app(\Modules\Printing\Services\PrintService::class); @endphp
 @forelse($invoices as $data)
     @php $rec = $data['record']; @endphp
-    <div class="inv">
+    <div class="inv {{ $loop->last ? 'is-last' : '' }}">
         <div class="top">
             <div><h2>{{ $svc->schoolName() }}</h2><div style="color:#64748b;font-size:.85rem">Fee Statement</div></div>
             <div class="r">Date: {{ now()->format('d M Y') }}</div>

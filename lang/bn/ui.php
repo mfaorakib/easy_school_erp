@@ -167,6 +167,9 @@ return [
     'fields'              => 'ফিল্ড',
     'download_pdf'                 => 'PDF ডাউনলোড',
     'generate_print'      => 'তৈরি ও প্রিন্ট',
+    'last_printed'   => 'সর্বশেষ ছাপা',
+    'never_printed'  => 'এখনো ছাপা হয়নি',
+    'unprinted_only' => 'যাদেরটা এখনো ছাপা হয়নি',
     'select_holders'      => 'প্রাপক নির্বাচন',
     'general'             => 'সাধারণ',
 

@@ -4,6 +4,10 @@
     .msheet{background:#fff;max-width:800px;margin:24px auto;padding:34px 40px;box-shadow:0 14px 36px -18px rgba(2,6,23,.35);
         border:1px solid #e5e7eb;page-break-after:always;position:relative}
     .msheet:last-child{page-break-after:auto}
+    /* mPDF has no :last-child, so the final item is also marked
+       server-side with .is-last -- without it every generated PDF
+       ends on a blank page. */
+    .msheet.is-last{page-break-after:auto}
     .msheet .top{text-align:center;border-bottom:3px double #4f46e5;padding-bottom:12px;margin-bottom:16px}
     .msheet .top h2{margin:0;font-size:1.5rem;color:#1e293b;letter-spacing:.02em}
     .msheet .top .ex{color:#4f46e5;font-weight:700;margin-top:2px}
@@ -28,7 +32,7 @@
 @php $svc = app(\Modules\Printing\Services\PrintService::class); @endphp
 @forelse($sheets as $data)
     @php $r = $data['result']; $rec = $data['record']; @endphp
-    <div class="msheet">
+    <div class="msheet {{ $loop->last ? 'is-last' : '' }}">
         <div class="top">
             <h2>{{ $svc->schoolName() }}</h2>
             <div class="ex">{{ optional($data['exam'])->name }} — Marksheet</div>

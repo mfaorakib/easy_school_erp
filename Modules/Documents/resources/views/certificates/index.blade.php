@@ -41,6 +41,18 @@
                 </div>
             @endif
 
+            @if($template && $template->holder_type !== 'general')
+                <div style="align-self:end">
+                    {{-- Matches the ID card screen: narrows the list to whoever
+                         still needs one, which is the reprint case. --}}
+                    <label style="display:flex;gap:.5rem;align-items:center">
+                        <input type="checkbox" name="unprinted_only" value="1"
+                               onchange="this.form.submit()" {{ $unprintedOnly ? 'checked' : '' }} style="width:auto">
+                        <span>{{ __('ui.unprinted_only') }}</span>
+                    </label>
+                </div>
+            @endif
+
             <div style="align-self:end">
                 <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
             </div>
@@ -75,6 +87,7 @@
                                 <th><input type="checkbox" onclick="this.closest('form').querySelectorAll('input[name=\'holder_ids[]\']').forEach(c=>c.checked=this.checked)"></th>
                                 <th>{{ __('ui.name') }}</th>
                                 <th>Staff ID</th>
+                                <th>{{ __('ui.last_printed') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -83,6 +96,13 @@
                                 <td><input type="checkbox" name="holder_ids[]" value="{{ $s->id }}"></td>
                                 <td>{{ $s->displayName() }}</td>
                                 <td>{{ $s->staff_no }}</td>
+                                <td>
+                                    @if($printedAt->has($s->id))
+                                        {{ $printedAt[$s->id]->generated_at?->format('d M Y') }}
+                                    @else
+                                        <span class="badge">{{ __('ui.never_printed') }}</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                         </tbody>
@@ -110,6 +130,7 @@
                                 <th><input type="checkbox" onclick="this.closest('form').querySelectorAll('input[name=\'holder_ids[]\']').forEach(c=>c.checked=this.checked)"></th>
                                 <th>{{ __('ui.name') }}</th>
                                 <th>Admission</th>
+                                <th>{{ __('ui.last_printed') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -118,6 +139,13 @@
                                 <td><input type="checkbox" name="holder_ids[]" value="{{ $s->id }}"></td>
                                 <td>{{ $s->full_name }}</td>
                                 <td>{{ $s->admission_no }}</td>
+                                <td>
+                                    @if($printedAt->has($s->id))
+                                        {{ $printedAt[$s->id]->generated_at?->format('d M Y') }}
+                                    @else
+                                        <span class="badge">{{ __('ui.never_printed') }}</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                         </tbody>

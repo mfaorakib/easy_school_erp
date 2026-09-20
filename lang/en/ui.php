@@ -167,6 +167,9 @@ return [
     'fields'              => 'Fields',
     'download_pdf'                 => 'Download PDF',
     'generate_print'      => 'Generate & Print',
+    'last_printed'   => 'Last printed',
+    'never_printed'  => 'Not printed yet',
+    'unprinted_only' => 'Only those not printed yet',
     'select_holders'      => 'Select recipients',
     'general'             => 'General',
 

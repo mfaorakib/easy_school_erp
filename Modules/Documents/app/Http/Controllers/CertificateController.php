@@ -13,6 +13,7 @@ use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Documents\Models\CertificateTemplate;
 use Modules\Documents\Models\DocumentGenerationLog;
+use Modules\Documents\Services\DocumentPrintHistory;
 use Modules\Documents\Services\DocumentService;
 use Modules\HumanResource\Models\Staff;
 
@@ -25,7 +26,7 @@ class CertificateController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request)
+    public function index(Request $request, DocumentPrintHistory $printHistory)
     {
         $templates = CertificateTemplate::active()->orderBy('name')->get();
         $history = DocumentGenerationLog::where('document_type', DocumentGenerationLog::TYPE_CERTIFICATE)
@@ -65,6 +66,27 @@ class CertificateController extends Controller implements HasMiddleware
         $classes = SchoolClass::active()->orderBy('name')->get();
         $sections = Section::active()->orderBy('name')->get();
 
+        // Same "who already has one" lookup the ID card screen uses, so the two
+        // screens cannot disagree about what counts as already printed.
+        $holders   = $template?->holder_type === CertificateTemplate::HOLDER_STAFF ? $staff : $students;
+        $printedAt = $printHistory->lastPrintedFor(
+            DocumentGenerationLog::TYPE_CERTIFICATE,
+            $template?->holder_type ?? CertificateTemplate::HOLDER_STUDENT,
+            $holders->pluck('id')->all(),
+        );
+
+        $unprintedOnly = $request->boolean('unprinted_only');
+
+        if ($unprintedOnly) {
+            $holders = $holders->reject(fn ($h) => $printedAt->has($h->id))->values();
+
+            if ($template?->holder_type === CertificateTemplate::HOLDER_STAFF) {
+                $staff = $holders;
+            } else {
+                $students = $holders;
+            }
+        }
+
         return view('documents::certificates.index', compact(
             'templates',
             'template',
@@ -75,7 +97,9 @@ class CertificateController extends Controller implements HasMiddleware
             'staff',
             'classes',
             'sections',
-            'history'
+            'history',
+            'printedAt',
+            'unprintedOnly'
         ));
     }
 

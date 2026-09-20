@@ -167,6 +167,9 @@ return [
     'fields'              => 'الحقول',
     'download_pdf'                 => 'تنزيل PDF',
     'generate_print'      => 'إنشاء وطباعة',
+    'last_printed'   => 'آخر طباعة',
+    'never_printed'  => 'لم تُطبع بعد',
+    'unprinted_only' => 'غير المطبوعة فقط',
     'select_holders'      => 'اختر المستلمين',
     'general'             => 'عام',
 

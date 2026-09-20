@@ -4,6 +4,10 @@
     .pcard{background:#fff;max-width:640px;margin:24px auto;padding:32px 38px;box-shadow:0 14px 36px -18px rgba(2,6,23,.35);
         border:1px solid #e5e7eb;border-top:6px solid #4f46e5;page-break-after:always}
     .pcard:last-child{page-break-after:auto}
+    /* mPDF has no :last-child, so the final item is also marked
+       server-side with .is-last -- without it every generated PDF
+       ends on a blank page. */
+    .pcard.is-last{page-break-after:auto}
     .pcard .top{text-align:center;margin-bottom:14px}
     .pcard .top h2{margin:0;font-size:1.4rem}
     .pcard .top .sub{color:#64748b;font-size:.85rem}
@@ -23,7 +27,7 @@
 @php $svc = app(\Modules\Printing\Services\PrintService::class); @endphp
 @forelse($cards as $data)
     @php $rec = $data['record']; @endphp
-    <div class="pcard">
+    <div class="pcard {{ $loop->last ? 'is-last' : '' }}">
         <div class="top">
             <h2>{{ $svc->schoolName() }}</h2>
             <div class="sub">Academic Progress Card</div>

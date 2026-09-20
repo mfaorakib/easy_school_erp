@@ -16,6 +16,10 @@
           width:{{ $land ? '1040px' : '760px' }};min-height:{{ $land ? '735px' : '1040px' }};
           box-shadow:0 16px 40px -16px rgba(2,6,23,.35);page-break-after:always;overflow:hidden}
     .cert:last-child{page-break-after:auto}
+    /* mPDF has no :last-child, so the final item is also marked
+       server-side with .is-last -- without it every generated PDF
+       ends on a blank page. */
+    .cert.is-last{page-break-after:auto}
     .cert .bgimg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.08}
     @if($borderStyle === 'classic')
     .cert .frame{position:absolute;inset:24px;border:3px solid {{ $accent }};border-radius:6px;pointer-events:none}
@@ -43,7 +47,7 @@
 @section('documents')
 @php $svc = app(\Modules\Documents\Services\DocumentService::class); @endphp
 @forelse($documents as $doc)
-    <div class="cert">
+    <div class="cert {{ $loop->last ? 'is-last' : '' }}">
         @if($template->background_image_path)
             <div class="bgimg" style="background-image:url('{{ \Modules\Documents\Services\DocumentService::media($template->background_image_path) }}')"></div>
         @endif
