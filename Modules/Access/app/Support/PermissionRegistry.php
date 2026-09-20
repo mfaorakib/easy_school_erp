@@ -165,10 +165,10 @@ class PermissionRegistry
                 'download_center.delete' => 'Delete shared content',
             ],
             'Online Exam' => [
-                'online_exam.view'   => 'View question bank/online exams',
-                'online_exam.create' => 'Create questions/online exams',
-                'online_exam.edit'   => 'Edit questions/online exams',
-                'online_exam.delete' => 'Delete questions/online exams',
+                'online_exam.view'   => 'View MCQ bank/online exams',
+                'online_exam.create' => 'Create MCQ questions/online exams',
+                'online_exam.edit'   => 'Edit MCQ questions/online exams',
+                'online_exam.delete' => 'Delete MCQ questions/online exams',
                 'online_exam.take'   => 'Take an assigned online exam',
             ],
             'Behaviour' => [
@@ -236,8 +236,8 @@ class PermissionRegistry
                 'biometric.edit'   => 'Edit devices, test connections, trigger sync, edit thresholds',
                 'biometric.delete' => 'Delete devices and mappings',
             ],
-            'Question Bank' => [
-                'qbank.view'   => 'View chapters, questions, uploads, and papers',
+            'Question Papers (Written)' => [
+                'qbank.view'   => 'View chapters, written questions, uploads, and question papers',
                 'qbank.create' => 'Add chapters/questions, upload PDFs for AI generation, create papers',
                 'qbank.edit'   => 'Edit questions/chapters, approve AI-drafted questions, edit AI settings',
                 'qbank.delete' => 'Delete chapters, questions, uploads, and papers',

@@ -397,8 +397,8 @@ return [
     'downloads'     => 'Downloads',
     'download'      => 'Download',
 
-    'question_bank'    => 'Question Bank',
-    'question_groups'  => 'Question Groups',
+    'question_bank'    => 'MCQ Bank',
+    'question_groups'  => 'MCQ Groups',
     'questions'        => 'Questions',
     'my_exams'         => 'My Exams',
     'take_exam'        => 'Take Exam',
@@ -796,7 +796,7 @@ return [
 
     // Question Bank
     'qb_chapters'               => 'Chapters',
-    'qb_questions'              => 'Questions',
+    'qb_questions'              => 'Written Question Bank',
     'qb_ai_generate'            => 'AI Generate (PDF)',
     'qb_upload_pdf'             => 'Upload PDF',
     'qb_papers'                 => 'Question Papers',

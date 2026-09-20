@@ -392,8 +392,8 @@ return [
     'mobile'      => 'মোবাইল',
     'grand_total' => 'সর্বমোট',
 
-    'question_bank'    => 'প্রশ্ন ব্যাংক',
-    'question_groups'  => 'প্রশ্ন গ্রুপ',
+    'question_bank'    => 'এমসিকিউ ব্যাংক',
+    'question_groups'  => 'এমসিকিউ গ্রুপ',
     'questions'        => 'প্রশ্ন',
     'my_exams'         => 'আমার পরীক্ষা',
     'take_exam'        => 'পরীক্ষা দিন',
@@ -796,7 +796,7 @@ return [
 
     // প্রশ্ন ব্যাংক
     'qb_chapters'               => 'অধ্যায়',
-    'qb_questions'              => 'প্রশ্ন',
+    'qb_questions'              => 'লিখিত প্রশ্ন ব্যাংক',
     'qb_ai_generate'            => 'AI দিয়ে তৈরি (PDF)',
     'qb_upload_pdf'             => 'PDF আপলোড করুন',
     'qb_papers'                 => 'প্রশ্নপত্র',

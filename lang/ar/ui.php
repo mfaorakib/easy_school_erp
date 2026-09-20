@@ -392,8 +392,8 @@ return [
     'mobile'      => 'الجوال',
     'grand_total' => 'المجموع الكلي',
 
-    'question_bank'    => 'بنك الأسئلة',
-    'question_groups'  => 'مجموعات الأسئلة',
+    'question_bank'    => 'بنك الاختيار من متعدد',
+    'question_groups'  => 'مجموعات الاختيار من متعدد',
     'questions'        => 'الأسئلة',
     'my_exams'         => 'امتحاناتي',
     'take_exam'        => 'أداء الامتحان',
@@ -796,7 +796,7 @@ return [
 
     // بنك الأسئلة
     'qb_chapters'               => 'الفصول',
-    'qb_questions'              => 'الأسئلة',
+    'qb_questions'              => 'بنك الأسئلة المقالية',
     'qb_ai_generate'            => 'توليد بالذكاء الاصطناعي (PDF)',
     'qb_upload_pdf'             => 'رفع PDF',
     'qb_papers'                 => 'أوراق الأسئلة',

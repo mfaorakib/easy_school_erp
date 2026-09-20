@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', 'Question Bank')
+@section('title', __('ui.question_bank'))
 
 @section('content')
 <div class="page-head"><h1>{{ $question->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.question_bank') }}</h1>

@@ -175,6 +175,17 @@ class SidebarNav
         'general_settings' => 'সেটিংস সেটিং settings config',
         'holidays'         => 'ছুটি বন্ধ holiday',
         'board_settings'   => 'বোর্ড ইআইআইএন eiin board',
+
+        // "Question bank" means two different screens here -- Online Exam's
+        // on-screen MCQs, and the printed paper module's written questions.
+        // Staff type the same words for both, so each keeps the shared terms
+        // AND the ones that tell them apart.
+        'question_bank'    => 'প্রশ্ন ব্যাংক এমসিকিউ নৈর্ব্যক্তিক বহুনির্বাচনী mcq question bank objective online',
+        'question_groups'  => 'প্রশ্ন গ্রুপ এমসিকিউ বিভাগ mcq question group category',
+        'qb_questions'     => 'প্রশ্ন ব্যাংক লিখিত রচনামূলক সৃজনশীল written question bank essay creative',
+        'qb_papers'        => 'প্রশ্নপত্র প্রশ্ন পত্র সেট question paper set',
+        'qb_chapters'      => 'অধ্যায় চ্যাপ্টার পাঠ chapter',
+        'qb_ai_generate'   => 'এআই কৃত্রিম বুদ্ধিমত্তা পিডিএফ অটো ai pdf generate auto',
     ];
 
     public function __construct(
