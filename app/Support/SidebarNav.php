@@ -367,7 +367,7 @@ class SidebarNav
             ['key' => 'human_resource', 'label' => __('ui.hr'), 'icon' => 'fa-solid fa-users', 'groups' => ['hr', 'leave', 'payroll']],
             ['key' => 'finance', 'label' => __('ui.nav_finance'), 'icon' => 'fa-solid fa-sack-dollar', 'groups' => ['fees', 'accounting', 'wallet', 'assets']],
             ['key' => 'store', 'label' => __('ui.inventory'), 'icon' => 'fa-solid fa-boxes-stacked', 'groups' => ['inventory']],
-            ['key' => 'student_services', 'label' => __('ui.nav_student_services'), 'icon' => 'fa-solid fa-graduation-cap', 'groups' => ['library', 'transport', 'dormitory', 'behaviour', 'alumni']],
+            ['key' => 'student_services', 'label' => __('ui.nav_student_services'), 'icon' => 'fa-solid fa-hands-holding-child', 'groups' => ['library', 'transport', 'dormitory', 'behaviour', 'alumni']],
             ['key' => 'communication', 'label' => __('ui.communication'), 'icon' => 'fa-solid fa-bullhorn', 'groups' => ['communication', 'chat', 'front_office']],
             ['key' => 'reports', 'label' => __('ui.reports'), 'icon' => 'fa-solid fa-chart-bar', 'groups' => ['reports']],
             ['key' => 'documents_print', 'label' => __('ui.nav_documents_print'), 'icon' => 'fa-solid fa-print', 'groups' => ['documents', 'print_center']],
