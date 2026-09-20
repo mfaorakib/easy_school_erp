@@ -31,6 +31,7 @@ class SidebarManagerController extends Controller implements HasMiddleware
         protected SidebarNav $nav,
         protected SidebarPositionService $positions,
         protected SidebarVisibilityService $visibility,
+        protected \App\Support\FeatureLicense $licence,
     ) {
     }
 
@@ -40,9 +41,27 @@ class SidebarManagerController extends Controller implements HasMiddleware
         $groupLabels = $this->nav->groups(); // ['key' => ['label' => ..., ...], ...] — use $groupLabels[$key]['label'] to display a sub-group's name
         $sectionKeys = array_column($sections, 'key');
 
+        // A group the school has not licensed is absent from its sidebar, so
+        // offering Super Admin ordering and hide/show controls for it would
+        // be arranging something nobody can see. Dropped from this screen
+        // only; the saved positions stay in the database untouched, so the
+        // group returns to its old place the moment a licence is activated.
+        $groupLabels = array_filter(
+            $groupLabels,
+            fn ($k) => ! $this->licence->hidesGroup($k),
+            ARRAY_FILTER_USE_KEY
+        );
+
         // For each section, compute the customized sub-group order to actually display.
-        $sections = array_map(function ($section) {
-            $section['orderedGroups'] = $this->positions->orderedKeys($section['key'], $section['groups']);
+        $sections = array_map(function ($section) use ($groupLabels) {
+            $section['groups'] = array_values(array_filter(
+                $section['groups'],
+                fn ($k) => isset($groupLabels[$k])
+            ));
+            $section['orderedGroups'] = array_values(array_filter(
+                $this->positions->orderedKeys($section['key'], $section['groups']),
+                fn ($k) => isset($groupLabels[$k])
+            ));
             return $section;
         }, $sections);
 

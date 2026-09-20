@@ -191,6 +191,7 @@ class SidebarNav
     public function __construct(
         private readonly SidebarPositionService $positions,
         private readonly SidebarVisibilityService $visibility,
+        private readonly \App\Support\FeatureLicense $licence,
     ) {}
 
     /** Every leaf sub-group (label + real links), keyed by a stable slug. Each link is [slug, label, url, active, permission]. */
@@ -582,10 +583,12 @@ class SidebarNav
 
     /**
      * Render-ready sub-groups for one section: admin-ordered, with any
-     * Admin-hidden groups (and, within each surviving group, any
-     * Admin-hidden or not-permitted links) removed, and any group left with
-     * no visible links after that filtering dropped entirely (so no empty
-     * group header renders). The Sidebar Manager itself does NOT use this —
+     * UNLICENSED group removed outright (a feature the school has not
+     * bought is absent rather than present-but-403), any Admin-hidden
+     * groups (and, within each surviving group, any Admin-hidden or
+     * not-permitted links) removed, and any group left with no visible
+     * links after that filtering dropped entirely (so no empty group header
+     * renders). The Sidebar Manager itself does NOT use this —
      * it calls orderedGroupKeys()/groups() directly and unfiltered.
      */
     public function renderableSubgroups(array $section): \Illuminate\Support\Collection
@@ -593,6 +596,7 @@ class SidebarNav
         $groupsByKey = $this->groups();
 
         return collect($this->orderedGroupKeys($section))
+            ->reject(fn ($k) => $this->licence->hidesGroup($k))
             ->reject(fn ($k) => $this->isHiddenForCurrentUser($k))
             ->map(function ($k) use ($groupsByKey) {
                 if (! isset($groupsByKey[$k])) {

@@ -487,7 +487,6 @@
         it; it never invents or alters any route.
     --}}
     @php($sidebarNav = app(\App\Support\SidebarNav::class))
-    @php($nav = $sidebarNav->groups())
     @php($navSections = $sidebarNav->orderedSections())
     {{--
         data-turbo-permanent (id="esSidebar"): Turbo Drive matches elements by
