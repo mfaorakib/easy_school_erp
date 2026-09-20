@@ -31,5 +31,9 @@
     "Leave": true,
     "Admission": true,
     "GuardianPortal": true,
-    "StaffPortal": true
+    "StaffPortal": true,
+    "Asset": true,
+    "Alumni": true,
+    "Biometric": true,
+    "QuestionBank": true
 }
