@@ -131,14 +131,74 @@
         .acc-icon.fa-globe             { color:#67e8f9; }  /* website     - cyan  */
         .acc-icon.fa-gear              { color:#cbd5e1; }  /* system      - slate */
         .acc-icon.fa-house             { color:var(--sidebar-active); }  /* dashboard */
-        /* Second-level icons stay muted and a touch smaller: each level has to
-           read as lighter than the one above it, and colour is already doing
-           that job at the top. Colouring these too would flatten the two
-           levels into one. The rule comes after the colours above so it wins
-           where a section and a sub-group share an icon (print, chart-bar,
-           globe, boxes-stacked). */
-        .acc-icon.sub{ color:#7f9e94; font-size:.78rem; opacity:.85; }
-        .acc-group.sub.is-active > .acc-header .acc-icon.sub{ color:#b8d4c9; opacity:1; }
+        /* Second-level icons are coloured too, but each one is tinted toward the
+           hue of the section it sits in -- Finance's four sub-groups are all
+           greens, Academic's are all blues. Colour then reinforces which block
+           a row belongs to instead of competing with the level above it.
+
+           The levels stay distinct without relying on colour: the section
+           header is UPPERCASE with wide letter-spacing at 0.65rem indent, the
+           sub-group is normal case at 1.65rem. These icons are also a size
+           smaller and slightly transparent, so they read as the quieter of the
+           two even where the hues are close.
+
+           Listed after the section colours above so these win for the four
+           icons that appear at both levels (print, chart-bar, globe,
+           boxes-stacked). */
+        .acc-icon.sub{ font-size:.78rem; opacity:.82; color:#7f9e94; }
+        .acc-group.sub:hover .acc-icon.sub,
+        .acc-group.sub.is-active > .acc-header .acc-icon.sub{ opacity:1; }
+
+        /* Academic Affairs - blues */
+        .acc-icon.sub.fa-chalkboard-user     { color:#93c5fd; }
+        .acc-icon.sub.fa-user-graduate       { color:#7dd3fc; }
+        .acc-icon.sub.fa-file-signature      { color:#a5c9f0; }
+        .acc-icon.sub.fa-calendar-days       { color:#8ec5e8; }
+
+        /* Examinations - violets */
+        .acc-icon.sub.fa-file-pen            { color:#c4b5fd; }
+        .acc-icon.sub.fa-laptop-file         { color:#b8a8f5; }
+        .acc-icon.sub.fa-file-circle-question{ color:#cdbef8; }
+
+        /* Teaching & Content - ambers */
+        .acc-icon.sub.fa-book                { color:#fcd34d; }
+        .acc-icon.sub.fa-house-laptop        { color:#f5c860; }
+        .acc-icon.sub.fa-cloud-arrow-down    { color:#fbd97a; }
+
+        /* Human Resource - pinks */
+        .acc-icon.sub.fa-id-card-clip        { color:#f9a8d4; }
+        .acc-icon.sub.fa-plane-departure     { color:#f4a3c4; }
+        .acc-icon.sub.fa-money-check-dollar  { color:#f7b2d9; }
+
+        /* Finance & store - greens */
+        .acc-icon.sub.fa-money-bill-transfer { color:#86efac; }
+        .acc-icon.sub.fa-book-bookmark       { color:#7ce0a6; }
+        .acc-icon.sub.fa-wallet              { color:#95f0bb; }
+        .acc-icon.sub.fa-couch               { color:#a7e8c0; }
+        .acc-icon.sub.fa-boxes-stacked       { color:#fdba74; }
+
+        /* Student Services - teals */
+        .acc-icon.sub.fa-book-open-reader    { color:#5eead4; }
+        .acc-icon.sub.fa-bus                 { color:#6ee7d7; }
+        .acc-icon.sub.fa-bed                 { color:#7fdccb; }
+        .acc-icon.sub.fa-face-smile          { color:#8ee6d3; }
+        .acc-icon.sub.fa-user-group          { color:#6fd9c4; }
+
+        /* Communication - reds */
+        .acc-icon.sub.fa-newspaper           { color:#fca5a5; }
+        .acc-icon.sub.fa-comments            { color:#f8b4b4; }
+        .acc-icon.sub.fa-bell-concierge      { color:#f6a9a0; }
+
+        /* Documents, reports, website */
+        .acc-icon.sub.fa-id-card             { color:#d8b4fe; }
+        .acc-icon.sub.fa-print               { color:#e0c2fb; }
+        .acc-icon.sub.fa-chart-bar           { color:#a5b4fc; }
+        .acc-icon.sub.fa-globe               { color:#67e8f9; }
+
+        /* System - slates */
+        .acc-icon.sub.fa-sliders             { color:#cbd5e1; }
+        .acc-icon.sub.fa-user-shield         { color:#bcc9da; }
+        .acc-icon.sub.fa-fingerprint         { color:#d5dde8; }
         .acc-caret{ flex-shrink:0; font-size:.7rem; line-height:1; transition:transform .2s ease; }
         [dir="rtl"] .acc-caret{ transform:rotate(180deg); }
         .acc-group.open > .acc-header .acc-caret{ transform:rotate(90deg); }
