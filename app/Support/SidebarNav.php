@@ -23,214 +23,244 @@ class SidebarNav
         private readonly SidebarVisibilityService $visibility,
     ) {}
 
-    /** Every leaf sub-group (label + real links), keyed by a stable slug. Each link is [slug, label, url, active]. */
+    /** Every leaf sub-group (label + real links), keyed by a stable slug. Each link is [slug, label, url, active, permission]. */
     public function groups(): array
     {
         return [
             'academic' => ['label' => __('ui.academic'), 'links' => [
-                ['classes', __('ui.classes'), route('academic.classes.index'), request()->routeIs('academic.classes.*')],
-                ['sections', __('ui.sections'), route('academic.sections.index'), request()->routeIs('academic.sections.*')],
-                ['subjects', __('ui.subjects'), route('academic.subjects.index'), request()->routeIs('academic.subjects.*')],
-                ['subject_assign', __('ui.subject_assign'), route('academic.subject-assignments.index'), request()->routeIs('academic.subject-assignments.*')],
-                ['class_teacher', __('ui.class_teacher'), route('academic.class-teachers.index'), request()->routeIs('academic.class-teachers.*')],
+                ['classes', __('ui.classes'), route('academic.classes.index'), request()->routeIs('academic.classes.*'), 'academic.view'],
+                ['sections', __('ui.sections'), route('academic.sections.index'), request()->routeIs('academic.sections.*'), 'academic.view'],
+                ['subjects', __('ui.subjects'), route('academic.subjects.index'), request()->routeIs('academic.subjects.*'), 'academic.view'],
+                ['subject_assign', __('ui.subject_assign'), route('academic.subject-assignments.index'), request()->routeIs('academic.subject-assignments.*'), 'academic.view'],
+                ['class_teacher', __('ui.class_teacher'), route('academic.class-teachers.index'), request()->routeIs('academic.class-teachers.*'), 'academic.view'],
             ]],
             'students' => ['label' => __('ui.students'), 'links' => [
-                ['all_students', __('ui.all_students'), route('academic.students.index'), request()->routeIs('academic.students.index')],
-                ['admission', __('ui.admission'), route('academic.students.create'), request()->routeIs('academic.students.create')],
-                ['promotion', __('ui.promotion'), route('academic.promotion.create'), request()->routeIs('academic.promotion.*')],
-                ['student_attendance', __('ui.student_attendance'), route('attendance.student.index'), request()->routeIs('attendance.student.*')],
-                ['student_leave', __('ui.student_leave'), route('leave.student.index'), request()->routeIs('leave.student.*')],
-                ['document_types', __('ui.document_types'), route('academic.document-types.index'), request()->routeIs('academic.document-types.*')],
+                ['all_students', __('ui.all_students'), route('academic.students.index'), request()->routeIs('academic.students.index'), 'students.view'],
+                ['admission', __('ui.admission'), route('academic.students.create'), request()->routeIs('academic.students.create'), 'students.create'],
+                ['promotion', __('ui.promotion'), route('academic.promotion.create'), request()->routeIs('academic.promotion.*'), 'students.promote'],
+                ['student_attendance', __('ui.student_attendance'), route('attendance.student.index'), request()->routeIs('attendance.student.*'), 'attendance.student.view'],
+                ['student_leave', __('ui.student_leave'), route('leave.student.index'), request()->routeIs('leave.student.*'), 'leave.approve'],
+                ['document_types', __('ui.document_types'), route('academic.document-types.index'), request()->routeIs('academic.document-types.*'), 'academic.view'],
             ]],
             'admission_applications' => ['label' => __('ui.admission_applications'), 'links' => [
-                ['applications', __('ui.applications'), route('admission.admin.applications.index'), request()->routeIs('admission.admin.applications.*')],
-                ['id_format', __('ui.id_format'), route('admission.admin.settings.edit'), request()->routeIs('admission.admin.settings.*')],
-                ['apply_now', __('ui.apply_now').' ('.__('ui.view_site').')', route('admission.apply'), false],
+                ['applications', __('ui.applications'), route('admission.admin.applications.index'), request()->routeIs('admission.admin.applications.*'), 'admission.view'],
+                ['id_format', __('ui.id_format'), route('admission.admin.settings.edit'), request()->routeIs('admission.admin.settings.*'), 'admission.settings'],
+                ['apply_now', __('ui.apply_now').' ('.__('ui.view_site').')', route('admission.apply'), false, null],
             ]],
             'timetable' => ['label' => __('ui.timetable'), 'links' => [
-                ['class_routine', __('ui.class_routine'), route('timetable.routine'), request()->routeIs('timetable.routine')],
-                ['timetable_builder', __('ui.timetable_builder'), route('timetable.builder'), request()->routeIs('timetable.builder')],
-                ['teacher_timetable', __('ui.teacher_timetable'), route('timetable.teacher'), request()->routeIs('timetable.teacher')],
-                ['periods', __('ui.periods'), route('timetable.periods.index'), request()->routeIs('timetable.periods.*')],
-                ['classrooms', __('ui.classrooms'), route('timetable.classrooms.index'), request()->routeIs('timetable.classrooms.*')],
+                ['class_routine', __('ui.class_routine'), route('timetable.routine'), request()->routeIs('timetable.routine'), 'timetable.view'],
+                ['timetable_builder', __('ui.timetable_builder'), route('timetable.builder'), request()->routeIs('timetable.builder'), 'timetable.view'],
+                ['teacher_timetable', __('ui.teacher_timetable'), route('timetable.teacher'), request()->routeIs('timetable.teacher'), 'timetable.view'],
+                ['periods', __('ui.periods'), route('timetable.periods.index'), request()->routeIs('timetable.periods.*'), 'timetable.view'],
+                ['classrooms', __('ui.classrooms'), route('timetable.classrooms.index'), request()->routeIs('timetable.classrooms.*'), 'timetable.view'],
             ]],
             'examination' => ['label' => __('ui.examination'), 'links' => [
-                ['exams', __('ui.exams'), route('exam.exams.index'), request()->routeIs('exam.exams.*')],
-                ['exam_types', __('ui.exam_types'), route('exam.types.index'), request()->routeIs('exam.types.*')],
-                ['grades', __('ui.grades'), route('exam.grades.index'), request()->routeIs('exam.grades.*')],
-                ['exam_schedule', __('ui.exam_schedule'), route('exam.schedules.index'), request()->routeIs('exam.schedules.*')],
-                ['marks_entry', __('ui.marks_entry'), route('exam.marks.index'), request()->routeIs('exam.marks.*')],
-                ['results', __('ui.results'), route('exam.results.index'), request()->routeIs('exam.results.*')],
-                ['seat_plan', __('ui.seat_plan'), route('exam.seat_plan.index'), request()->routeIs('exam.seat_plan.*')],
+                ['exams', __('ui.exams'), route('exam.exams.index'), request()->routeIs('exam.exams.*'), 'examination.view'],
+                ['exam_types', __('ui.exam_types'), route('exam.types.index'), request()->routeIs('exam.types.*'), 'examination.view'],
+                ['grades', __('ui.grades'), route('exam.grades.index'), request()->routeIs('exam.grades.*'), 'examination.view'],
+                ['exam_schedule', __('ui.exam_schedule'), route('exam.schedules.index'), request()->routeIs('exam.schedules.*'), 'examination.view'],
+                ['marks_entry', __('ui.marks_entry'), route('exam.marks.index'), request()->routeIs('exam.marks.*'), 'examination.marks.enter'],
+                ['results', __('ui.results'), route('exam.results.index'), request()->routeIs('exam.results.*'), 'examination.results.view'],
+                ['tabulation_sheet', __('ui.tabulation_sheet'), route('exam.tabulationSheet.index'), request()->routeIs('exam.tabulationSheet.*'), 'examination.results.view'],
+                ['seat_plan', __('ui.seat_plan'), route('exam.seat_plan.index'), request()->routeIs('exam.seat_plan.*'), 'examination.view'],
+                ['board_exam', __('ui.board_candidates'), route('exam.board.index'), request()->routeIs('exam.board.*'), 'examination.results.view'],
             ]],
             'online_exam' => ['label' => __('ui.online_exam'), 'links' => [
-                ['exams', __('ui.exams'), route('onlineexam.exams.index'), request()->routeIs('onlineexam.exams.*')],
-                ['question_bank', __('ui.question_bank'), route('onlineexam.questions.index'), request()->routeIs('onlineexam.questions.*')],
-                ['question_groups', __('ui.question_groups'), route('onlineexam.groups.index'), request()->routeIs('onlineexam.groups.*')],
-                ['results', __('ui.results'), route('onlineexam.results.index'), request()->routeIs('onlineexam.results.*')],
-                ['my_exams', __('ui.my_exams'), route('onlineexam.student.index'), request()->routeIs('onlineexam.student.*')],
+                ['exams', __('ui.exams'), route('onlineexam.exams.index'), request()->routeIs('onlineexam.exams.*'), 'online_exam.view'],
+                ['question_bank', __('ui.question_bank'), route('onlineexam.questions.index'), request()->routeIs('onlineexam.questions.*'), 'online_exam.view'],
+                ['question_groups', __('ui.question_groups'), route('onlineexam.groups.index'), request()->routeIs('onlineexam.groups.*'), 'online_exam.view'],
+                ['results', __('ui.results'), route('onlineexam.results.index'), request()->routeIs('onlineexam.results.*'), 'online_exam.view'],
+                ['my_exams', __('ui.my_exams'), route('onlineexam.student.index'), request()->routeIs('onlineexam.student.*'), 'online_exam.take'],
+            ]],
+            'question_bank' => ['label' => __('ui.qb_papers'), 'links' => [
+                ['qb_chapters', __('ui.qb_chapters'), route('qb.chapters.index'), request()->routeIs('qb.chapters.*'), 'qbank.view'],
+                ['qb_questions', __('ui.qb_questions'), route('qb.questions.index'), request()->routeIs('qb.questions.*'), 'qbank.view'],
+                ['qb_uploads', __('ui.qb_ai_generate'), route('qb.uploads.index'), request()->routeIs('qb.uploads.*'), 'qbank.view'],
+                ['qb_papers', __('ui.qb_papers'), route('qb.papers.index'), request()->routeIs('qb.papers.*'), 'qbank.view'],
+                ['qb_paper_design', __('ui.paper_design'), route('qb.paperTemplate.edit'), request()->routeIs('qb.paperTemplate.*'), 'qbank.view'],
+                ['qb_settings', __('ui.settings'), route('qb.settings.edit'), request()->routeIs('qb.settings.*'), 'qbank.view'],
             ]],
             'hr' => ['label' => __('ui.staff'), 'links' => [
-                ['staff', __('ui.staff'), route('hr.staff.index'), request()->routeIs('hr.staff.*')],
-                ['designations', __('ui.designations'), route('hr.designations.index'), request()->routeIs('hr.designations.*')],
-                ['departments', __('ui.departments'), route('hr.departments.index'), request()->routeIs('hr.departments.*')],
-                ['resignations', __('ui.resignations'), route('hr.resignations.index'), request()->routeIs('hr.resignations.*')],
-                ['staff_attendance', __('ui.staff_attendance'), route('attendance.staff.index'), request()->routeIs('attendance.staff.*')],
+                ['staff', __('ui.staff'), route('hr.staff.index'), request()->routeIs('hr.staff.*'), 'hr.view'],
+                ['designations', __('ui.designations'), route('hr.designations.index'), request()->routeIs('hr.designations.*'), 'hr.view'],
+                ['departments', __('ui.departments'), route('hr.departments.index'), request()->routeIs('hr.departments.*'), 'hr.view'],
+                ['resignations', __('ui.resignations'), route('hr.resignations.index'), request()->routeIs('hr.resignations.*'), 'hr.view'],
+                ['staff_attendance', __('ui.staff_attendance'), route('attendance.staff.index'), request()->routeIs('attendance.staff.*'), 'attendance.staff.view'],
             ]],
             'leave' => ['label' => __('ui.leave'), 'links' => [
-                ['apply_leave', __('ui.apply_leave'), route('leave.applications.create'), request()->routeIs('leave.applications.create')],
-                ['leave_applications', __('ui.leave_applications'), route('leave.applications.index'), request()->routeIs('leave.applications.index')],
-                ['approvals', __('ui.approvals'), route('leave.approvals.index'), request()->routeIs('leave.approvals.*')],
-                ['leave_balance', __('ui.leave_balance'), route('leave.balance'), request()->routeIs('leave.balance')],
-                ['leave_types', __('ui.leave_types'), route('leave.types.index'), request()->routeIs('leave.types.*')],
-                ['evaluations', __('ui.evaluations'), route('leave.evaluations.index'), request()->routeIs('leave.evaluations.*')],
-                ['shifts', __('ui.shifts'), route('leave.shifts.index'), request()->routeIs('leave.shifts.*')],
-                ['assign_shifts', __('ui.assign_shifts'), route('leave.shifts.assign'), request()->routeIs('leave.shifts.assign')],
+                ['apply_leave', __('ui.apply_leave'), route('leave.applications.create'), request()->routeIs('leave.applications.create'), 'leave.apply'],
+                ['leave_applications', __('ui.leave_applications'), route('leave.applications.index'), request()->routeIs('leave.applications.index'), 'leave.view'],
+                ['approvals', __('ui.approvals'), route('leave.approvals.index'), request()->routeIs('leave.approvals.*'), 'leave.approve'],
+                ['leave_balance', __('ui.leave_balance'), route('leave.balance'), request()->routeIs('leave.balance'), 'leave.view'],
+                ['leave_types', __('ui.leave_types'), route('leave.types.index'), request()->routeIs('leave.types.*'), 'leave.types.manage'],
+                ['evaluations', __('ui.evaluations'), route('leave.evaluations.index'), request()->routeIs('leave.evaluations.*'), 'leave.evaluation.manage'],
+                ['shifts', __('ui.shifts'), route('leave.shifts.index'), request()->routeIs('leave.shifts.*'), 'leave.shifts.manage'],
+                ['assign_shifts', __('ui.assign_shifts'), route('leave.shifts.assign'), request()->routeIs('leave.shifts.assign'), 'leave.shifts.manage'],
             ]],
             'payroll' => ['label' => __('ui.payroll'), 'links' => [
-                ['salary_templates', __('ui.salary_templates'), route('payroll.templates.index'), request()->routeIs('payroll.templates.*')],
-                ['staff_salaries', __('ui.staff_salaries'), route('payroll.staff.index'), request()->routeIs('payroll.staff.*')],
-                ['generate_payroll', __('ui.generate_payroll'), route('payroll.generate.create'), request()->routeIs('payroll.generate.*')],
-                ['payslips', __('ui.payslips'), route('payroll.payslips.index'), request()->routeIs('payroll.payslips.*')],
-                ['salary_advances', __('ui.salary_advances'), route('payroll.advances.index'), request()->routeIs('payroll.advances.*')],
-                ['bank_advice', __('ui.bank_advice'), route('payroll.payslips.bankAdvice'), request()->routeIs('payroll.payslips.bankAdvice')],
-                ['summary', __('ui.summary'), route('payroll.summary'), request()->routeIs('payroll.summary')],
+                ['salary_templates', __('ui.salary_templates'), route('payroll.templates.index'), request()->routeIs('payroll.templates.*'), 'payroll.view'],
+                ['staff_salaries', __('ui.staff_salaries'), route('payroll.staff.index'), request()->routeIs('payroll.staff.*'), 'payroll.view'],
+                ['generate_payroll', __('ui.generate_payroll'), route('payroll.generate.create'), request()->routeIs('payroll.generate.*'), 'payroll.view'],
+                ['payslips', __('ui.payslips'), route('payroll.payslips.index'), request()->routeIs('payroll.payslips.*'), 'payroll.view'],
+                ['salary_advances', __('ui.salary_advances'), route('payroll.advances.index'), request()->routeIs('payroll.advances.*'), 'payroll.view'],
+                ['bank_advice', __('ui.bank_advice'), route('payroll.payslips.bankAdvice'), request()->routeIs('payroll.payslips.bankAdvice'), 'payroll.view'],
+                ['summary', __('ui.summary'), route('payroll.summary'), request()->routeIs('payroll.summary'), 'payroll.view'],
             ]],
             'fees' => ['label' => __('ui.fees'), 'links' => [
-                ['fee_collect', __('ui.fee_collect'), route('fees.collect.index'), request()->routeIs('fees.collect.*')],
-                ['confirm_payment', __('ui.confirm_payment'), route('fees.intents.index'), request()->routeIs('fees.intents.*')],
-                ['fee_masters', __('ui.fee_masters'), route('fees.masters.index'), request()->routeIs('fees.masters.*')],
-                ['fee_assign', __('ui.fee_assign'), route('fees.assign.index'), request()->routeIs('fees.assign.*')],
-                ['fee_groups', __('ui.fee_groups'), route('fees.groups.index'), request()->routeIs('fees.groups.*')],
-                ['fee_types', __('ui.fee_types'), route('fees.types.index'), request()->routeIs('fees.types.*')],
-                ['fee_discounts', __('ui.fee_discounts'), route('fees.discounts.index'), request()->routeIs('fees.discounts.*')],
-                ['student_fines', __('ui.student_fines'), route('fees.fines.index'), request()->routeIs('fees.fines.*')],
+                ['fee_collect', __('ui.fee_collect'), route('fees.collect.index'), request()->routeIs('fees.collect.*'), 'fees.view'],
+                ['confirm_payment', __('ui.confirm_payment'), route('fees.intents.index'), request()->routeIs('fees.intents.*'), 'fees.view'],
+                ['fee_masters', __('ui.fee_masters'), route('fees.masters.index'), request()->routeIs('fees.masters.*'), 'fees.masters.view'],
+                ['fee_assign', __('ui.fee_assign'), route('fees.assign.index'), request()->routeIs('fees.assign.*'), 'fees.view'],
+                ['fee_groups', __('ui.fee_groups'), route('fees.groups.index'), request()->routeIs('fees.groups.*'), 'fees.masters.view'],
+                ['fee_types', __('ui.fee_types'), route('fees.types.index'), request()->routeIs('fees.types.*'), 'fees.masters.view'],
+                ['fee_discounts', __('ui.fee_discounts'), route('fees.discounts.index'), request()->routeIs('fees.discounts.*'), 'fees.masters.view'],
+                ['student_fines', __('ui.student_fines'), route('fees.fines.index'), request()->routeIs('fees.fines.*'), 'fees.view'],
+                ['receipt_design', __('ui.receipt_design'), route('fees.receiptTemplate.edit'), request()->routeIs('fees.receiptTemplate.*'), 'fees.masters.view'],
+                ['stipend_awards', __('ui.stipend_awards'), route('fees.stipends.awards.index'), request()->routeIs('fees.stipends.awards.*'), 'stipends.view'],
+                ['stipend_programs', __('ui.stipend_programs'), route('fees.stipends.programs.index'), request()->routeIs('fees.stipends.programs.*'), 'stipends.view'],
+                ['stipend_report', __('ui.stipend_report'), route('fees.stipends.report'), request()->routeIs('fees.stipends.report*'), 'stipends.view'],
             ]],
             'accounting' => ['label' => __('ui.accounting'), 'links' => [
-                ['income', __('ui.income'), route('accounting.transactions.index', ['type' => 'income']), request()->routeIs('accounting.transactions.*')],
-                ['expense', __('ui.expense'), route('accounting.transactions.index', ['type' => 'expense']), false],
-                ['account_heads', __('ui.account_heads'), route('accounting.heads.index'), request()->routeIs('accounting.heads.*')],
-                ['bank_accounts', __('ui.bank_accounts'), route('accounting.banks.index'), request()->routeIs('accounting.banks.*')],
-                ['transfers', __('ui.transfers'), route('accounting.transfers.index'), request()->routeIs('accounting.transfers.*')],
-                ['summary', __('ui.summary'), route('accounting.summary'), request()->routeIs('accounting.summary')],
+                ['income', __('ui.income'), route('accounting.transactions.index', ['type' => 'income']), request()->routeIs('accounting.transactions.*'), 'accounting.view'],
+                ['expense', __('ui.expense'), route('accounting.transactions.index', ['type' => 'expense']), false, 'accounting.view'],
+                ['account_heads', __('ui.account_heads'), route('accounting.heads.index'), request()->routeIs('accounting.heads.*'), 'accounting.view'],
+                ['bank_accounts', __('ui.bank_accounts'), route('accounting.banks.index'), request()->routeIs('accounting.banks.*'), 'accounting.view'],
+                ['transfers', __('ui.transfers'), route('accounting.transfers.index'), request()->routeIs('accounting.transfers.*'), 'accounting.view'],
+                ['summary', __('ui.summary'), route('accounting.summary'), request()->routeIs('accounting.summary'), 'accounting.view'],
+            ]],
+            'assets' => ['label' => __('ui.fixed_assets'), 'links' => [
+                ['assets', __('ui.fixed_assets'), route('assets.index'), request()->routeIs('assets.index') || request()->routeIs('assets.show') || request()->routeIs('assets.create') || request()->routeIs('assets.edit'), 'assets.view'],
+                ['asset_categories', __('ui.asset_categories'), route('assets.categories.index'), request()->routeIs('assets.categories.*'), 'assets.masters.view'],
+                ['asset_locations', __('ui.asset_locations'), route('assets.locations.index'), request()->routeIs('assets.locations.*'), 'assets.masters.view'],
             ]],
             'wallet' => ['label' => __('ui.wallet'), 'links' => [
-                ['deposit_withdraw', __('ui.deposit_withdraw'), route('wallet.transactions.index'), request()->routeIs('wallet.transactions.*')],
-                ['wallets', __('ui.wallets'), route('wallet.wallets.index'), request()->routeIs('wallet.wallets.*')],
-                ['history', __('ui.history'), route('wallet.history.index'), request()->routeIs('wallet.history.*')],
+                ['deposit_withdraw', __('ui.deposit_withdraw'), route('wallet.transactions.index'), request()->routeIs('wallet.transactions.*'), 'wallet.view'],
+                ['wallets', __('ui.wallets'), route('wallet.wallets.index'), request()->routeIs('wallet.wallets.*'), 'wallet.view'],
+                ['history', __('ui.history'), route('wallet.history.index'), request()->routeIs('wallet.history.*'), 'wallet.view'],
             ]],
             'inventory' => ['label' => __('ui.inventory'), 'links' => [
-                ['items', __('ui.items'), route('inventory.items.index'), request()->routeIs('inventory.items.*')],
-                ['receive', __('ui.receive'), route('inventory.receive.index'), request()->routeIs('inventory.receive.*')],
-                ['issue', __('ui.issue'), route('inventory.issue.index'), request()->routeIs('inventory.issue.*')],
-                ['sell', __('ui.sell'), route('inventory.sell.index'), request()->routeIs('inventory.sell.*')],
-                ['suppliers', __('ui.suppliers'), route('inventory.suppliers.index'), request()->routeIs('inventory.suppliers.*')],
-                ['item_stores', __('ui.item_stores'), route('inventory.stores.index'), request()->routeIs('inventory.stores.*')],
-                ['item_categories', __('ui.item_categories'), route('inventory.categories.index'), request()->routeIs('inventory.categories.*')],
+                ['items', __('ui.items'), route('inventory.items.index'), request()->routeIs('inventory.items.*'), 'inventory.view'],
+                ['receive', __('ui.receive'), route('inventory.receive.index'), request()->routeIs('inventory.receive.*'), 'inventory.view'],
+                ['issue', __('ui.issue'), route('inventory.issue.index'), request()->routeIs('inventory.issue.*'), 'inventory.view'],
+                ['sell', __('ui.sell'), route('inventory.sell.index'), request()->routeIs('inventory.sell.*'), 'inventory.view'],
+                ['suppliers', __('ui.suppliers'), route('inventory.suppliers.index'), request()->routeIs('inventory.suppliers.*'), 'inventory.view'],
+                ['item_stores', __('ui.item_stores'), route('inventory.stores.index'), request()->routeIs('inventory.stores.*'), 'inventory.view'],
+                ['item_categories', __('ui.item_categories'), route('inventory.categories.index'), request()->routeIs('inventory.categories.*'), 'inventory.view'],
             ]],
             'library' => ['label' => __('ui.library'), 'links' => [
-                ['issue_return', __('ui.issue_return'), route('library.issue.index'), request()->routeIs('library.issue.*')],
-                ['book_issue_history', __('ui.book_issue_history'), route('library.issue.history'), request()->routeIs('library.issue.history')],
-                ['books', __('ui.books'), route('library.books.index'), request()->routeIs('library.books.*')],
-                ['book_categories', __('ui.book_categories'), route('library.categories.index'), request()->routeIs('library.categories.*')],
-                ['library_members', __('ui.library_members'), route('library.members.index'), request()->routeIs('library.members.*')],
+                ['issue_return', __('ui.issue_return'), route('library.issue.index'), request()->routeIs('library.issue.*'), 'library.view'],
+                ['book_issue_history', __('ui.book_issue_history'), route('library.issue.history'), request()->routeIs('library.issue.history'), 'library.view'],
+                ['books', __('ui.books'), route('library.books.index'), request()->routeIs('library.books.*'), 'library.view'],
+                ['book_categories', __('ui.book_categories'), route('library.categories.index'), request()->routeIs('library.categories.*'), 'library.view'],
+                ['library_members', __('ui.library_members'), route('library.members.index'), request()->routeIs('library.members.*'), 'library.view'],
             ]],
             'transport' => ['label' => __('ui.transport'), 'links' => [
-                ['transport_routes', __('ui.transport_routes'), route('transport.routes.index'), request()->routeIs('transport.routes.*')],
-                ['vehicles', __('ui.vehicles'), route('transport.vehicles.index'), request()->routeIs('transport.vehicles.*')],
-                ['assign_vehicles', __('ui.assign_vehicles'), route('transport.assign-vehicles.index'), request()->routeIs('transport.assign-vehicles.*')],
-                ['student_transport', __('ui.student_transport'), route('transport.students.index'), request()->routeIs('transport.students.*')],
+                ['transport_routes', __('ui.transport_routes'), route('transport.routes.index'), request()->routeIs('transport.routes.*'), 'transport.view'],
+                ['vehicles', __('ui.vehicles'), route('transport.vehicles.index'), request()->routeIs('transport.vehicles.*'), 'transport.view'],
+                ['assign_vehicles', __('ui.assign_vehicles'), route('transport.assign-vehicles.index'), request()->routeIs('transport.assign-vehicles.*'), 'transport.view'],
+                ['student_transport', __('ui.student_transport'), route('transport.students.index'), request()->routeIs('transport.students.*'), 'transport.view'],
             ]],
             'dormitory' => ['label' => __('ui.dormitory'), 'links' => [
-                ['room_allocation', __('ui.room_allocation'), route('dormitory.students.index'), request()->routeIs('dormitory.students.*')],
-                ['rooms', __('ui.rooms'), route('dormitory.rooms.index'), request()->routeIs('dormitory.rooms.*')],
-                ['dormitories', __('ui.dormitories'), route('dormitory.dormitories.index'), request()->routeIs('dormitory.dormitories.*')],
-                ['room_types', __('ui.room_types'), route('dormitory.room-types.index'), request()->routeIs('dormitory.room-types.*')],
+                ['room_allocation', __('ui.room_allocation'), route('dormitory.students.index'), request()->routeIs('dormitory.students.*'), 'dormitory.view'],
+                ['rooms', __('ui.rooms'), route('dormitory.rooms.index'), request()->routeIs('dormitory.rooms.*'), 'dormitory.view'],
+                ['dormitories', __('ui.dormitories'), route('dormitory.dormitories.index'), request()->routeIs('dormitory.dormitories.*'), 'dormitory.view'],
+                ['room_types', __('ui.room_types'), route('dormitory.room-types.index'), request()->routeIs('dormitory.room-types.*'), 'dormitory.view'],
             ]],
             'behaviour' => ['label' => __('ui.behaviour'), 'links' => [
-                ['behaviour_record', __('ui.behaviour_record'), route('behaviour.records.index'), request()->routeIs('behaviour.records.*')],
-                ['behaviour_report', __('ui.behaviour_report'), route('behaviour.report.index'), request()->routeIs('behaviour.report.*')],
-                ['behaviour_types', __('ui.behaviour_types'), route('behaviour.types.index'), request()->routeIs('behaviour.types.*')],
+                ['behaviour_record', __('ui.behaviour_record'), route('behaviour.records.index'), request()->routeIs('behaviour.records.*'), 'behaviour.view'],
+                ['behaviour_report', __('ui.behaviour_report'), route('behaviour.report.index'), request()->routeIs('behaviour.report.*'), 'behaviour.view'],
+                ['behaviour_types', __('ui.behaviour_types'), route('behaviour.types.index'), request()->routeIs('behaviour.types.*'), 'behaviour.view'],
+            ]],
+            'alumni' => ['label' => __('ui.alumni'), 'links' => [
+                ['alumni', __('ui.alumni'), route('alumni.index'), request()->routeIs('alumni.*'), 'alumni.view'],
             ]],
             'front_office' => ['label' => __('ui.front_office'), 'links' => [
-                ['enquiries', __('ui.enquiries'), route('frontoffice.enquiries.index'), request()->routeIs('frontoffice.enquiries.*')],
-                ['visitors', __('ui.visitors'), route('frontoffice.visitors.index'), request()->routeIs('frontoffice.visitors.*')],
-                ['postal', __('ui.postal'), route('frontoffice.postal.index'), request()->routeIs('frontoffice.postal.*')],
-                ['complaints', __('ui.complaints'), route('frontoffice.complaints.index'), request()->routeIs('frontoffice.complaints.*')],
-                ['complaint_types', __('ui.complaint_types'), route('frontoffice.complaintTypes.index'), request()->routeIs('frontoffice.complaintTypes.*')],
-                ['call_log', __('ui.call_log'), route('frontoffice.callLogs.index'), request()->routeIs('frontoffice.callLogs.*')],
+                ['enquiries', __('ui.enquiries'), route('frontoffice.enquiries.index'), request()->routeIs('frontoffice.enquiries.*'), 'front_office.view'],
+                ['visitors', __('ui.visitors'), route('frontoffice.visitors.index'), request()->routeIs('frontoffice.visitors.*'), 'front_office.view'],
+                ['postal', __('ui.postal'), route('frontoffice.postal.index'), request()->routeIs('frontoffice.postal.*'), 'front_office.view'],
+                ['complaints', __('ui.complaints'), route('frontoffice.complaints.index'), request()->routeIs('frontoffice.complaints.*'), 'front_office.view'],
+                ['complaint_types', __('ui.complaint_types'), route('frontoffice.complaintTypes.index'), request()->routeIs('frontoffice.complaintTypes.*'), 'front_office.view'],
+                ['call_log', __('ui.call_log'), route('frontoffice.callLogs.index'), request()->routeIs('frontoffice.callLogs.*'), 'front_office.view'],
             ]],
             'homework' => ['label' => __('ui.homework'), 'links' => [
-                ['homeworks', __('ui.homeworks'), route('homework.homeworks.index'), request()->routeIs('homework.homeworks.*')],
-                ['evaluate', __('ui.evaluate'), route('homework.evaluate.index'), request()->routeIs('homework.evaluate.*')],
-                ['overview', __('ui.overview'), route('homework.overview.index'), request()->routeIs('homework.overview.*')],
+                ['homeworks', __('ui.homeworks'), route('homework.homeworks.index'), request()->routeIs('homework.homeworks.*'), 'homework.view'],
+                ['evaluate', __('ui.evaluate'), route('homework.evaluate.index'), request()->routeIs('homework.evaluate.*'), 'homework.evaluate'],
+                ['overview', __('ui.overview'), route('homework.overview.index'), request()->routeIs('homework.overview.*'), 'homework.view'],
             ]],
             'lesson' => ['label' => __('ui.lesson'), 'links' => [
-                ['lessons', __('ui.lessons'), route('lesson.lessons.index'), request()->routeIs('lesson.lessons.*')],
-                ['topics', __('ui.topics'), route('lesson.topics.index'), request()->routeIs('lesson.topics.*')],
-                ['lesson_progress', __('ui.lesson_progress'), route('lesson.overview.index'), request()->routeIs('lesson.overview.*')],
+                ['lessons', __('ui.lessons'), route('lesson.lessons.index'), request()->routeIs('lesson.lessons.*'), 'lesson.view'],
+                ['topics', __('ui.topics'), route('lesson.topics.index'), request()->routeIs('lesson.topics.*'), 'lesson.view'],
+                ['lesson_progress', __('ui.lesson_progress'), route('lesson.overview.index'), request()->routeIs('lesson.overview.*'), 'lesson.view'],
             ]],
             'download_center' => ['label' => __('ui.download_center'), 'links' => [
-                ['downloads', __('ui.downloads'), route('downloadcenter.center.index'), request()->routeIs('downloadcenter.center.*')],
-                ['contents', __('ui.contents'), route('downloadcenter.contents.index'), request()->routeIs('downloadcenter.contents.*')],
-                ['content_types', __('ui.content_types'), route('downloadcenter.types.index'), request()->routeIs('downloadcenter.types.*')],
+                ['downloads', __('ui.downloads'), route('downloadcenter.center.index'), request()->routeIs('downloadcenter.center.*'), 'download_center.view'],
+                ['contents', __('ui.contents'), route('downloadcenter.contents.index'), request()->routeIs('downloadcenter.contents.*'), 'download_center.view'],
+                ['content_types', __('ui.content_types'), route('downloadcenter.types.index'), request()->routeIs('downloadcenter.types.*'), 'download_center.view'],
             ]],
             'communication' => ['label' => __('ui.nav_notices_events'), 'links' => [
-                ['notice_board', __('ui.notice_board'), route('communication.board.index'), request()->routeIs('communication.board.*')],
-                ['notices', __('ui.notices'), route('communication.notices.index'), request()->routeIs('communication.notices.*')],
-                ['events', __('ui.events'), route('communication.events.index'), request()->routeIs('communication.events.*')],
+                ['notice_board', __('ui.notice_board'), route('communication.board.index'), request()->routeIs('communication.board.*'), 'communication.view'],
+                ['notices', __('ui.notices'), route('communication.notices.index'), request()->routeIs('communication.notices.*'), 'communication.notices'],
+                ['events', __('ui.events'), route('communication.events.index'), request()->routeIs('communication.events.*'), 'communication.events'],
             ]],
             'chat' => ['label' => __('ui.chat'), 'links' => [
-                ['messages', __('ui.messages'), route('chat.index'), request()->routeIs('chat.index') || request()->routeIs('chat.show')],
-                ['groups', __('ui.groups'), route('chat.groups.index'), request()->routeIs('chat.groups.*')],
-                ['contacts', __('ui.contacts'), route('chat.contacts'), request()->routeIs('chat.contacts')],
+                ['messages', __('ui.messages'), route('chat.index'), request()->routeIs('chat.index') || request()->routeIs('chat.show'), 'chat.use'],
+                ['groups', __('ui.groups'), route('chat.groups.index'), request()->routeIs('chat.groups.*'), 'chat.use'],
+                ['contacts', __('ui.contacts'), route('chat.contacts'), request()->routeIs('chat.contacts'), 'chat.use'],
             ]],
             'reports' => ['label' => __('ui.reports'), 'links' => [
-                ['student_report', __('ui.student_report'), route('reports.students'), request()->routeIs('reports.students')],
-                ['guardian_report', __('ui.guardian_report'), route('reports.guardians'), request()->routeIs('reports.guardians')],
-                ['attendance_report', __('ui.attendance_report'), route('reports.attendance'), request()->routeIs('reports.attendance')],
-                ['fees_collection_report', __('ui.fees_collection_report'), route('reports.fees.collection'), request()->routeIs('reports.fees.collection')],
-                ['fees_due_report', __('ui.fees_due_report'), route('reports.fees.due'), request()->routeIs('reports.fees.due')],
-                ['wallet_report', __('ui.wallet_report'), route('reports.wallet'), request()->routeIs('reports.wallet')],
-                ['exam_result_report', __('ui.exam_result_report'), route('reports.exam.results'), request()->routeIs('reports.exam.results')],
-                ['merit_list_report', __('ui.merit_list_report'), route('reports.exam.merit'), request()->routeIs('reports.exam.merit')],
+                ['student_report', __('ui.student_report'), route('reports.students'), request()->routeIs('reports.students'), 'reports.view'],
+                ['guardian_report', __('ui.guardian_report'), route('reports.guardians'), request()->routeIs('reports.guardians'), 'reports.view'],
+                ['attendance_report', __('ui.attendance_report'), route('reports.attendance'), request()->routeIs('reports.attendance'), 'reports.view'],
+                ['fees_collection_report', __('ui.fees_collection_report'), route('reports.fees.collection'), request()->routeIs('reports.fees.collection'), 'reports.view'],
+                ['fees_due_report', __('ui.fees_due_report'), route('reports.fees.due'), request()->routeIs('reports.fees.due'), 'reports.view'],
+                ['wallet_report', __('ui.wallet_report'), route('reports.wallet'), request()->routeIs('reports.wallet'), 'reports.view'],
+                ['exam_result_report', __('ui.exam_result_report'), route('reports.exam.results'), request()->routeIs('reports.exam.results'), 'reports.view'],
+                ['merit_list_report', __('ui.merit_list_report'), route('reports.exam.merit'), request()->routeIs('reports.exam.merit'), 'reports.view'],
             ]],
             'documents' => ['label' => __('ui.documents'), 'links' => [
-                ['id_cards', __('ui.id_cards'), route('documents.idCards.index'), request()->routeIs('documents.idCards.*')],
-                ['certificates', __('ui.certificates'), route('documents.certificates.index'), request()->routeIs('documents.certificates.*')],
-                ['id_card_templates', __('ui.id_card_templates'), route('documents.idCardTemplates.index'), request()->routeIs('documents.idCardTemplates.*')],
-                ['certificate_templates', __('ui.certificate_templates'), route('documents.certificateTemplates.index'), request()->routeIs('documents.certificateTemplates.*')],
+                ['id_cards', __('ui.id_cards'), route('documents.idCards.index'), request()->routeIs('documents.idCards.*'), 'documents.generate'],
+                ['certificates', __('ui.certificates'), route('documents.certificates.index'), request()->routeIs('documents.certificates.*'), 'documents.generate'],
+                ['id_card_templates', __('ui.id_card_templates'), route('documents.idCardTemplates.index'), request()->routeIs('documents.idCardTemplates.*'), 'documents.templates.view'],
+                ['certificate_templates', __('ui.certificate_templates'), route('documents.certificateTemplates.index'), request()->routeIs('documents.certificateTemplates.*'), 'documents.templates.view'],
             ]],
             'print_center' => ['label' => __('ui.print_center'), 'links' => [
-                ['marksheet', __('ui.marksheet'), route('printing.marksheet'), request()->routeIs('printing.marksheet')],
-                ['tabulation', __('ui.tabulation'), route('printing.tabulation'), request()->routeIs('printing.tabulation')],
-                ['progress_card', __('ui.progress_card'), route('printing.progress'), request()->routeIs('printing.progress')],
-                ['fee_statement', __('ui.fee_statement'), route('printing.invoice'), request()->routeIs('printing.invoice')],
-                ['seat_plan', __('ui.seat_plan'), route('printing.seat_plan'), request()->routeIs('printing.seat_plan*')],
-                ['print_center', __('ui.print_center'), route('printing.index'), request()->routeIs('printing.index')],
+                ['marksheet', __('ui.marksheet'), route('printing.marksheet'), request()->routeIs('printing.marksheet'), 'printing.use'],
+                ['tabulation', __('ui.tabulation'), route('printing.tabulation'), request()->routeIs('printing.tabulation'), 'printing.use'],
+                ['progress_card', __('ui.progress_card'), route('printing.progress'), request()->routeIs('printing.progress'), 'printing.use'],
+                ['fee_statement', __('ui.fee_statement'), route('printing.invoice'), request()->routeIs('printing.invoice'), 'printing.use'],
+                ['seat_plan', __('ui.seat_plan'), route('printing.seat_plan'), request()->routeIs('printing.seat_plan*'), 'printing.use'],
+                ['print_center', __('ui.print_center'), route('printing.index'), request()->routeIs('printing.index'), 'printing.use'],
             ]],
             'builder' => ['label' => __('ui.builder'), 'links' => [
-                ['pages', __('ui.pages'), route('builder.pages.index'), request()->routeIs('builder.pages.*') || request()->routeIs('builder.blocks.*')],
-                ['menus', __('ui.menus'), route('builder.menus.index'), request()->routeIs('builder.menus.*')],
-                ['sliders', __('ui.sliders'), route('builder.sliders.index'), request()->routeIs('builder.sliders.*')],
-                ['testimonials', __('ui.testimonials'), route('builder.testimonials.index'), request()->routeIs('builder.testimonials.*')],
-                ['messages_inbox', __('ui.messages_inbox'), route('builder.messages.index'), request()->routeIs('builder.messages.*')],
-                ['site_settings', __('ui.site_settings'), route('builder.settings.edit'), request()->routeIs('builder.settings.*')],
-                ['view_site', __('ui.view_site'), url('/'), false],
+                ['pages', __('ui.pages'), route('builder.pages.index'), request()->routeIs('builder.pages.*') || request()->routeIs('builder.blocks.*'), 'builder.pages.view'],
+                ['menus', __('ui.menus'), route('builder.menus.index'), request()->routeIs('builder.menus.*'), 'builder.settings.manage'],
+                ['sliders', __('ui.sliders'), route('builder.sliders.index'), request()->routeIs('builder.sliders.*'), 'builder.settings.manage'],
+                ['testimonials', __('ui.testimonials'), route('builder.testimonials.index'), request()->routeIs('builder.testimonials.*'), 'builder.settings.manage'],
+                ['messages_inbox', __('ui.messages_inbox'), route('builder.messages.index'), request()->routeIs('builder.messages.*'), 'builder.messages.view'],
+                ['site_settings', __('ui.site_settings'), route('builder.settings.edit'), request()->routeIs('builder.settings.*'), 'builder.settings.manage'],
+                ['view_site', __('ui.view_site'), url('/'), false, null],
             ]],
             'settings' => ['label' => __('ui.settings'), 'links' => [
-                ['general_settings', __('ui.general_settings'), route('settings.general'), request()->routeIs('settings.general') || request()->routeIs('settings.index')],
-                ['localization', __('ui.localization'), route('settings.localization'), request()->routeIs('settings.localization')],
-                ['email_settings', __('ui.email_settings'), route('settings.email'), request()->routeIs('settings.email')],
-                ['sms_settings', __('ui.sms_settings'), route('settings.sms'), request()->routeIs('settings.sms')],
-                ['appearance', __('ui.appearance'), route('settings.appearance'), request()->routeIs('settings.appearance')],
-                ['holidays', __('ui.holidays'), route('settings.holidays.index'), request()->routeIs('settings.holidays.*')],
-                ['payment_methods', __('ui.payment_methods'), route('settings.paymentMethods.index'), request()->routeIs('settings.paymentMethods.*')],
-                ['sidebar_manager', __('ui.sidebar_manager'), route('settings.sidebarManager.edit'), request()->routeIs('settings.sidebarManager.*')],
+                ['general_settings', __('ui.general_settings'), route('settings.general'), request()->routeIs('settings.general') || request()->routeIs('settings.index'), 'settings.view'],
+                ['localization', __('ui.localization'), route('settings.localization'), request()->routeIs('settings.localization'), 'settings.view'],
+                ['email_settings', __('ui.email_settings'), route('settings.email'), request()->routeIs('settings.email'), 'settings.view'],
+                ['sms_settings', __('ui.sms_settings'), route('settings.sms'), request()->routeIs('settings.sms'), 'settings.view'],
+                ['board_settings', __('ui.board_settings'), route('settings.board'), request()->routeIs('settings.board'), 'settings.view'],
+                ['appearance', __('ui.appearance'), route('settings.appearance'), request()->routeIs('settings.appearance'), 'settings.view'],
+                ['holidays', __('ui.holidays'), route('settings.holidays.index'), request()->routeIs('settings.holidays.*'), 'settings.view'],
+                ['payment_methods', __('ui.payment_methods'), route('settings.paymentMethods.index'), request()->routeIs('settings.paymentMethods.*'), 'settings.view'],
+                ['sidebar_manager', __('ui.sidebar_manager'), route('settings.sidebarManager.edit'), request()->routeIs('settings.sidebarManager.*'), 'settings.view'],
             ]],
             'roles' => ['label' => __('ui.roles'), 'links' => [
-                ['roles', __('ui.roles'), route('access.roles.index'), request()->routeIs('access.roles.*')],
-                ['users', __('ui.users'), route('access.users.index'), request()->routeIs('access.users.*')],
+                ['roles', __('ui.roles'), route('access.roles.index'), request()->routeIs('access.roles.*'), 'roles.view'],
+                ['users', __('ui.users'), route('access.users.index'), request()->routeIs('access.users.*'), 'users.view'],
+                ['activity_log', __('ui.activity_log'), route('access.activity-logs.index'), request()->routeIs('access.activity-logs.*'), 'activity_log.view'],
+            ]],
+            'biometric' => ['label' => __('ui.biometric_devices'), 'links' => [
+                ['biometric_devices', __('ui.biometric_devices'), route('biometric.devices.index'), request()->routeIs('biometric.devices.*'), 'biometric.view'],
+                ['biometric_enrollments', __('ui.biometric_enrollments'), route('biometric.enrollments.index'), request()->routeIs('biometric.enrollments.*'), 'biometric.view'],
+                ['biometric_logs', __('ui.logs'), route('biometric.logs.index'), request()->routeIs('biometric.logs.*'), 'biometric.view'],
+                ['biometric_settings', __('ui.settings'), route('biometric.settings.edit'), request()->routeIs('biometric.settings.*'), 'biometric.view'],
             ]],
         ];
     }
@@ -240,17 +270,17 @@ class SidebarNav
     {
         return [
             ['key' => 'academic_affairs', 'label' => __('ui.nav_academic'), 'icon' => 'fa-solid fa-school', 'groups' => ['academic', 'students', 'admission_applications', 'timetable']],
-            ['key' => 'examinations', 'label' => __('ui.nav_examinations'), 'icon' => 'fa-solid fa-clipboard-check', 'groups' => ['examination', 'online_exam']],
+            ['key' => 'examinations', 'label' => __('ui.nav_examinations'), 'icon' => 'fa-solid fa-clipboard-check', 'groups' => ['examination', 'online_exam', 'question_bank']],
             ['key' => 'teaching_content', 'label' => __('ui.nav_teaching'), 'icon' => 'fa-solid fa-book-open', 'groups' => ['homework', 'lesson', 'download_center']],
             ['key' => 'human_resource', 'label' => __('ui.hr'), 'icon' => 'fa-solid fa-users', 'groups' => ['hr', 'leave', 'payroll']],
-            ['key' => 'finance', 'label' => __('ui.nav_finance'), 'icon' => 'fa-solid fa-sack-dollar', 'groups' => ['fees', 'accounting', 'wallet']],
+            ['key' => 'finance', 'label' => __('ui.nav_finance'), 'icon' => 'fa-solid fa-sack-dollar', 'groups' => ['fees', 'accounting', 'wallet', 'assets']],
             ['key' => 'store', 'label' => __('ui.inventory'), 'icon' => 'fa-solid fa-boxes-stacked', 'groups' => ['inventory']],
-            ['key' => 'student_services', 'label' => __('ui.nav_student_services'), 'icon' => 'fa-solid fa-graduation-cap', 'groups' => ['library', 'transport', 'dormitory', 'behaviour']],
+            ['key' => 'student_services', 'label' => __('ui.nav_student_services'), 'icon' => 'fa-solid fa-graduation-cap', 'groups' => ['library', 'transport', 'dormitory', 'behaviour', 'alumni']],
             ['key' => 'communication', 'label' => __('ui.communication'), 'icon' => 'fa-solid fa-bullhorn', 'groups' => ['communication', 'chat', 'front_office']],
             ['key' => 'reports', 'label' => __('ui.reports'), 'icon' => 'fa-solid fa-chart-bar', 'groups' => ['reports']],
             ['key' => 'documents_print', 'label' => __('ui.nav_documents_print'), 'icon' => 'fa-solid fa-print', 'groups' => ['documents', 'print_center']],
             ['key' => 'website', 'label' => __('ui.nav_website'), 'icon' => 'fa-solid fa-globe', 'groups' => ['builder']],
-            ['key' => 'system', 'label' => __('ui.nav_system'), 'icon' => 'fa-solid fa-gear', 'groups' => ['settings', 'roles']],
+            ['key' => 'system', 'label' => __('ui.nav_system'), 'icon' => 'fa-solid fa-gear', 'groups' => ['settings', 'roles', 'biometric']],
         ];
     }
 
@@ -364,10 +394,29 @@ class SidebarNav
     }
 
     /**
+     * True if the given permission (a link's 5th tuple element) is held by
+     * the CURRENTLY authenticated user — null means the link is always
+     * visible to any authenticated user (e.g. a genuinely permission-free
+     * link like "View Site"). Purely additive to the existing
+     * isHiddenForCurrentUser() admin-configurable toggle above; does not
+     * replace or interact with it.
+     */
+    public function isPermittedForCurrentUser(?string $permission): bool
+    {
+        if ($permission === null) {
+            return true;
+        }
+
+        return Auth::user()?->can($permission) ?? false;
+    }
+
+    /**
      * Render-ready sub-groups for one section: admin-ordered, with any
      * Admin-hidden groups (and, within each surviving group, any
-     * Admin-hidden links) removed. The Sidebar Manager itself does NOT use
-     * this — it calls orderedGroupKeys()/groups() directly and unfiltered.
+     * Admin-hidden or not-permitted links) removed, and any group left with
+     * no visible links after that filtering dropped entirely (so no empty
+     * group header renders). The Sidebar Manager itself does NOT use this —
+     * it calls orderedGroupKeys()/groups() directly and unfiltered.
      */
     public function renderableSubgroups(array $section): \Illuminate\Support\Collection
     {
@@ -382,13 +431,14 @@ class SidebarNav
 
                 $group = array_merge(['key' => $k], $groupsByKey[$k]);
                 $group['links'] = collect($this->orderedLinks($k, $group['links']))
-                    ->reject(fn ($l) => $this->isHiddenForCurrentUser($l[0]))
+                    ->reject(fn ($l) => $this->isHiddenForCurrentUser($l[0]) || ! $this->isPermittedForCurrentUser($l[4] ?? null))
                     ->values()
                     ->all();
 
                 return $group;
             })
             ->filter()
+            ->filter(fn ($group) => ! empty($group['links']))
             ->values();
     }
 }

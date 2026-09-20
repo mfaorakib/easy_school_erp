@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\SetTimezone;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,9 +33,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
 
-        // Every web request resolves the active UI language.
+        // Every web request resolves the active UI language and the
+        // school's configured timezone (Settings > Localization) — without
+        // the latter, every now()/Carbon timestamp app-wide silently stayed
+        // on UTC regardless of what was saved there.
         $middleware->web(append: [
             SetLocale::class,
+            SetTimezone::class,
         ]);
 
         // Route-level role/permission gating (e.g. the Guardian Portal is

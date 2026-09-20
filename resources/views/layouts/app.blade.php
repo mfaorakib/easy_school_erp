@@ -4,6 +4,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'EasySchool ERP') — {{ config('app.name') }}</title>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#0d7d5e">
+    <link rel="icon" href="{{ asset('icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/icon-192.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="EasySchool">
+    {{-- The login page is where a guardian first lands, so it has to register the
+         worker too: registering it only on the admin/portal layouts meant the
+         install prompt and offline fallback were unavailable until AFTER sign-in,
+         i.e. exactly when a parent would have added the app to their home screen. --}}
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            });
+        }
+    </script>
     <style>
         :root { color-scheme: light dark; }
         * { box-sizing: border-box; }
