@@ -7,7 +7,7 @@
     <a href="{{ route('access.roles.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a>
 </div>
 
-<div class="card" style="max-width:500px">
+<div class="card form-full">
     <form method="POST" action="{{ route('access.roles.store') }}">
         @csrf
         <label>{{ __('ui.role_name') }} *</label>

@@ -10,7 +10,7 @@
 <form method="POST" action="{{ route('builder.settings.update') }}" enctype="multipart/form-data">
     @csrf @method('PUT')
 
-    <div class="card" style="max-width:820px">
+    <div class="card form-full">
         <h2>{{ __('ui.branding') }}</h2>
         <div class="grid">
             <div style="grid-column:1/-1">
@@ -41,7 +41,7 @@
         </div>
     </div>
 
-    <div class="card" style="max-width:820px">
+    <div class="card form-full">
         <h2>Colors</h2>
         <div class="grid">
             <div>
@@ -57,7 +57,7 @@
         </div>
     </div>
 
-    <div class="card" style="max-width:820px">
+    <div class="card form-full">
         <h2>Contact</h2>
         <div class="grid">
             <div>
@@ -78,7 +78,7 @@
         </div>
     </div>
 
-    <div class="card" style="max-width:820px">
+    <div class="card form-full">
         <h2>{{ __('ui.social_links') }}</h2>
         <div class="grid">
             <div>

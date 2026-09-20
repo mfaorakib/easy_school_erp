@@ -7,7 +7,7 @@
     <a href="{{ route('builder.sliders.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a>
 </div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $slider->exists ? route('builder.sliders.update', $slider) : route('builder.sliders.store') }}" enctype="multipart/form-data">
         @csrf @if($slider->exists) @method('PUT') @endif
         <div class="grid">

@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $book->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.books') }}</h1>
     <a href="{{ route('library.books.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $book->exists ? route('library.books.update', $book) : route('library.books.store') }}">
         @csrf @if($book->exists) @method('PUT') @endif
         <div class="grid">

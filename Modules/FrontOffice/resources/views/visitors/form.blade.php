@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $visitor->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.visitors') }}</h1>
     <a href="{{ route('frontoffice.visitors.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $visitor->exists ? route('frontoffice.visitors.update', $visitor) : route('frontoffice.visitors.store') }}">
         @csrf @if($visitor->exists) @method('PUT') @endif
         <div class="grid">

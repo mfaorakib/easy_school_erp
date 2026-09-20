@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $department->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.departments') }}</h1>
     <a href="{{ route('hr.departments.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:480px">
+<div class="card form-full">
     <form method="POST" action="{{ $department->exists ? route('hr.departments.update', $department) : route('hr.departments.store') }}">
         @csrf
         @if($department->exists) @method('PUT') @endif

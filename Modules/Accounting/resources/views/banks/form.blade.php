@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $account->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.bank_accounts') }}</h1>
     <a href="{{ route('accounting.banks.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $account->exists ? route('accounting.banks.update', $account) : route('accounting.banks.store') }}">
         @csrf @if($account->exists) @method('PUT') @endif
         <div class="grid">

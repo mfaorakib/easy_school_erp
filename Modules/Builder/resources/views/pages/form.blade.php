@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $page->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.pages') }}</h1>
     <a href="{{ route('builder.pages.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $page->exists ? route('builder.pages.update', $page) : route('builder.pages.store') }}">
         @csrf @if($page->exists) @method('PUT') @endif
         <div class="grid">

@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $roomType->exists ? __('ui.edit') : __('ui.add') }} — Room Types</h1>
     <a href="{{ route('dormitory.room-types.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $roomType->exists ? route('dormitory.room-types.update', $roomType) : route('dormitory.room-types.store') }}">
         @csrf @if($roomType->exists) @method('PUT') @endif
         <div class="grid">

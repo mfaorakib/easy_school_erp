@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $vehicle->exists ? __('ui.edit') : __('ui.add') }} — Vehicles</h1>
     <a href="{{ route('transport.vehicles.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $vehicle->exists ? route('transport.vehicles.update', $vehicle) : route('transport.vehicles.store') }}">
         @csrf @if($vehicle->exists) @method('PUT') @endif
         <div class="grid">

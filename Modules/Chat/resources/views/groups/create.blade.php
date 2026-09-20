@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ __('ui.new_group') }}</h1>
     <a href="{{ route('chat.groups.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ route('chat.groups.store') }}">
         @csrf
         <div class="grid">

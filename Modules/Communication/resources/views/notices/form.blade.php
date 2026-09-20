@@ -9,7 +9,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $notice->exists ? __('ui.edit') : __('ui.add') }} — Notice Board</h1>
     <a href="{{ route('communication.notices.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $notice->exists ? route('communication.notices.update', $notice) : route('communication.notices.store') }}">
         @csrf @if($notice->exists) @method('PUT') @endif
         <div class="grid">

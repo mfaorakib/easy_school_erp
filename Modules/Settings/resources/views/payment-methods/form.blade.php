@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $method->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.payment_methods') }}</h1>
     <a href="{{ route('settings.paymentMethods.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $method->exists ? route('settings.paymentMethods.update', $method) : route('settings.paymentMethods.store') }}">
         @csrf @if($method->exists) @method('PUT') @endif
         <div class="grid">

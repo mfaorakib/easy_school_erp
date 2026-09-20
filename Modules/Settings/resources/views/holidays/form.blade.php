@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $holiday->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.holidays') }}</h1>
     <a href="{{ route('settings.holidays.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $holiday->exists ? route('settings.holidays.update', $holiday) : route('settings.holidays.store') }}">
         @csrf @if($holiday->exists) @method('PUT') @endif
         <div class="grid">

@@ -8,7 +8,7 @@
         <a href="{{ route('staffportal.advances.index') }}" class="btn btn-ghost">&larr; {{ __('ui.salary_advance') }}</a>
     </div>
 
-    <div class="card" style="max-width:640px">
+    <div class="card form-full">
         <form method="POST" action="{{ route('staffportal.advances.store') }}">
             @csrf
 

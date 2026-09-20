@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $log->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.call_log') }}</h1>
     <a href="{{ route('frontoffice.callLogs.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $log->exists ? route('frontoffice.callLogs.update', $log) : route('frontoffice.callLogs.store') }}">
         @csrf @if($log->exists) @method('PUT') @endif
         <div class="grid">

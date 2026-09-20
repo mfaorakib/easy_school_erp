@@ -8,7 +8,7 @@
         <a href="{{ route('staffportal.resignation.index') }}" class="btn btn-ghost">&larr; {{ __('ui.resignation') }}</a>
     </div>
 
-    <div class="card" style="max-width:640px">
+    <div class="card form-full">
         <form method="POST" action="{{ route('staffportal.resignation.store') }}">
             @csrf
 

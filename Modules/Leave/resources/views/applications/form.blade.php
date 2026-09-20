@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ __('ui.apply_leave') }}</h1>
     <a href="{{ route('leave.applications.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ route('leave.applications.store') }}">
         @csrf
         <div class="grid">

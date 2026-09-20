@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $group->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.fee_groups') }}</h1>
     <a href="{{ route('fees.groups.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:520px">
+<div class="card form-full">
     <form method="POST" action="{{ $group->exists ? route('fees.groups.update', $group) : route('fees.groups.store') }}">
         @csrf @if($group->exists) @method('PUT') @endif
         <label>{{ __('ui.name') }} *</label>

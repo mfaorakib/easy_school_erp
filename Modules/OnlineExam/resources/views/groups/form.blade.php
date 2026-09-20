@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $group->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.question_groups') }}</h1>
     <a href="{{ route('onlineexam.groups.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $group->exists ? route('onlineexam.groups.update', $group) : route('onlineexam.groups.store') }}">
         @csrf @if($group->exists) @method('PUT') @endif
         <div class="grid">

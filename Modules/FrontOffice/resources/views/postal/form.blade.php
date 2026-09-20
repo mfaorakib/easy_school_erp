@@ -7,7 +7,7 @@
     <a href="{{ route('frontoffice.postal.index', ['type' => $record->type ?: 'dispatch']) }}" class="btn btn-ghost">{{ __('ui.back') }}</a>
 </div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $record->exists ? route('frontoffice.postal.update', $record) : route('frontoffice.postal.store') }}" enctype="multipart/form-data">
         @csrf @if($record->exists) @method('PUT') @endif
         <div class="grid">

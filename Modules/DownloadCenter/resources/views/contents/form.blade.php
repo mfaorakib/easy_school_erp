@@ -9,7 +9,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $content->exists ? __('ui.edit') : __('ui.add') }} — Download Content</h1>
     <a href="{{ route('downloadcenter.contents.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" enctype="multipart/form-data" action="{{ $content->exists ? route('downloadcenter.contents.update', $content) : route('downloadcenter.contents.store') }}">
         @csrf @if($content->exists) @method('PUT') @endif
         <div class="grid">

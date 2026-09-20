@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $store->exists ? __('ui.edit') : __('ui.add') }} — Stores</h1>
     <a href="{{ route('inventory.stores.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:480px">
+<div class="card form-full">
     <form method="POST" action="{{ $store->exists ? route('inventory.stores.update', $store) : route('inventory.stores.store') }}">
         @csrf @if($store->exists) @method('PUT') @endif
         <label>{{ __('ui.name') }} *</label>

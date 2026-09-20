@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ __('ui.general_settings') }} — {{ __('ui.settings') }}</h1></div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ route('settings.general.update') }}">
         @csrf @method('PUT')
         <div class="grid">

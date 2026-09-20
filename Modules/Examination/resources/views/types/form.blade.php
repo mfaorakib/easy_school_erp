@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $type->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.exam_types') }}</h1>
     <a href="{{ route('exam.types.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:480px">
+<div class="card form-full">
     <form method="POST" action="{{ $type->exists ? route('exam.types.update', $type) : route('exam.types.store') }}">
         @csrf @if($type->exists) @method('PUT') @endif
         <label>{{ __('ui.name') }} *</label>

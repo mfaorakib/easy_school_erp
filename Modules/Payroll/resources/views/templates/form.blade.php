@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $template->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.salary_templates') }}</h1>
     <a href="{{ route('payroll.templates.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $template->exists ? route('payroll.templates.update', $template) : route('payroll.templates.store') }}">
         @csrf @if($template->exists) @method('PUT') @endif
         <div class="grid">

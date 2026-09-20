@@ -7,12 +7,12 @@
     <a href="{{ route('access.users.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a>
 </div>
 
-<div class="card" style="max-width:480px">
+<div class="card form-full">
     <p><strong>{{ __('ui.email') }}:</strong> {{ $user->email }}</p>
     <p><strong>{{ __('ui.username') }}:</strong> {{ $user->username }}</p>
 </div>
 
-<div class="card" style="max-width:480px">
+<div class="card form-full">
     <form method="POST" action="{{ route('access.users.update', $user) }}">
         @csrf
         @method('PUT')

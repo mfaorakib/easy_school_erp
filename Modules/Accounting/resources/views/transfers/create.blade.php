@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ __('ui.transfer') }}</h1>
     <a href="{{ route('accounting.transfers.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ route('accounting.transfers.store') }}">
         @csrf
         <div class="grid">

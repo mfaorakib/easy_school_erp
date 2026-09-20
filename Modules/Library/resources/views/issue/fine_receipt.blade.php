@@ -9,7 +9,7 @@
     <a class="btn btn-ghost" href="{{ route('library.issue.history') }}">Back</a>
 </div>
 
-<div class="card" style="max-width:560px">
+<div class="card form-full">
     <table>
         <tbody>
         <tr><th>Borrower</th><td>{{ $issue->member->displayLabel() }}</td></tr>

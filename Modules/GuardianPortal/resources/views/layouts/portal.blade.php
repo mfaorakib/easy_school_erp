@@ -5,6 +5,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', __('ui.parent_portal')) — {{ config('app.name') }}</title>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="icon" href="{{ asset('icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/icon-192.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="EasySchool">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            });
+        }
+    </script>
     <style>
         :root{
             --bg:#f4f6fb; --surface:#fff; --surface-2:#f8fafc; --border:#e2e8f0;
@@ -54,10 +67,19 @@
 
         .content{padding:2rem 0 3rem}
         .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;margin-bottom:1.2rem;box-shadow:var(--shadow-sm)}
+        /* Form width -- mirrors the admin layout so a partial shared between the
+           two (partials/profile-form) renders identically in both. */
+        .card.form-narrow{max-width:min(680px,100%)}
+        .card.form-wide{max-width:min(1100px,100%)}
+        .card.form-full{max-width:none}
         .page-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:1.2rem}
         .page-head h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}
-        table{width:100%;border-collapse:collapse;font-size:.9rem}
-        th,td{text-align:start;padding:.65rem .5rem;border-bottom:1px solid var(--border)}
+        /* Even columns -- matches the admin layout; see the note there. */
+        table{width:100%;border-collapse:collapse;font-size:.9rem;table-layout:fixed}
+        th,td{text-align:start;padding:.65rem .5rem;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+        th.col-fit,td.col-fit{width:110px;white-space:nowrap}
+        th.col-wide,td.col-wide{width:22%}
+        th.col-sm,td.col-sm{width:7%}
         th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
         tr:last-child td{border-bottom:0}
         tbody tr{transition:background .12s}
@@ -110,7 +132,8 @@
             .content{padding:1.25rem 0 2rem}
             .card{padding:1.1rem;overflow-x:auto;-webkit-overflow-scrolling:touch}
             .page-head h1{font-size:1.2rem}
-            table{min-width:520px}
+            /* Phone: card scrolls, so size columns by content -- see the admin note. */
+            table{min-width:520px;width:max-content;table-layout:auto}
             th,td{padding:.55rem .5rem}
             input,select,textarea{font-size:16px}        /* stop iOS focus-zoom */
             .btn{min-height:40px}
@@ -125,6 +148,10 @@
     <div class="wrap row">
         <a href="{{ route('portal.dashboard') }}" class="brand">{{ config('app.name') }}<small>{{ __('ui.parent_portal') }}</small></a>
         <div class="who">
+            {{-- Push opt-in: without this a guardian could never receive the fee
+                 reminders / payment confirmations the app already sends, because
+                 the toggle existed only in the staff layout. --}}
+            <button type="button" class="theme-toggle" id="pushToggle" hidden aria-label="{{ __('ui.enable_push') }}" title="{{ __('ui.enable_push') }}"><i class="fa-solid fa-bell-slash" aria-hidden="true"></i></button>
             <button type="button" class="theme-toggle" id="themeToggle" aria-label="{{ __('ui.toggle_theme') }}" title="{{ __('ui.toggle_theme') }}"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
             <a href="{{ route('profile.edit') }}" title="{{ __('ui.my_profile') }}" class="who-name">{{ auth()->user()?->name }}</a>
             <form method="POST" action="{{ route('logout') }}">@csrf
@@ -147,6 +174,70 @@
     </div>
 </main>
 <script>
+    // Push-notification opt-in for guardians/students — the same per-device
+    // subscription flow the staff layout uses, so a parent can actually receive
+    // the fee-due reminders and payment confirmations the app sends.
+    (function () {
+        var btn = document.getElementById('pushToggle');
+        var vapidKey = '{{ config('webpush.vapid.public_key') }}';
+        if (!btn || !vapidKey || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+
+        function urlBase64ToUint8Array(base64String) {
+            var padding = '='.repeat((4 - base64String.length % 4) % 4);
+            var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            var raw = atob(base64);
+            var out = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; ++i) out[i] = raw.charCodeAt(i);
+            return out;
+        }
+
+        function sync(subscribed) {
+            btn.innerHTML = subscribed
+                ? '<i class="fa-solid fa-bell" aria-hidden="true"></i>'
+                : '<i class="fa-solid fa-bell-slash" aria-hidden="true"></i>';
+            btn.title = subscribed ? '{{ __('ui.disable_push') }}' : '{{ __('ui.enable_push') }}';
+        }
+
+        navigator.serviceWorker.ready.then(function (reg) {
+            if (Notification.permission === 'denied') return; // stay hidden — explicitly blocked
+            btn.hidden = false;
+            reg.pushManager.getSubscription().then(function (sub) { sync(!!sub); });
+
+            btn.addEventListener('click', function () {
+                reg.pushManager.getSubscription().then(function (existing) {
+                    if (existing) {
+                        var endpoint = existing.endpoint;
+                        existing.unsubscribe().then(function () {
+                            fetch('{{ route('pushSubscriptions.destroy') }}', {
+                                method: 'DELETE',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                                body: JSON.stringify({ endpoint: endpoint }),
+                            });
+                            sync(false);
+                        });
+                        return;
+                    }
+
+                    Notification.requestPermission().then(function (permission) {
+                        if (permission !== 'granted') { sync(false); return; }
+
+                        reg.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ToUint8Array(vapidKey),
+                        }).then(function (sub) {
+                            fetch('{{ route('pushSubscriptions.store') }}', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                                body: JSON.stringify(sub.toJSON()),
+                            });
+                            sync(true);
+                        });
+                    });
+                });
+            });
+        });
+    })();
+
     // Light/dark theme toggle, persisted per-browser (shared behaviour with the admin panel).
     (function () {
         var root = document.documentElement;

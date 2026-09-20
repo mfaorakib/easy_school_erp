@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $shift->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.shifts') }}</h1>
     <a href="{{ route('leave.shifts.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $shift->exists ? route('leave.shifts.update', $shift) : route('leave.shifts.store') }}">
         @csrf @if($shift->exists) @method('PUT') @endif
         <div class="grid">

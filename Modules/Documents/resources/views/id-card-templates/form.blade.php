@@ -5,11 +5,12 @@
 <div class="page-head"><h1>{{ __('ui.id_card_templates') }}</h1>
     <a href="{{ route('documents.idCardTemplates.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:820px">
+<div class="card form-full">
     <form method="POST"
           action="{{ $template->exists ? route('documents.idCardTemplates.update', $template) : route('documents.idCardTemplates.store') }}"
           enctype="multipart/form-data">
         @csrf @if($template->exists) @method('PUT') @endif
+        <h3 style="margin-top:0">{{ __('ui.front_side') }}</h3>
         <div class="grid">
             <div><label>{{ __('ui.name') }} *</label>
                 <input name="name" type="text" maxlength="255" value="{{ old('name', $template->name) }}" required>
@@ -99,6 +100,55 @@
                 </label>
             </div>
         </div>
+
+        <hr style="margin:1.5rem 0;border:0;border-top:1px solid var(--border)">
+
+        <h3 style="display:flex;align-items:center;gap:.6rem">
+            {{ __('ui.back_side') }}
+            <label style="display:inline-flex;align-items:center;gap:.35rem;font-weight:normal;font-size:.85rem;color:var(--muted)">
+                <input type="checkbox" name="back_enabled" value="1" id="backEnabled" {{ old('back_enabled', $template->back_enabled) ? 'checked' : '' }} onchange="document.getElementById('backFields').style.display = this.checked ? '' : 'none'">
+                {{ __('ui.enable_back_side') }}
+            </label>
+        </h3>
+
+        <div id="backFields" class="grid" style="{{ old('back_enabled', $template->back_enabled) ? '' : 'display:none' }}">
+            <div><label>{{ __('ui.heading') }}</label>
+                <input name="back_title" type="text" maxlength="255" placeholder="Defaults to school name" value="{{ old('back_title', $template->back_title) }}">
+                @error('back_title')<small style="color:#dc2626">{{ $message }}</small>@enderror
+            </div>
+
+            <div><label>{{ __('ui.background_color') }}</label>
+                <input type="color" name="back_background_color" value="{{ old('back_background_color', $template->back_background_color ?: '#f8fafc') }}">
+                @error('back_background_color')<small style="color:#dc2626">{{ $message }}</small>@enderror
+            </div>
+
+            <div><label>{{ __('ui.text_color') }}</label>
+                <input type="color" name="back_text_color" value="{{ old('back_text_color', $template->back_text_color ?: '#0f172a') }}">
+                @error('back_text_color')<small style="color:#dc2626">{{ $message }}</small>@enderror
+            </div>
+
+            <div style="grid-column:1/-1"><label>Footer text</label>
+                <input name="back_footer_text" type="text" maxlength="255" value="{{ old('back_footer_text', $template->back_footer_text) }}">
+                @error('back_footer_text')<small style="color:#dc2626">{{ $message }}</small>@enderror
+            </div>
+
+            <div style="grid-column:1/-1"><label>{{ __('ui.fields') }}</label>
+                <div style="display:flex;flex-wrap:wrap;gap:.75rem">
+                    @foreach(\Modules\Documents\Models\IdCardTemplate::AVAILABLE_BACK_FIELDS as $f)
+                        <label style="display:inline-flex;align-items:center;gap:.35rem;font-weight:normal">
+                            <input type="checkbox" name="back_fields[]" value="{{ $f }}" {{ in_array($f, old('back_fields', (array) $template->back_fields)) ? 'checked' : '' }}>
+                            {{ ucfirst(str_replace('_', ' ', $f)) }}
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+
+            <div style="grid-column:1/-1"><label>Note (e.g. rules, "if found return to...")</label>
+                <textarea name="back_note" rows="3" maxlength="1000">{{ old('back_note', $template->back_note) }}</textarea>
+                @error('back_note')<small style="color:#dc2626">{{ $message }}</small>@enderror
+            </div>
+        </div>
+
         <div style="margin-top:1.25rem"><button class="btn">{{ $template->exists ? __('ui.update') : __('ui.create') }}</button></div>
     </form>
 </div>

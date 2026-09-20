@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $master->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.fee_masters') }}</h1>
     <a href="{{ route('fees.masters.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $master->exists ? route('fees.masters.update', $master) : route('fees.masters.store') }}">
         @csrf @if($master->exists) @method('PUT') @endif
         <div class="grid">

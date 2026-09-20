@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $question->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.question_bank') }}</h1>
     <a href="{{ route('onlineexam.questions.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:820px">
+<div class="card form-full">
     <form method="POST" action="{{ $question->exists ? route('onlineexam.questions.update', $question) : route('onlineexam.questions.store') }}">
         @csrf @if($question->exists) @method('PUT') @endif
         <div class="grid">

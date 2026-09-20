@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $enquiry->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.enquiries') }}</h1>
     <a href="{{ route('frontoffice.enquiries.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $enquiry->exists ? route('frontoffice.enquiries.update', $enquiry) : route('frontoffice.enquiries.store') }}">
         @csrf @if($enquiry->exists) @method('PUT') @endif
         <div class="grid">

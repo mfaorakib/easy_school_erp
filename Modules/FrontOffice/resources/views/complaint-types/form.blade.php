@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $type->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.complaint_types') }}</h1>
     <a href="{{ route('frontoffice.complaintTypes.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $type->exists ? route('frontoffice.complaintTypes.update', $type) : route('frontoffice.complaintTypes.store') }}">
         @csrf @if($type->exists) @method('PUT') @endif
         <div class="grid">

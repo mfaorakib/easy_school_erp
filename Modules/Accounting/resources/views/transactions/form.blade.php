@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $transaction->exists ? __('ui.edit') : __('ui.add') }} — {{ $type === 'income' ? __('ui.income') : __('ui.expense') }}</h1>
     <a href="{{ route('accounting.transactions.index', ['type' => $type]) }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" enctype="multipart/form-data" action="{{ $transaction->exists ? route('accounting.transactions.update', $transaction) : route('accounting.transactions.store') }}">
         @csrf @if($transaction->exists) @method('PUT') @endif
         <input type="hidden" name="type" value="{{ $type }}">

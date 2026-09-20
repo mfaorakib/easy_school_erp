@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $lesson->exists ? __('ui.edit') : __('ui.add') }} — Lesson</h1>
     <a href="{{ route('lesson.lessons.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $lesson->exists ? route('lesson.lessons.update', $lesson) : route('lesson.lessons.store') }}">
         @csrf @if($lesson->exists) @method('PUT') @endif
         <div class="grid">

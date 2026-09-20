@@ -7,7 +7,7 @@
     <a href="{{ route('builder.testimonials.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a>
 </div>
 
-<div class="card" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $testimonial->exists ? route('builder.testimonials.update', $testimonial) : route('builder.testimonials.store') }}" enctype="multipart/form-data">
         @csrf @if($testimonial->exists) @method('PUT') @endif
         <div class="grid">

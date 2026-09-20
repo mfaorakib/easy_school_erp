@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $evaluation->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.evaluations') }}</h1>
     <a href="{{ route('leave.evaluations.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card" style="max-width:760px">
+<div class="card form-full">
     <form method="POST" action="{{ $evaluation->exists ? route('leave.evaluations.update', $evaluation) : route('leave.evaluations.store') }}">
         @csrf @if($evaluation->exists) @method('PUT') @endif
         <div class="grid">

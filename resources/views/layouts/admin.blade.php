@@ -5,40 +5,56 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Dashboard') — {{ config('app.name') }}</title>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#0d7d5e">
+    <link rel="icon" href="{{ asset('icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/icon-192.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="EasySchool">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            });
+        }
+    </script>
     <style>
         :root{
-            --bg:#f4f6fb; --surface:#fff; --surface-2:#f8fafc; --border:#e2e8f0;
-            --text:#1e293b; --muted:#64748b; --primary:#4f46e5; --primary-2:#4338ca;
-            --sidebar:#111827; --sidebar-text:#cbd5e1; --sidebar-active:#4f46e5;
-            --danger:#dc2626; --success:#16a34a;
-            --primary-soft:rgba(79,70,229,.10); --success-soft:rgba(22,163,74,.12);
-            --danger-soft:rgba(220,38,38,.12); --warning:#b45309; --warning-soft:rgba(180,83,9,.12);
-            --shadow-sm:0 1px 2px rgba(15,23,42,.06); --shadow-md:0 8px 24px -8px rgba(15,23,42,.18);
-            --shadow-lg:0 20px 45px -12px rgba(15,23,42,.30);
+            --bg:#fbf8f1; --surface:#fffdf9; --surface-2:#f5efe2; --border:#eee3cf;
+            --text:#20291f; --muted:#7d8b7a; --primary:#0d7d5e; --primary-2:#0a6a4f;
+            --sidebar:#0f2b26; --sidebar-text:#9fc2b8; --sidebar-active:#d99b2d;
+            --danger:#c0362c; --success:#0d7d5e;
+            --primary-soft:rgba(13,125,94,.10); --success-soft:rgba(13,125,94,.12);
+            --danger-soft:rgba(192,54,44,.12); --warning:#a85a12; --warning-soft:rgba(168,90,18,.12);
+            --shadow-sm:0 1px 2px rgba(32,41,31,.06); --shadow-md:0 8px 24px -8px rgba(32,41,31,.18);
+            --shadow-lg:0 20px 45px -12px rgba(32,41,31,.30);
         }
         @media (prefers-color-scheme: dark){
-            :root{ --bg:#0b1120; --surface:#111827; --surface-2:#0f172a; --border:#1f2937;
-                   --text:#e2e8f0; --muted:#94a3b8; --sidebar:#0b1120;
-                   --primary-soft:rgba(99,102,241,.18); --success-soft:rgba(34,197,94,.16);
-                   --danger-soft:rgba(248,113,113,.16); --warning:#f0b429; --warning-soft:rgba(240,180,41,.16);
+            :root:not([data-theme="light"]){ --bg:#0b1512; --surface:#0f2b26; --surface-2:#122f29; --border:#1f4a41;
+                   --text:#e7f1ec; --muted:#9fc2b8; --sidebar:#0a1f1b;
+                   --primary:#1a9d76; --primary-2:#22b385;
+                   --primary-soft:rgba(26,157,118,.18); --success-soft:rgba(26,157,118,.18);
+                   --danger-soft:rgba(224,95,84,.18); --warning:#e0a63e; --warning-soft:rgba(224,166,62,.16);
                    --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-md:0 8px 24px -8px rgba(0,0,0,.5);
                    --shadow-lg:0 20px 45px -12px rgba(0,0,0,.6); }
         }
         :root[data-theme="dark"]{
-            --bg:#0b1120; --surface:#111827; --surface-2:#0f172a; --border:#1f2937;
-            --text:#e2e8f0; --muted:#94a3b8; --sidebar:#0b1120;
-            --primary-soft:rgba(99,102,241,.18); --success-soft:rgba(34,197,94,.16);
-            --danger-soft:rgba(248,113,113,.16); --warning:#f0b429; --warning-soft:rgba(240,180,41,.16);
+            --bg:#0b1512; --surface:#0f2b26; --surface-2:#122f29; --border:#1f4a41;
+            --text:#e7f1ec; --muted:#9fc2b8; --sidebar:#0a1f1b;
+            --primary:#1a9d76; --primary-2:#22b385;
+            --primary-soft:rgba(26,157,118,.18); --success-soft:rgba(26,157,118,.18);
+            --danger-soft:rgba(224,95,84,.18); --warning:#e0a63e; --warning-soft:rgba(224,166,62,.16);
             --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-md:0 8px 24px -8px rgba(0,0,0,.5);
             --shadow-lg:0 20px 45px -12px rgba(0,0,0,.6);
         }
         :root[data-theme="light"]{
-            --bg:#f4f6fb; --surface:#fff; --surface-2:#f8fafc; --border:#e2e8f0;
-            --text:#1e293b; --muted:#64748b; --sidebar:#111827;
-            --primary-soft:rgba(79,70,229,.10); --success-soft:rgba(22,163,74,.12);
-            --danger-soft:rgba(220,38,38,.12); --warning:#b45309; --warning-soft:rgba(180,83,9,.12);
-            --shadow-sm:0 1px 2px rgba(15,23,42,.06); --shadow-md:0 8px 24px -8px rgba(15,23,42,.18);
-            --shadow-lg:0 20px 45px -12px rgba(15,23,42,.30);
+            --bg:#fbf8f1; --surface:#fffdf9; --surface-2:#f5efe2; --border:#eee3cf;
+            --text:#20291f; --muted:#7d8b7a; --primary:#0d7d5e; --primary-2:#0a6a4f; --sidebar:#0f2b26;
+            --primary-soft:rgba(13,125,94,.10); --success-soft:rgba(13,125,94,.12);
+            --danger-soft:rgba(192,54,44,.12); --warning:#a85a12; --warning-soft:rgba(168,90,18,.12);
+            --shadow-sm:0 1px 2px rgba(32,41,31,.06); --shadow-md:0 8px 24px -8px rgba(32,41,31,.18);
+            --shadow-lg:0 20px 45px -12px rgba(32,41,31,.30);
         }
         *{ box-sizing:border-box; }
         body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
@@ -54,7 +70,7 @@
                 font-size:.88rem; color:var(--sidebar-text); border-left:3px solid transparent;
                 border-radius:0 8px 8px 0; margin-inline-end:.5rem; transition:background .12s,color .12s; }
         .nav a:hover{ background:rgba(255,255,255,.06); color:#fff; }
-        .nav a.active{ background:rgba(79,70,229,.18); color:#fff; border-left-color:var(--sidebar-active); font-weight:600; }
+        .nav a.active{ background:rgba(217,155,45,.20); color:#fff; border-left-color:var(--sidebar-active); font-weight:600; }
         [dir="rtl"] .nav a{ border-left:0; border-right:3px solid transparent; border-radius:8px 0 0 8px; }
         [dir="rtl"] .nav a.active{ border-right-color:var(--sidebar-active); }
 
@@ -62,7 +78,24 @@
         .nav-toplink{ display:flex; align-items:center; gap:.55rem; margin:.15rem .6rem .4rem; padding:.55rem .65rem;
                       border-radius:8px; color:#cbd5e1; font-size:.86rem; font-weight:600; }
         .nav-toplink:hover{ background:rgba(255,255,255,.06); color:#fff; }
-        .nav-toplink.active{ background:rgba(79,70,229,.18); color:#fff; }
+        .nav-toplink.active{ background:rgba(217,155,45,.20); color:#fff; }
+
+        /* Sidebar quick-search */
+        .nav-search{ display:flex; align-items:center; gap:.5rem; margin:0 .6rem .7rem; padding:.5rem .65rem;
+                     background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:9px; }
+        .nav-search i.fa-magnifying-glass{ color:#9fc2b8; font-size:.8rem; flex-shrink:0; }
+        .nav-search input{ flex:1; min-width:0; background:none; border:0; padding:0; color:#fff; font-size:.83rem; }
+        .nav-search input::placeholder{ color:#9fc2b8; }
+        .nav-search input:focus{ outline:none; box-shadow:none; }
+        .nav-search button{ background:none; border:0; color:#9fc2b8; cursor:pointer; padding:0; font-size:.78rem; flex-shrink:0; }
+        .nav-search button:hover{ color:#fff; }
+        .nav-no-results{ margin:0 .6rem .7rem; padding:.5rem .65rem; color:#9fc2b8; font-size:.8rem; text-align:center; }
+        .nav-filtering .acc-group{ display:none; }
+        .nav-filtering .acc-group.nav-match{ display:block; }
+        .nav-filtering .nav a{ display:none; }
+        .nav-filtering .nav a.nav-match{ display:flex; }
+        .nav-filtering .acc-group.sub{ display:none; }
+        .nav-filtering .acc-group.sub.nav-match{ display:block; }
 
         /* Accordion nav groups (2 levels: umbrella section > sub-group) */
         .acc-group{ margin:.15rem .6rem; }
@@ -71,7 +104,7 @@
                      padding:.5rem .65rem; border-radius:8px; font-family:inherit;
                      font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; font-weight:600; }
         .acc-header:hover{ background:rgba(255,255,255,.06); color:#fff; }
-        .acc-group.is-active > .acc-header{ color:#e2e8f0; background:rgba(79,70,229,.16); }
+        .acc-group.is-active > .acc-header{ color:#e2e8f0; background:rgba(217,155,45,.16); }
         .acc-title{ display:flex; align-items:center; gap:.55rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .acc-icon{ flex-shrink:0; font-size:.85rem; opacity:.9; width:1.1em; text-align:center; }
         .acc-caret{ flex-shrink:0; font-size:.7rem; line-height:1; transition:transform .2s ease; }
@@ -86,32 +119,132 @@
         .acc-header.sub{ padding-inline-start:1.65rem; font-size:.76rem; text-transform:none;
                          letter-spacing:.01em; font-weight:600; }
         .acc-header.sub .acc-caret{ font-size:.62rem; }
-        .acc-group.sub.is-active > .acc-header.sub{ color:#e2e8f0; background:rgba(79,70,229,.12); }
+        .acc-group.sub.is-active > .acc-header.sub{ color:#e2e8f0; background:rgba(217,155,45,.12); }
         .acc-group.sub .nav a{ padding-inline-start:2.35rem; }
 
         /* Main */
         .main{ flex:1; display:flex; flex-direction:column; min-width:0; }
-        .topbar{ background:var(--surface); border-bottom:1px solid var(--border);
-                 padding:.85rem 1.5rem; display:flex; align-items:center; justify-content:space-between; }
-        .topbar .title{ font-size:1.1rem; font-weight:600; }
+        .topbar{ background:linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+                 border-bottom:1px solid var(--border); box-shadow:var(--shadow-sm);
+                 padding:.75rem 1.5rem; display:flex; align-items:center; justify-content:space-between;
+                 position:sticky; top:0; z-index:30; }
+        .topbar .title{ font-size:1.15rem; font-weight:700; letter-spacing:-.01em;
+                         padding-inline-start:.85rem; border-inline-start:3px solid var(--primary); }
         .content{ padding:1.5rem; flex:1; }
-        .userbox{ display:flex; align-items:center; gap:.75rem; font-size:.85rem; color:var(--muted); }
-        .btn-logout{ background:none; border:1px solid var(--border); color:var(--muted);
-                     padding:.35rem .7rem; border-radius:7px; cursor:pointer; font-size:.8rem; }
+        .userbox{ display:flex; align-items:center; gap:.6rem; font-size:.85rem; color:var(--muted); }
+        .userbox-divider{ width:1px; height:22px; background:var(--border); margin:0 .15rem; }
+        .avatar{ width:32px; height:32px; border-radius:50%; flex-shrink:0; display:inline-flex;
+                  align-items:center; justify-content:center; background:var(--primary); color:#fff;
+                  font-size:.82rem; font-weight:700; box-shadow:var(--shadow-sm); }
+        img.avatar{ object-fit:cover; }
+
+        /* User menu (avatar dropdown: profile + logout) */
+        .user-menu{ position:relative; }
+        .userbox-name{ display:flex; align-items:center; gap:.55rem; color:var(--text); font-weight:600;
+                        background:none; border:1px solid transparent; border-radius:9px; padding:.3rem .5rem .3rem .3rem;
+                        cursor:pointer; font-size:.85rem; font-family:inherit; transition:background .12s,border-color .12s; }
+        .userbox-name:hover{ background:var(--surface-2); border-color:var(--border); }
+        .user-menu-caret{ font-size:.65rem; color:var(--muted); transition:transform .18s ease; }
+        .user-menu.open .userbox-name{ background:var(--surface-2); border-color:var(--border); }
+        .user-menu.open .user-menu-caret{ transform:rotate(180deg); }
+        .user-menu-panel{ position:absolute; inset-inline-end:0; top:calc(100% + 8px); min-width:220px;
+                           background:var(--surface); border:1px solid var(--border); border-radius:12px;
+                           box-shadow:var(--shadow-lg); padding:.4rem; opacity:0; visibility:hidden;
+                           transform:translateY(-6px); transition:opacity .16s ease,transform .16s ease,visibility .16s; z-index:60; }
+        .user-menu.open .user-menu-panel{ opacity:1; visibility:visible; transform:translateY(0); }
+        .user-menu-head{ display:flex; align-items:center; gap:.65rem; padding:.55rem .6rem .7rem; border-bottom:1px solid var(--border); margin-bottom:.35rem; }
+        .user-menu-who{ min-width:0; display:flex; flex-direction:column; }
+        .user-menu-who strong{ font-size:.85rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .user-menu-who small{ font-size:.74rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .user-menu-item{ display:flex; align-items:center; gap:.65rem; width:100%; background:none; border:0;
+                          color:var(--text); font-size:.85rem; font-family:inherit; text-align:start; cursor:pointer;
+                          padding:.55rem .6rem; border-radius:8px; transition:background .12s,color .12s; }
+        .user-menu-item i{ width:1.1em; text-align:center; color:var(--muted); }
+        .user-menu-item:hover{ background:var(--primary-soft); color:var(--primary); }
+        .user-menu-item:hover i{ color:var(--primary); }
+        .user-menu-item-danger:hover{ background:var(--danger-soft); color:var(--danger); }
+        .user-menu-item-danger:hover i{ color:var(--danger); }
+        [dir="rtl"] .user-menu-panel{ inset-inline-end:auto; inset-inline-start:0; }
+
+        /* Language dropdown (same shell as the user menu, narrower) */
+        .lang-toggle{ display:flex; align-items:center; gap:.5rem; background:none; border:1px solid var(--border);
+                      border-radius:9px; padding:.4rem .65rem; cursor:pointer; font-size:.8rem; font-family:inherit;
+                      color:var(--text); font-weight:600; transition:background .12s,border-color .12s; }
+        .lang-toggle:hover{ background:var(--surface-2); }
+        .lang-toggle i.fa-globe{ color:var(--muted); font-size:.85rem; }
+        .user-menu.open .lang-toggle{ background:var(--surface-2); }
+        .lang-menu-panel{ min-width:150px; }
+        .lang-menu-panel .user-menu-item{ justify-content:space-between; flex-direction:row-reverse; }
+        .lang-menu-panel .user-menu-item i.fa-check{ opacity:0; color:var(--primary); width:auto; }
+        .lang-menu-panel .user-menu-item.is-selected{ color:var(--primary); font-weight:600; }
+        .lang-menu-panel .user-menu-item.is-selected i.fa-check{ opacity:1; }
 
         /* Components */
         .card{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.25rem;
                box-shadow:var(--shadow-sm); }
         .card + .card{ margin-top:1rem; }
+        /* Form and table width. Cards fill the content column: on a wide monitor a
+           form constrained to a fixed pixel width left most of the screen empty,
+           and the same fixed width overflowed a phone. Width is now the layout's
+           job, not each view's, so the breakpoints below govern every page.
+           .form-narrow / .form-wide stay available for a card that genuinely
+           reads better constrained. */
+        .card.form-narrow{ max-width:min(680px, 100%); }
+        .card.form-wide{ max-width:min(1100px, 100%); }
+        .card.form-full{ max-width:none; }
         .page-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; flex-wrap:wrap; gap:.6rem; }
         .page-head h1{ font-size:1.35rem; margin:0; letter-spacing:-.01em; }
-        table{ width:100%; border-collapse:collapse; font-size:.9rem; }
-        th,td{ text-align:left; padding:.7rem .6rem; border-bottom:1px solid var(--border); }
-        th{ font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700;
-            background:var(--surface-2); }
+        /* A page's own hand-written "Back" link, repositioned left of the
+           heading (see esInjectBackButtons in the script below), inside a
+           wrapper so page-head's own justify-content:space-between still
+           puts existing action buttons (e.g. "+ Add") on the far right,
+           untouched. */
+        .page-head-title{ display:flex; align-items:center; gap:.7rem; min-width:0; }
+        .es-back-btn{ display:inline-flex; align-items:center; gap:.4rem; background:none; border:1px solid var(--border);
+                      color:var(--muted); border-radius:9px; padding:.45rem .55rem; font-size:.85rem; cursor:pointer;
+                      flex-shrink:0; transition:border-color .12s,color .12s,background .12s; font-family:inherit; }
+        .es-back-btn:hover{ border-color:var(--primary); color:var(--primary); background:var(--primary-soft); }
+        [dir="rtl"] .es-back-btn i{ transform:scaleX(-1); }
+        /* Data tables: a rounded, bordered "grid" that reads as one cohesive
+           surface rather than bare rows (the un-styled defaults this
+           replaced had no outer edge, a flat header seam against the card's
+           rounded corners, and no visual rest state between rows). */
+        /* table-layout:fixed divides the width evenly across the columns instead of
+           letting content decide. With auto, one long column (an Actions cell full
+           of buttons, a Bengali name) took several times the share of a short one --
+           on /fees/masters, Actions got 431px while Fine got 139px. Fixed makes the
+           grid regular; long values wrap or ellipsize rather than bullying the rest.
+           Columns that must not be split evenly opt out with .col-fit (shrink to
+           content) or .col-wide (double share). */
+        table{ width:100%; border-collapse:separate; border-spacing:0; font-size:.88rem;
+               border:1px solid var(--border); border-radius:12px; overflow:hidden;
+               table-layout:fixed; }
+        th,td{ text-align:start; padding:.75rem .85rem; border-bottom:1px solid var(--border); vertical-align:middle;
+               overflow-wrap:anywhere; }
+        /* Per-column escape hatches. Under a fixed layout these are real widths,
+           not hints, so .col-fit reserves a small fixed size rather than the
+           width:1% "shrink to content" trick, which only works under auto. */
+        th.col-fit, td.col-fit{ width:110px; white-space:nowrap; }
+        th.col-wide, td.col-wide{ width:22%; }
+        th.col-sm, td.col-sm{ width:7%; }
+        /* The Actions cell holds buttons, not text. Under table-layout:fixed a
+           width is taken literally (width:1% really is 1%, not "shrink to fit" as
+           it would be under auto), so this column needs a real reservation: enough
+           for its buttons, capped so it cannot dominate a wide screen. A fixed
+           layout reads widths from the first row, so it goes on the header cell.
+           Nearly every table here ends with Actions, so target it positionally
+           rather than editing 96 views. :has() is the only one in the codebase;
+           where unsupported the header takes an even share -- the pre-existing
+           behaviour, not a broken layout. */
+        table:has(td.actions) thead th:last-child{ width:clamp(120px, 16%, 260px); }
+        th{ font-size:.68rem; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700;
+            background:var(--surface-2); white-space:nowrap; }
+        thead th:first-child{ border-start-start-radius:12px; }
+        thead th:last-child{ border-start-end-radius:12px; }
         tr:last-child td{ border-bottom:0; }
+        tbody tr:nth-child(even){ background:color-mix(in srgb, var(--surface-2) 40%, transparent); }
         tbody tr{ transition:background .12s; }
-        tbody tr:hover{ background:var(--surface-2); }
+        tbody tr:hover{ background:var(--primary-soft); }
         .btn{ display:inline-flex; align-items:center; gap:.4rem; background:var(--primary); color:#fff; border:0; border-radius:9px;
               padding:.55rem 1rem; font-size:.88rem; font-weight:600; cursor:pointer;
               box-shadow:var(--shadow-sm); transition:background .15s,box-shadow .15s,transform .1s; }
@@ -128,7 +261,7 @@
               transition:border-color .12s,box-shadow .12s; }
         input:focus,select:focus,textarea:focus{ outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
         .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.75rem 1rem; }
-        .actions{ display:flex; gap:.5rem; }
+        .actions{ display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
         .alert{ padding:.7rem 1rem; border-radius:9px; margin-bottom:1rem; font-size:.88rem; }
         .alert-success{ background:var(--success-soft); color:var(--success); border:1px solid var(--success-soft); }
         .alert-danger{ background:var(--danger-soft); color:var(--danger); border:1px solid var(--danger-soft); }
@@ -147,6 +280,30 @@
                        width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center;
                        cursor:pointer; font-size:1rem; flex-shrink:0; transition:border-color .12s,color .12s; }
         .theme-toggle:hover{ border-color:var(--primary); color:var(--primary); }
+
+        /* Notification bell + dropdown */
+        .notif-bell{ position:relative; }
+        .notif-badge{ position:absolute; top:-4px; inset-inline-end:-4px; min-width:16px; height:16px; padding:0 3px;
+                      border-radius:8px; background:var(--danger); color:#fff; font-size:.62rem; font-weight:700;
+                      line-height:16px; text-align:center; }
+        .notif-panel{ min-width:320px; max-width:min(380px,88vw); padding:0; overflow:hidden; }
+        .notif-panel-head{ display:flex; align-items:center; justify-content:space-between; padding:.7rem .9rem;
+                            border-bottom:1px solid var(--border); font-size:.88rem; }
+        .notif-mark-all{ background:none; border:0; color:var(--primary); font-size:.76rem; font-weight:600; cursor:pointer; padding:0; }
+        .notif-mark-all:hover{ text-decoration:underline; }
+        .notif-list{ max-height:360px; overflow-y:auto; }
+        .notif-item{ display:flex; gap:.65rem; width:100%; text-align:start; background:none; border:0;
+                     border-bottom:1px solid var(--border); padding:.7rem .9rem; cursor:pointer; font-family:inherit; }
+        .notif-item:last-child{ border-bottom:0; }
+        .notif-item:hover{ background:var(--surface-2); }
+        .notif-item.is-unread{ background:var(--primary-soft); }
+        .notif-item .notif-icon{ width:32px; height:32px; border-radius:50%; flex-shrink:0; display:inline-flex;
+                                  align-items:center; justify-content:center; background:var(--surface-2); color:var(--primary); font-size:.85rem; }
+        .notif-item.is-unread .notif-icon{ background:var(--primary); color:#fff; }
+        .notif-item .notif-body{ min-width:0; flex:1; }
+        .notif-item .notif-title{ font-size:.85rem; font-weight:600; color:var(--text); }
+        .notif-item .notif-sub{ font-size:.78rem; color:var(--muted); margin-top:.1rem; }
+        .notif-item .notif-time{ font-size:.7rem; color:var(--muted); margin-top:.2rem; }
 
         /* Toast notifications */
         .toast-stack{ position:fixed; top:18px; inset-inline-end:18px; z-index:999; display:flex;
@@ -192,13 +349,19 @@
             .topbar{ padding:.6rem .8rem; gap:.5rem; }
             .topbar .title{ font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
             .userbox{ gap:.5rem; }
-            .userbox span, .userbox-name{ display:none; }    /* hide username to free room */
-            .userbox select{ max-width:5.5rem; }             /* compact language picker */
-            .btn-logout{ white-space:nowrap; }               /* never wrap to two lines */
+            .userbox-name span:not(.avatar), .user-menu-caret{ display:none; } /* hide username text/caret, keep avatar */
+            .userbox-divider{ display:none; }
+            .lang-toggle span{ display:none; }               /* icon-only language picker */
+            .lang-toggle .user-menu-caret{ display:none; }
             .card{ overflow-x:auto; -webkit-overflow-scrolling:touch; }   /* wide tables scroll (with momentum) inside the card */
             .page-head{ flex-wrap:wrap; gap:.6rem; }
             .page-head h1{ font-size:1.2rem; }
-            table{ min-width:520px; }                     /* scroll rather than squish columns */
+            /* On a phone the card scrolls horizontally, so there is no fixed width
+               to divide up: go back to sizing columns by content (the even split
+               that suits a desktop would crush 7 columns into ~74px each and wrap
+               every cell into a tall stack). The table grows as wide as its content
+               needs and the user swipes. */
+            table{ min-width:520px; width:max-content; table-layout:auto; }
             th,td{ padding:.55rem .5rem; }                /* a touch tighter to fit more per screen */
             /* iOS Safari auto-zooms when a focused input's font is under 16px and
                then leaves the page awkwardly enlarged — keep form fields at 16px. */
@@ -215,9 +378,11 @@
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     {{-- Tailwind utilities, loaded AFTER the inline design system above so the
          mobile-responsive utility classes win same-specificity conflicts. --}}
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body data-page-title="@yield('title', 'Dashboard')" data-back-label="{{ __('ui.back') }}"
+      data-edit-label="{{ __('ui.edit') }}" data-delete-label="{{ __('ui.delete') }}" data-actions-label="{{ __('ui.actions') }}"
+      data-user-photo-url="{{ auth()->user()->photoUrl() }}" data-user-initial="{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}">
     {{--
         Sidebar structure (which routes/links exist under which sub-group,
         and which sub-groups belong to which of the 10 umbrella sections) now
@@ -230,11 +395,26 @@
     @php($sidebarNav = app(\App\Support\SidebarNav::class))
     @php($nav = $sidebarNav->groups())
     @php($navSections = $sidebarNav->orderedSections())
-    <aside class="sidebar">
+    {{--
+        data-turbo-permanent (id="esSidebar"): Turbo Drive matches elements by
+        this id across navigations and keeps this exact DOM node instead of
+        replacing it, so the sidebar never flashes/rebuilds/re-executes its
+        listeners on a page change — only <main class="content"> (below,
+        NOT permanent) is swapped for the new page's content. Every page
+        using this layout renders an identical sidebar with the same id, so
+        the match always succeeds.
+    --}}
+    <aside class="sidebar" id="esSidebar" data-turbo-permanent>
         <div class="brand">EasySchool ERP<small>{{ optional(\Modules\Foundation\Models\AcademicYear::current())->title }}</small></div>
         <a href="{{ route('dashboard') }}" class="nav-toplink {{ request()->routeIs('dashboard') ? 'active' : '' }}">
             <i class="acc-icon fa-solid fa-house" aria-hidden="true"></i>{{ __('ui.dashboard') }}
         </a>
+        <div class="nav-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="text" id="navSearch" placeholder="{{ __('ui.search_menu') }}" autocomplete="off">
+            <button type="button" id="navSearchClear" hidden aria-label="{{ __('ui.clear') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <div id="navNoResults" class="nav-no-results" hidden>{{ __('ui.no_menu_matches') }}</div>
         @foreach($navSections as $section)
             @continue(empty($section['groups']))
             @continue($sidebarNav->isHiddenForCurrentUser($section['key']))
@@ -276,26 +456,88 @@
     <div class="sidebar-overlay" onclick="document.body.classList.remove('nav-open')"></div>
 
     <div class="main">
-        <header class="topbar">
+        {{--
+            data-turbo-permanent (id="esTopbar"): kept across navigations like
+            the sidebar above, so the notification bell / theme toggle / user
+            menu never rebuild. The one part of the topbar that legitimately
+            differs per page — the title — can't live inside a permanent
+            element and still update, so it's synced from `document.title`
+            (which Turbo already updates from each page's own <title> tag) by
+            the small script further down, instead of being re-rendered here.
+        --}}
+        <header class="topbar" id="esTopbar" data-turbo-permanent>
             <div class="topbar-left">
                 <button class="hamburger" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
-                <div class="title">@yield('title', 'Dashboard')</div>
+                <div class="title" id="esPageTitle">@yield('title', 'Dashboard')</div>
             </div>
             <div class="userbox">
+                <div class="user-menu" id="notifMenu">
+                    <button type="button" class="theme-toggle notif-bell" id="notifMenuToggle" aria-haspopup="true" aria-expanded="false" aria-label="{{ __('ui.notifications') }}" title="{{ __('ui.notifications') }}">
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                        <span class="notif-badge" id="notifBadge" hidden>0</span>
+                    </button>
+                    <div class="user-menu-panel notif-panel" id="notifMenuPanel">
+                        <div class="notif-panel-head">
+                            <strong>{{ __('ui.notifications') }}</strong>
+                            <button type="button" id="notifMarkAllRead" class="notif-mark-all">{{ __('ui.mark_all_read') }}</button>
+                        </div>
+                        <div class="notif-list" id="notifList">
+                            <div class="es-picker-empty">{{ __('ui.no_notifications') }}</div>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="theme-toggle" id="pushToggle" hidden aria-label="{{ __('ui.enable_push') }}" title="{{ __('ui.enable_push') }}"><i class="fa-solid fa-bell-slash" aria-hidden="true"></i></button>
                 <button type="button" class="theme-toggle" id="themeToggle" aria-label="{{ __('ui.toggle_theme') }}" title="{{ __('ui.toggle_theme') }}"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
-                <select onchange="location.href='{{ url('locale') }}/'+this.value" title="{{ __('ui.language') }}"
-                        style="width:auto;padding:.3rem .5rem;font-size:.8rem">
-                    @foreach(config('locales.available') as $code => $lang)
-                        <option value="{{ $code }}" {{ app()->getLocale() === $code ? 'selected' : '' }}>{{ $lang['native'] }}</option>
-                    @endforeach
-                </select>
+                @php($__locales = config('locales.available'))
+                @php($__current = $__locales[app()->getLocale()] ?? reset($__locales))
+                <div class="user-menu" id="langMenu">
+                    <button type="button" class="lang-toggle" id="langMenuToggle" aria-haspopup="true" aria-expanded="false" title="{{ __('ui.language') }}">
+                        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                        <span>{{ $__current['native'] }}</span>
+                        <i class="fa-solid fa-chevron-down user-menu-caret" aria-hidden="true"></i>
+                    </button>
+                    <div class="user-menu-panel lang-menu-panel" id="langMenuPanel">
+                        @foreach($__locales as $code => $lang)
+                            <a href="{{ url('locale') }}/{{ $code }}" class="user-menu-item {{ app()->getLocale() === $code ? 'is-selected' : '' }}">
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                <span>{{ $lang['native'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
                 @if(\Modules\HumanResource\Models\Staff::where('user_id', auth()->id())->exists())
                     <a href="{{ route('staffportal.dashboard') }}" title="{{ __('ui.staff_portal') }}" class="btn-ghost btn-sm" style="padding:.35rem .7rem;border:1px solid var(--border);border-radius:7px">{{ __('ui.staff_portal') }}</a>
                 @endif
-                <a href="{{ route('profile.edit') }}" title="{{ __('ui.my_profile') }}" class="userbox-name">{{ auth()->user()->name }}</a>
-                <form method="POST" action="{{ route('logout') }}">@csrf
-                    <button class="btn-logout">{{ __('ui.log_out') }}</button>
-                </form>
+                <div class="userbox-divider"></div>
+                @php($__photoUrl = auth()->user()->photoUrl())
+                <div class="user-menu" id="userMenu">
+                    <button type="button" class="userbox-name" id="userMenuToggle" aria-haspopup="true" aria-expanded="false">
+                        @if($__photoUrl)
+                            <img class="avatar es-topbar-avatar" src="{{ $__photoUrl }}" alt="">
+                        @else
+                            <span class="avatar es-topbar-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                        @endif
+                        <span>{{ auth()->user()->name }}</span>
+                        <i class="fa-solid fa-chevron-down user-menu-caret" aria-hidden="true"></i>
+                    </button>
+                    <div class="user-menu-panel" id="userMenuPanel">
+                        <div class="user-menu-head">
+                            @if($__photoUrl)
+                                <img class="avatar es-topbar-avatar" src="{{ $__photoUrl }}" alt="">
+                            @else
+                                <span class="avatar es-topbar-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                            @endif
+                            <div class="user-menu-who">
+                                <strong>{{ auth()->user()->name }}</strong>
+                                <small>{{ auth()->user()->email ?? auth()->user()->phone }}</small>
+                            </div>
+                        </div>
+                        <a href="{{ route('profile.edit') }}" class="user-menu-item"><i class="fa-solid fa-user" aria-hidden="true"></i>{{ __('ui.my_profile') }}</a>
+                        <form method="POST" action="{{ route('logout') }}">@csrf
+                            <button type="submit" class="user-menu-item user-menu-item-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>{{ __('ui.log_out') }}</button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </header>
         <main class="content">
@@ -304,7 +546,21 @@
         </main>
     </div>
 
-    <script>
+    {{--
+        data-turbo-permanent (id="esChrome"): this whole script block runs
+        ONCE, on the very first page load, exactly like before Turbo Drive was
+        added. Every element it binds listeners to (sidebar, topbar, its
+        dropdowns) is ALSO data-turbo-permanent, so those nodes are never
+        destroyed/recreated by a later navigation — which means the listeners
+        bound here keep working forever and must NOT be re-attached on every
+        page (that would stack up duplicate handlers, e.g. one extra fetch()
+        per navigation on the notification poller). Per-page concerns that
+        genuinely need to run again after each Turbo navigation (title sync,
+        closing an open dropdown, wiring up EsPicker widgets in the freshly
+        swapped content) are handled separately, at the bottom, via a
+        turbo:load listener instead of living in this one-time block.
+    --}}
+    <script id="esChrome" data-turbo-permanent>
         // Close the mobile drawer after tapping a nav link.
         document.querySelectorAll('.sidebar .nav a, .sidebar .nav-toplink').forEach(function (a) {
             a.addEventListener('click', function () { document.body.classList.remove('nav-open'); });
@@ -382,6 +638,61 @@
             });
         })();
 
+        // Sidebar quick-search: filters nav links by text, top-level sections
+        // stay collapsed/expanded per the accordion logic above until a
+        // search term is typed, at which point matching groups force-open
+        // and non-matching links/groups hide (via the .nav-filtering rules).
+        (function () {
+            var input = document.getElementById('navSearch');
+            var clearBtn = document.getElementById('navSearchClear');
+            var noResults = document.getElementById('navNoResults');
+            var sidebar = document.querySelector('.sidebar');
+            if (!input || !sidebar) return;
+
+            var topGroups = Array.prototype.slice.call(sidebar.querySelectorAll(':scope > .acc-group'));
+
+            function clearFilter() {
+                sidebar.classList.remove('nav-filtering');
+                sidebar.querySelectorAll('.nav-match').forEach(function (el) { el.classList.remove('nav-match'); });
+                noResults.hidden = true;
+                clearBtn.hidden = true;
+            }
+
+            function applyFilter(term) {
+                term = term.trim().toLowerCase();
+                if (!term) { clearFilter(); return; }
+
+                clearBtn.hidden = false;
+                sidebar.classList.add('nav-filtering');
+
+                var anyMatch = false;
+                topGroups.forEach(function (section) {
+                    var sectionHasMatch = false;
+                    var links = section.querySelectorAll('.nav a');
+                    links.forEach(function (a) {
+                        var isMatch = a.textContent.trim().toLowerCase().indexOf(term) !== -1;
+                        a.classList.toggle('nav-match', isMatch);
+                        if (isMatch) sectionHasMatch = true;
+                    });
+                    section.querySelectorAll(':scope .acc-group.sub').forEach(function (sub) {
+                        var subHasMatch = sub.querySelectorAll('.nav a.nav-match').length > 0;
+                        sub.classList.toggle('nav-match', subHasMatch);
+                    });
+                    section.classList.toggle('nav-match', sectionHasMatch);
+                    if (sectionHasMatch) anyMatch = true;
+                });
+
+                noResults.hidden = anyMatch;
+            }
+
+            input.addEventListener('input', function () { applyFilter(input.value); });
+            clearBtn.addEventListener('click', function () {
+                input.value = '';
+                clearFilter();
+                input.focus();
+            });
+        })();
+
         // Light/dark theme toggle, persisted per-browser.
         (function () {
             var root = document.documentElement;
@@ -410,6 +721,557 @@
                 sync();
             });
         })();
+
+        // Push-notification opt-in: shows a bell/bell-slash toggle only when
+        // the browser actually supports it (Web Push + service workers), and
+        // only once the VAPID public key is available (set below from Blade).
+        // A subscription is per-DEVICE, not per-account — each browser the
+        // user enables this on registers its own endpoint.
+        (function () {
+            var btn = document.getElementById('pushToggle');
+            var vapidKey = '{{ config('webpush.vapid.public_key') }}';
+            if (!btn || !vapidKey || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+
+            function urlBase64ToUint8Array(base64String) {
+                var padding = '='.repeat((4 - base64String.length % 4) % 4);
+                var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+                var raw = atob(base64);
+                var out = new Uint8Array(raw.length);
+                for (var i = 0; i < raw.length; ++i) out[i] = raw.charCodeAt(i);
+                return out;
+            }
+
+            function sync(subscribed) {
+                btn.innerHTML = subscribed
+                    ? '<i class="fa-solid fa-bell" aria-hidden="true"></i>'
+                    : '<i class="fa-solid fa-bell-slash" aria-hidden="true"></i>';
+                btn.title = subscribed ? '{{ __('ui.disable_push') }}' : '{{ __('ui.enable_push') }}';
+            }
+
+            navigator.serviceWorker.ready.then(function (reg) {
+                if (Notification.permission === 'denied') return; // stay hidden — user explicitly blocked it
+                btn.hidden = false;
+                reg.pushManager.getSubscription().then(function (sub) { sync(!!sub); });
+
+                btn.addEventListener('click', function () {
+                    reg.pushManager.getSubscription().then(function (existing) {
+                        if (existing) {
+                            var endpoint = existing.endpoint;
+                            existing.unsubscribe().then(function () {
+                                fetch('{{ route('pushSubscriptions.destroy') }}', {
+                                    method: 'DELETE',
+                                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                                    body: JSON.stringify({ endpoint: endpoint }),
+                                });
+                                sync(false);
+                            });
+                            return;
+                        }
+
+                        Notification.requestPermission().then(function (permission) {
+                            if (permission !== 'granted') { sync(false); return; }
+
+                            reg.pushManager.subscribe({
+                                userVisibleOnly: true,
+                                applicationServerKey: urlBase64ToUint8Array(vapidKey),
+                            }).then(function (sub) {
+                                fetch('{{ route('pushSubscriptions.store') }}', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                                    body: JSON.stringify(sub.toJSON()),
+                                });
+                                sync(true);
+                            });
+                        });
+                    });
+                });
+            });
+        })();
+
+        // Header dropdowns: avatar menu (Profile + Logout), language menu,
+        // notifications, AND any per-page "Export" menu (partials.export-menu
+        // — used on export()-enabled list pages, of which there are dozens
+        // across modules). The header three are fixed, known ids; export
+        // menus are not — a page can have zero, one, or (rarely) more than
+        // one, and they live inside <main>, which Turbo replaces on every
+        // navigation. Event delegation on `document` (rather than binding a
+        // fixed list of toggles once) means this single one-time listener
+        // keeps working for whatever export-menu markup a freshly-swapped
+        // page happens to contain, with no per-navigation re-binding needed.
+        (function () {
+            function allMenus() {
+                var menus = [
+                    { menu: document.getElementById('userMenu'), toggle: document.getElementById('userMenuToggle') },
+                    { menu: document.getElementById('langMenu'), toggle: document.getElementById('langMenuToggle') },
+                    { menu: document.getElementById('notifMenu'), toggle: document.getElementById('notifMenuToggle') },
+                ];
+                document.querySelectorAll('.es-export-toggle').forEach(function (toggle) {
+                    menus.push({ menu: toggle.closest('.user-menu'), toggle: toggle });
+                });
+                return menus.filter(function (d) { return d.menu && d.toggle; });
+            }
+
+            function closeAll(except) {
+                allMenus().forEach(function (d) {
+                    if (d.menu === except) return;
+                    d.menu.classList.remove('open');
+                    d.toggle.setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            document.addEventListener('click', function (e) {
+                var toggle = e.target.closest('#userMenuToggle, #langMenuToggle, #notifMenuToggle, .es-export-toggle');
+                if (toggle) {
+                    e.stopPropagation();
+                    var menu = toggle.closest('.user-menu');
+                    if (!menu) return;
+                    var willOpen = !menu.classList.contains('open');
+                    closeAll(willOpen ? menu : null);
+                    menu.classList.toggle('open', willOpen);
+                    toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                    return;
+                }
+
+                allMenus().forEach(function (d) {
+                    if (!d.menu.contains(e.target)) {
+                        d.menu.classList.remove('open');
+                        d.toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeAll(null);
+            });
+        })();
+
+        // Guard against double-submission (e.g. double-clicking "Pay" or
+        // "Save"): disable the clicked submit button once a form's submit
+        // event actually fires. Runs after any onsubmit="return confirm(...)"
+        // has already decided whether the submit proceeds, so a cancelled
+        // confirm() never disables anything, and a multi-button form (e.g.
+        // "Save" + "Save & New") only disables the button that was pressed.
+        (function () {
+            var lastClickedSubmitter = null;
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('button[type="submit"], input[type="submit"], button:not([type])');
+                if (btn && btn.form) lastClickedSubmitter = btn;
+            }, true);
+
+            document.addEventListener('submit', function (e) {
+                var form = e.target;
+                if (form.dataset.noGuard !== undefined) return;
+
+                var submitter = (e.submitter && e.submitter.form === form) ? e.submitter
+                    : (lastClickedSubmitter && lastClickedSubmitter.form === form) ? lastClickedSubmitter
+                    : form.querySelector('button[type="submit"], input[type="submit"]');
+                if (!submitter || submitter.disabled) return;
+
+                submitter.disabled = true;
+                submitter.dataset.originalHtml = submitter.innerHTML;
+                submitter.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> ' + submitter.innerHTML;
+
+                // Safety net: if the page doesn't navigate away (validation
+                // error re-render skipped, back-forward cache, etc.) the
+                // button must not stay stuck disabled forever.
+                setTimeout(function () {
+                    if (submitter.isConnected) {
+                        submitter.disabled = false;
+                        if (submitter.dataset.originalHtml) submitter.innerHTML = submitter.dataset.originalHtml;
+                    }
+                }, 10000);
+            }, true);
+        })();
+
+        // Type-ahead picker: turns a plain container into a searchable
+        // "pick one record" control backed by the /picker/{students|staff}
+        // JSON endpoints, instead of a <select> pre-loaded with every row.
+        // Usage: <div data-picker="students" data-picker-name="student_id"
+        //   data-picker-value="{{ old('student_id') }}"
+        //   data-picker-label="{{ $selectedStudentLabel ?? '' }}"
+        //   data-picker-placeholder="Search by name or admission no…"></div>
+        // Notification bell: polls /notifications, renders the dropdown list,
+        // marks read on click-through, and supports "mark all read".
+        (function () {
+            var toggle = document.getElementById('notifMenuToggle');
+            var badge = document.getElementById('notifBadge');
+            var list = document.getElementById('notifList');
+            var markAllBtn = document.getElementById('notifMarkAllRead');
+            if (!toggle || !list) return;
+
+            function render(data) {
+                if (data.unread_count > 0) {
+                    badge.hidden = false;
+                    badge.textContent = data.unread_count > 99 ? '99+' : data.unread_count;
+                } else {
+                    badge.hidden = true;
+                }
+
+                if (!data.notifications.length) {
+                    list.innerHTML = '<div class="es-picker-empty">{{ __('ui.no_notifications') }}</div>';
+                    return;
+                }
+
+                list.innerHTML = data.notifications.map(function (n) {
+                    return '<button type="button" class="notif-item ' + (n.is_read ? '' : 'is-unread') + '" data-id="' + n.id + '" data-url="' + (n.url || '') + '">' +
+                        '<span class="notif-icon"><i class="' + n.icon + '" aria-hidden="true"></i></span>' +
+                        '<span class="notif-body">' +
+                        '<span class="notif-title">' + n.title + '</span>' +
+                        (n.body ? '<span class="notif-sub">' + n.body + '</span>' : '') +
+                        '<span class="notif-time">' + n.created_at + '</span>' +
+                        '</span></button>';
+                }).join('');
+
+                Array.prototype.forEach.call(list.querySelectorAll('.notif-item'), function (btn) {
+                    btn.addEventListener('click', function () {
+                        window.location.href = '{{ url('notifications') }}/' + btn.dataset.id + '/open';
+                    });
+                });
+            }
+
+            function refresh() {
+                fetch('{{ route('notifications.index') }}', { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) { if (data) render(data); })
+                    .catch(function () {});
+            }
+
+            if (markAllBtn) {
+                markAllBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    fetch('{{ route('notifications.readAll') }}', {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                    }).then(refresh);
+                });
+            }
+
+            refresh();
+            setInterval(refresh, 60000);
+        })();
+
+        window.EsPicker = (function () {
+            function debounce(fn, ms) {
+                var t;
+                return function () {
+                    clearTimeout(t);
+                    var args = arguments;
+                    t = setTimeout(function () { fn.apply(null, args); }, ms);
+                };
+            }
+
+            function build(root) {
+                var type = root.dataset.picker;
+                var name = root.dataset.pickerName || (type + '_id');
+                var placeholder = root.dataset.pickerPlaceholder || 'Search…';
+                var initialValue = root.dataset.pickerValue || '';
+                var initialLabel = root.dataset.pickerLabel || '';
+
+                root.classList.add('es-picker');
+                root.innerHTML =
+                    '<input type="hidden" name="' + name + '">' +
+                    '<input type="text" class="es-picker-input" autocomplete="off" placeholder="' + placeholder + '">' +
+                    '<div class="es-picker-panel" hidden></div>';
+
+                var hidden = root.querySelector('input[type="hidden"]');
+                var input = root.querySelector('.es-picker-input');
+                var panel = root.querySelector('.es-picker-panel');
+
+                if (initialValue) {
+                    hidden.value = initialValue;
+                    input.value = initialLabel;
+                }
+
+                function close() { panel.hidden = true; panel.innerHTML = ''; }
+
+                function select(item) {
+                    hidden.value = item.id;
+                    input.value = item.label;
+                    close();
+                    root.dispatchEvent(new CustomEvent('es-picker:select', { detail: item, bubbles: true }));
+                }
+
+                var search = debounce(function (term) {
+                    if (term.length < 2) { close(); return; }
+                    fetch('{{ url('picker') }}/' + type + '?q=' + encodeURIComponent(term))
+                        .then(function (r) { return r.ok ? r.json() : []; })
+                        .then(function (items) {
+                            if (!items.length) {
+                                panel.innerHTML = '<div class="es-picker-empty">{{ __('ui.no_records') }}</div>';
+                                panel.hidden = false;
+                                return;
+                            }
+                            panel.innerHTML = items.map(function (item, i) {
+                                return '<button type="button" class="es-picker-item" data-index="' + i + '">' +
+                                    '<span>' + item.label + '</span>' +
+                                    (item.sub ? '<small>' + item.sub + '</small>' : '') + '</button>';
+                            }).join('');
+                            panel.hidden = false;
+                            Array.prototype.forEach.call(panel.querySelectorAll('.es-picker-item'), function (btn, i) {
+                                btn.addEventListener('click', function () { select(items[i]); });
+                            });
+                        })
+                        .catch(function () { close(); });
+                }, 250);
+
+                input.addEventListener('input', function () {
+                    if (hidden.value) hidden.value = '';
+                    search(input.value.trim());
+                });
+                input.addEventListener('focus', function () {
+                    if (input.value.trim().length >= 2 && !hidden.value) search(input.value.trim());
+                });
+                input.addEventListener('keydown', function (e) {
+                    var items = panel.querySelectorAll('.es-picker-item');
+                    var current = panel.querySelector('.es-picker-item.is-active');
+                    var idx = current ? Array.prototype.indexOf.call(items, current) : -1;
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (!items.length) return;
+                        idx = e.key === 'ArrowDown' ? Math.min(idx + 1, items.length - 1) : Math.max(idx - 1, 0);
+                        if (current) current.classList.remove('is-active');
+                        items[idx].classList.add('is-active');
+                        items[idx].scrollIntoView({ block: 'nearest' });
+                    } else if (e.key === 'Enter') {
+                        if (current) { e.preventDefault(); current.click(); }
+                    } else if (e.key === 'Escape') {
+                        close();
+                    }
+                });
+                document.addEventListener('click', function (e) {
+                    if (!root.contains(e.target)) close();
+                });
+            }
+
+            function init(scope) {
+                (scope || document).querySelectorAll('[data-picker]:not(.es-picker)').forEach(build);
+            }
+
+            // .es-picker marks a widget as already built (see the :not()
+            // above), so re-running this on every turbo:load is a no-op for
+            // pickers that survived (none do — they live in the replaced
+            // <main>) and correctly builds any new ones in the freshly
+            // swapped-in page content.
+            document.addEventListener('DOMContentLoaded', function () { init(document); });
+            document.addEventListener('turbo:load', function () { init(document); });
+
+            return { init: init };
+        })();
+
+        // Re-marks whichever sidebar link matches the CURRENT url as active
+        // (comparing real <a href> pathnames, not the server's routeIs()
+        // check baked in at first render) and opens/highlights its parent
+        // accordion group(s). Needed because the sidebar is
+        // data-turbo-permanent — it's rendered once and never touched by the
+        // server again, so without this every navigation would leave the
+        // menu "stuck" highlighting wherever the user first landed.
+        function esSyncActiveNavLink() {
+            var sidebar = document.getElementById('esSidebar');
+            if (!sidebar) return;
+            var herePath = window.location.pathname;
+
+            sidebar.querySelectorAll('a.active').forEach(function (a) { a.classList.remove('active'); });
+            sidebar.querySelectorAll('.nav-toplink.active').forEach(function (a) { a.classList.remove('active'); });
+            sidebar.querySelectorAll('.acc-group.is-active').forEach(function (g) {
+                g.classList.remove('is-active', 'open');
+                var header = g.querySelector(':scope > .acc-header');
+                if (header) header.setAttribute('aria-expanded', 'false');
+            });
+
+            var topLink = sidebar.querySelector('.nav-toplink[href]');
+            if (topLink && new URL(topLink.href, window.location.origin).pathname === herePath) {
+                topLink.classList.add('active');
+                return;
+            }
+
+            var match = null;
+            sidebar.querySelectorAll('.nav a[href]').forEach(function (a) {
+                if (new URL(a.href, window.location.origin).pathname === herePath) match = a;
+            });
+            if (!match) return;
+
+            match.classList.add('active');
+            var group = match.closest('.acc-group');
+            while (group) {
+                group.classList.add('is-active', 'open');
+                var header = group.querySelector(':scope > .acc-header');
+                if (header) header.setAttribute('aria-expanded', 'true');
+                // Close this group's siblings at the same level, matching the
+                // "one open per level" rule the accordion click-handler uses.
+                Array.prototype.forEach.call(group.parentElement.children, function (sib) {
+                    if (sib !== group && sib.classList && sib.classList.contains('acc-group')) {
+                        sib.classList.remove('open');
+                        var sibHeader = sib.querySelector(':scope > .acc-header');
+                        if (sibHeader) sibHeader.setAttribute('aria-expanded', 'false');
+                    }
+                });
+                group = group.parentElement.closest('.acc-group');
+            }
+        }
+
+        // Moves an EXISTING "Back" link to the LEFT of the heading and
+        // restyles it as an icon button — never invents one. Create/edit/show
+        // forms already hand-write their own "Back" link pointing at a
+        // specific, known route (e.g.
+        // Modules/Access/resources/views/roles/create.blade.php: Back →
+        // that module's own index) — found on the RIGHT of .page-head by
+        // default (space-between); that exact link/its href is what gets
+        // moved and restyled here.
+        //
+        // Deliberately does NOT add a Back button to plain index/list pages
+        // that have none (Departments, Books, Grades, ...): those are
+        // top-level sidebar destinations with no single specific page to
+        // return to, and a browser-history.back() button was tried and
+        // rejected — landing on such a page directly (not via an edit link)
+        // sent it somewhere unpredictable, with no way off the page if
+        // history was empty. Sidebar navigation already covers "leaving"
+        // these pages, so no Back control is injected for them at all.
+        function esInjectBackButtons() {
+            document.querySelectorAll('.content .page-head').forEach(function (head) {
+                if (head.dataset.esBackDone) return;
+                head.dataset.esBackDone = '1';
+
+                var h1 = head.querySelector('h1');
+                if (!h1) return;
+
+                var backLabel = (document.body.dataset.backLabel || 'Back').trim().toLowerCase();
+                var existingLink = Array.prototype.find.call(head.querySelectorAll('a'), function (a) {
+                    return a.textContent.trim().toLowerCase() === backLabel;
+                });
+                if (!existingLink) return;
+
+                existingLink.className = 'es-back-btn';
+                existingLink.innerHTML = '<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>';
+                existingLink.setAttribute('aria-label', document.body.dataset.backLabel || 'Back');
+
+                var titleWrap = document.createElement('div');
+                titleWrap.className = 'page-head-title';
+                h1.parentNode.insertBefore(titleWrap, h1);
+                titleWrap.appendChild(existingLink);
+                titleWrap.appendChild(h1);
+            });
+        }
+
+        // Adds a pencil icon to every "Edit" link and a trash icon to every
+        // "Delete" button in a table's action column (matched by their exact
+        // translated text, same technique as the Back button above — the
+        // labels differ per locale but the app already knows them via
+        // data-edit-label/data-delete-label on <body>). Also fills in an
+        // "Action(s)" header on an empty trailing <th></th> that precedes a
+        // column of .actions cells, since most tables were built with no
+        // label there at all.
+        function esInjectActionIcons() {
+            var editLabel = (document.body.dataset.editLabel || 'Edit').trim().toLowerCase();
+            var deleteLabel = (document.body.dataset.deleteLabel || 'Delete').trim().toLowerCase();
+
+            document.querySelectorAll('.content table').forEach(function (table) {
+                if (table.dataset.esActionsDone) return;
+                table.dataset.esActionsDone = '1';
+
+                var sawActionCell = false;
+
+                table.querySelectorAll('td.actions a, td.actions button, td.actions form button').forEach(function (el) {
+                    var text = el.textContent.trim().toLowerCase();
+                    if (text === editLabel) {
+                        sawActionCell = true;
+                        el.insertAdjacentHTML('afterbegin', '<i class="fa-solid fa-pen" aria-hidden="true"></i> ');
+                    } else if (text === deleteLabel) {
+                        sawActionCell = true;
+                        el.insertAdjacentHTML('afterbegin', '<i class="fa-solid fa-trash" aria-hidden="true"></i> ');
+                    }
+                });
+
+                if (!sawActionCell) return;
+
+                var headRow = table.querySelector('thead tr');
+                if (!headRow) return;
+                var lastHeader = headRow.lastElementChild;
+                if (lastHeader && lastHeader.tagName === 'TH' && lastHeader.textContent.trim() === '') {
+                    lastHeader.textContent = document.body.dataset.actionsLabel || 'Actions';
+                }
+            });
+        }
+
+        // Swaps the topbar's avatar (button + dropdown header, both marked
+        // .es-topbar-avatar) to match the CURRENT user's photo. Needed
+        // because the topbar is data-turbo-permanent — it renders once from
+        // whatever photo the user had on their very first page load this
+        // session, and never re-renders itself afterward. Without this, a
+        // user who uploads/removes their profile photo on /profile keeps
+        // seeing their OLD avatar in the topbar until a hard refresh, even
+        // though every other page correctly shows the new one (each is
+        // freshly server-rendered). <body> itself isn't permanent, so its
+        // data-user-photo-url/data-user-initial are always fresh per page —
+        // that's the source of truth this reads from.
+        function esSyncTopbarAvatar() {
+            var url = document.body.dataset.userPhotoUrl || '';
+            var initial = document.body.dataset.userInitial || '';
+
+            document.querySelectorAll('.es-topbar-avatar').forEach(function (el) {
+                var isImg = el.tagName === 'IMG';
+                if (url && !isImg) {
+                    var img = document.createElement('img');
+                    img.className = el.className;
+                    img.alt = '';
+                    img.src = url;
+                    el.replaceWith(img);
+                } else if (url && isImg) {
+                    if (el.src !== url) el.src = url;
+                } else if (!url && isImg) {
+                    var span = document.createElement('span');
+                    span.className = el.className;
+                    span.textContent = initial;
+                    el.replaceWith(span);
+                } else if (!url && !isImg) {
+                    el.textContent = initial;
+                }
+            });
+        }
+
+        // Per-page chrome sync, needed again after every Turbo navigation
+        // (unlike everything above, which is data-turbo-permanent and only
+        // ever runs once): the topbar title, since the topbar itself can't
+        // re-render per page without losing its permanent listeners above;
+        // the topbar avatar, for the same reason; the sidebar's active-link
+        // highlight; the auto-injected Back button; and closing any open
+        // dropdown / the mobile drawer left over from before the user
+        // navigated away.
+        document.addEventListener('turbo:load', function () {
+            var titleEl = document.getElementById('esPageTitle');
+            if (titleEl) titleEl.textContent = document.body.dataset.pageTitle || 'Dashboard';
+
+            esInjectBackButtons();
+            esInjectActionIcons();
+            esSyncTopbarAvatar();
+
+            esSyncActiveNavLink();
+
+            document.body.classList.remove('nav-open');
+            document.querySelectorAll('.user-menu.open').forEach(function (m) {
+                m.classList.remove('open');
+                var toggle = m.querySelector('[aria-expanded]');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        // The turbo:load listener above only fires on a Turbo-driven
+        // navigation, never on the very first hard page load — so the first
+        // page needs its own explicit call for the same per-page setup
+        // (active nav link is already correct from the server on a hard
+        // load, so only the Back button/action icons need it here).
+        esInjectBackButtons();
+        esInjectActionIcons();
     </script>
+    <style>
+        .es-picker{ position:relative; }
+        .es-picker-input{ width:100%; }
+        .es-picker-panel{ position:absolute; top:calc(100% + 4px); inset-inline:0; z-index:70; max-height:280px; overflow-y:auto;
+                           background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); padding:.3rem; }
+        .es-picker-item{ display:flex; flex-direction:column; gap:.1rem; width:100%; text-align:start; background:none; border:0;
+                          padding:.5rem .6rem; border-radius:8px; cursor:pointer; font-size:.86rem; color:var(--text); font-family:inherit; }
+        .es-picker-item:hover, .es-picker-item.is-active{ background:var(--primary-soft); color:var(--primary); }
+        .es-picker-item small{ color:var(--muted); font-size:.74rem; }
+        .es-picker-item:hover small, .es-picker-item.is-active small{ color:inherit; opacity:.75; }
+        .es-picker-empty{ padding:.6rem; font-size:.82rem; color:var(--muted); text-align:center; }
+    </style>
 </body>
 </html>
