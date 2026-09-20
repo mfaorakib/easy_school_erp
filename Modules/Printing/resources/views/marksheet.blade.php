@@ -66,8 +66,14 @@
             </tbody>
         </table>
         </div>
-        <div style="margin-top:.5rem">
+        <div style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap">
             <button class="btn btn-sm" type="submit">{{ __('ui.generate_print') }}</button>
+            {{-- formaction keeps one form: the same selection, rendered as a real
+                 PDF file instead of the print-friendly HTML page. --}}
+            <button class="btn btn-sm btn-secondary" type="submit"
+                    formaction="{{ route('printing.marksheet.generate') }}?format=pdf">
+                {{ __('ui.download_pdf') }}
+            </button>
         </div>
     </form>
 </div>

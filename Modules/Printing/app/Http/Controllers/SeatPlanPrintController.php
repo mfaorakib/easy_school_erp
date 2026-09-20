@@ -3,12 +3,21 @@
 namespace Modules\Printing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Examination\Models\Exam;
 use Modules\Printing\Services\PrintService;
 use Modules\Timetable\Models\Classroom;
 
-class SeatPlanPrintController extends Controller
+class SeatPlanPrintController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:printing.use'),
+        ];
+    }
+
     public function __construct(private readonly PrintService $service) {}
 
     public function index()

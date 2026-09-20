@@ -26,8 +26,10 @@ Route::middleware('auth')->prefix('documents')->name('documents.')->group(functi
     // ID card generation (Agent C)
     Route::get('id-cards', [IdCardController::class, 'index'])->name('idCards.index');
     Route::post('id-cards/generate', [IdCardController::class, 'generate'])->name('idCards.generate');
+    Route::get('id-cards/history/{log}', [IdCardController::class, 'replay'])->name('idCards.replay');
 
     // Certificate generation (Agent D)
     Route::get('certificates', [CertificateController::class, 'index'])->name('certificates.index');
     Route::post('certificates/generate', [CertificateController::class, 'generate'])->name('certificates.generate');
+    Route::get('certificates/history/{log}', [CertificateController::class, 'replay'])->name('certificates.replay');
 });

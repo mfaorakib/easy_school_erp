@@ -3,15 +3,25 @@
 namespace Modules\Printing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Printing\Services\PrintService;
 
-class InvoiceController extends Controller
+class InvoiceController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:printing.use'),
+        ];
+    }
+
     public function index(Request $request)
     {
         $classId   = $request->integer('class_id') ?: null;
@@ -46,6 +56,14 @@ class InvoiceController extends Controller
             ->map(fn ($sid) => $print->invoice((int) $sid))
             ->all();
 
-        return view('printing::print.invoice', compact('invoices'));
+        $rendered = view('printing::print.invoice', compact('invoices'));
+
+        // HTML stays the default print path; ?format=pdf yields a real
+        // file for emailing or archiving (see BanglaPdf).
+        if ($request->get('format') === 'pdf') {
+            return BanglaPdf::stream($rendered->render(), 'invoice.pdf');
+        }
+
+        return $rendered;
     }
 }

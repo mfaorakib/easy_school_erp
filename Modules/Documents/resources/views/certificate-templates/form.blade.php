@@ -6,7 +6,7 @@
     <a href="{{ route('documents.certificateTemplates.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
 <div style="display:flex;gap:1.25rem;align-items:flex-start;flex-wrap:wrap">
-<div class="card" style="flex:1 1 480px;max-width:820px">
+<div class="card" style="flex:1 1 480px">
     <form method="POST" enctype="multipart/form-data"
           action="{{ $template->exists ? route('documents.certificateTemplates.update', $template) : route('documents.certificateTemplates.store') }}">
         @csrf @if($template->exists) @method('PUT') @endif

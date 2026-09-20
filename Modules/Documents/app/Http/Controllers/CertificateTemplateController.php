@@ -4,11 +4,23 @@ namespace Modules\Documents\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Documents\Models\CertificateTemplate;
 use Modules\Documents\Services\DocumentService;
 
-class CertificateTemplateController extends Controller
+class CertificateTemplateController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:documents.templates.view', only: ['index', 'preview']),
+            new Middleware('permission:documents.templates.create', only: ['create', 'store']),
+            new Middleware('permission:documents.templates.edit', only: ['edit', 'update']),
+            new Middleware('permission:documents.templates.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $templates = CertificateTemplate::orderBy('name')->get();

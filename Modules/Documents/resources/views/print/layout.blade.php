@@ -7,8 +7,15 @@
     <title>{{ $title ?? 'Print' }}</title>
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <style>
+        /* Self-hosted so Bangla text (and its যুক্তাক্ষর conjuncts) renders
+           correctly via the browser's own text-shaping engine even on a
+           machine with no Bangla font installed — printing this page (or
+           "Save as PDF" from the print dialog) is the supported way to get
+           a print-quality Bangla document; a server-side renderer without
+           real text shaping (e.g. DomPDF) cannot join these conjuncts. */
+        @font-face{font-family:'Kalpurush';src:url('{{ asset('fonts/kalpurush.ttf') }}') format('truetype');font-display:block}
         *{box-sizing:border-box}
-        body{margin:0;background:#e5e7eb;font-family:'Segoe UI',system-ui,'Noto Sans Bengali','Noto Sans Arabic',sans-serif;color:#0f172a}
+        body{margin:0;background:#e5e7eb;font-family:'Kalpurush','Segoe UI',system-ui,'Noto Sans Bengali','Noto Sans Arabic',sans-serif;color:#0f172a}
         .toolbar{position:sticky;top:0;z-index:10;background:#111827;color:#fff;display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.7rem 1.2rem}
         .toolbar h1{font-size:1rem;margin:0;font-weight:600}
         .toolbar .actions{display:flex;gap:.5rem}

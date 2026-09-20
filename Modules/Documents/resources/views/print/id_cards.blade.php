@@ -31,12 +31,29 @@
     .idcard .sign small{font-size:.62rem;color:#64748b;border-top:1px solid #cbd5e1;padding-top:2px;display:inline-block;min-width:90px}
     .idcard .foot{background:{{ $bg }};color:{{ $tc }};text-align:center;font-size:.62rem;padding:.35rem;letter-spacing:.03em}
     @media print{ .idcard{box-shadow:none} }
+
+    @php
+        $backBg = $template->back_background_color ?: '#f8fafc';
+        $backTc = $template->back_text_color ?: '#0f172a';
+    @endphp
+    .idcard-back{width:{{ $land ? '340px' : '215px' }};background:{{ $backBg }};color:{{ $backTc }};border-radius:16px;overflow:hidden;
+                 box-shadow:0 12px 30px -12px rgba(2,6,23,.35);border:1px solid #e5e7eb;page-break-inside:avoid;
+                 display:flex;flex-direction:column}
+    .idcard-back .head{padding:12px 14px;text-align:center;border-bottom:1px solid color-mix(in srgb,{{ $backTc }} 15%,transparent)}
+    .idcard-back .head .school{font-weight:800;font-size:.85rem;letter-spacing:.02em}
+    .idcard-back .body{padding:10px 14px;flex:1}
+    .idcard-back .rows{list-style:none;margin:0;padding:0;font-size:.72rem}
+    .idcard-back .rows li{display:flex;justify-content:space-between;gap:8px;padding:.22rem 0;border-bottom:1px dashed color-mix(in srgb,{{ $backTc }} 15%,transparent)}
+    .idcard-back .rows li b{opacity:.75;font-weight:600}
+    .idcard-back .rows li span{text-align:end}
+    .idcard-back .note{margin-top:10px;font-size:.66rem;line-height:1.4;opacity:.85}
+    .idcard-back .foot{background:{{ $bg }};color:{{ $tc }};text-align:center;font-size:.62rem;padding:.35rem;letter-spacing:.03em}
 @endsection
 
 @section('documents')
 @php $school = app(\Modules\Documents\Services\DocumentService::class)->schoolName(); @endphp
 <div class="cards">
-    @forelse($cards as $card)
+    @forelse($cards as $i => $card)
         <div class="idcard">
             <div class="band">
                 @if($template->logo_path)
@@ -68,6 +85,31 @@
             </div>
             @if($template->footer_text)<div class="foot">{{ $template->footer_text }}</div>@endif
         </div>
+
+        {{-- Back side: same holder, same slot in $backCards — rendered
+             immediately after its front so the pair stays adjacent for
+             manual cut-and-align printing (no separate "all backs" pass). --}}
+        @if($template->back_enabled && !empty($backCards[$i]))
+            @php $back = $backCards[$i]; @endphp
+            <div class="idcard-back">
+                <div class="head">
+                    <div class="school">{{ $template->back_title ?: $template->title ?: $school }}</div>
+                </div>
+                <div class="body">
+                    @if(!empty($back['rows']))
+                        <ul class="rows">
+                            @foreach($back['rows'] as [$label, $value])
+                                <li><b>{{ $label }}</b><span>{{ $value }}</span></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if($template->back_note)
+                        <div class="note">{{ $template->back_note }}</div>
+                    @endif
+                </div>
+                @if($template->back_footer_text)<div class="foot">{{ $template->back_footer_text }}</div>@endif
+            </div>
+        @endif
     @empty
         <p style="text-align:center;color:#64748b;padding:40px">No holders selected.</p>
     @endforelse

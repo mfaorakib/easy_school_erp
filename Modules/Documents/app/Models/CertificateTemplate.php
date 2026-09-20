@@ -2,13 +2,14 @@
 
 namespace Modules\Documents\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A certificate template with a placeholder-driven HTML body. Not year-scoped. */
 class CertificateTemplate extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     public const HOLDER_STUDENT = 'student';
     public const HOLDER_STAFF = 'staff';
@@ -27,5 +28,14 @@ class CertificateTemplate extends Model
     public function scopeActive($q)
     {
         return $q->where('is_active', true);
+    }
+
+    /** Skip the large HTML body/image paths in the change diff — only note that a template was edited. */
+    public function activityLoggableFillable(): array
+    {
+        return array_diff($this->getFillable(), [
+            'body', 'header_image_path', 'background_image_path',
+            'signature_left_path', 'signature_right_path',
+        ]);
     }
 }

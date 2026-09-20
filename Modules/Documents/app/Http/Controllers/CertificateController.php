@@ -4,19 +4,35 @@ namespace Modules\Documents\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Documents\Models\CertificateTemplate;
+use Modules\Documents\Models\DocumentGenerationLog;
 use Modules\Documents\Services\DocumentService;
 use Modules\HumanResource\Models\Staff;
 
-class CertificateController extends Controller
+class CertificateController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:documents.generate'),
+        ];
+    }
+
     public function index(Request $request)
     {
         $templates = CertificateTemplate::active()->orderBy('name')->get();
+        $history = DocumentGenerationLog::where('document_type', DocumentGenerationLog::TYPE_CERTIFICATE)
+            ->with('generatedBy')
+            ->latest('generated_at')
+            ->limit(50)
+            ->get();
 
         $templateId = $request->integer('template_id') ?: null;
         $template = $templateId ? CertificateTemplate::find($templateId) : null;
@@ -58,7 +74,8 @@ class CertificateController extends Controller
             'students',
             'staff',
             'classes',
-            'sections'
+            'sections',
+            'history'
         ));
     }
 
@@ -78,10 +95,51 @@ class CertificateController extends Controller
                 'name' => '',
                 'body' => $documents->resolveCertificate($template, null),
             ]];
+            $loggedHolderIds = [];
         } else {
             $holders = $template->holder_type === CertificateTemplate::HOLDER_STAFF
                 ? Staff::whereIn('id', $ids)->get()
                 : Student::whereIn('id', $ids)->get();
+
+            $docs = $holders->map(fn ($h) => [
+                'name' => $documents->holderName($h),
+                'body' => $documents->resolveCertificate($template, $h),
+            ])->all();
+            $loggedHolderIds = $holders->pluck('id')->all();
+        }
+
+        DocumentGenerationLog::create([
+            'document_type' => DocumentGenerationLog::TYPE_CERTIFICATE,
+            'template_id'   => $template->id,
+            'holder_type'   => $template->holder_type,
+            'holder_ids'    => $loggedHolderIds,
+            'holder_count'  => count($loggedHolderIds) ?: count($docs),
+            'generated_by'  => Auth::id(),
+            'generated_at'  => now(),
+        ]);
+
+        return view('documents::print.certificate', [
+            'template'  => $template,
+            'documents' => $docs,
+        ]);
+    }
+
+    /** Re-renders a past generation exactly as it looked then — the same template + holder set (or the general/no-holder body), pulled from the history log instead of a fresh selection. */
+    public function replay(DocumentGenerationLog $log, DocumentService $documents)
+    {
+        abort_if($log->document_type !== DocumentGenerationLog::TYPE_CERTIFICATE, 404);
+
+        $template = CertificateTemplate::findOrFail($log->template_id);
+
+        if ($template->holder_type === CertificateTemplate::HOLDER_GENERAL || empty($log->holder_ids)) {
+            $docs = [[
+                'name' => '',
+                'body' => $documents->resolveCertificate($template, null),
+            ]];
+        } else {
+            $holders = $log->holder_type === CertificateTemplate::HOLDER_STAFF
+                ? Staff::whereIn('id', $log->holder_ids)->get()
+                : Student::whereIn('id', $log->holder_ids)->get();
 
             $docs = $holders->map(fn ($h) => [
                 'name' => $documents->holderName($h),

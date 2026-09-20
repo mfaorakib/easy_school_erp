@@ -53,6 +53,20 @@ class DocumentService
             : $this->studentCard($template, $holder);
     }
 
+    /**
+     * Normalised BACK-side data for one holder — only meaningful when
+     * `$template->back_enabled`. A different, fuller field set than the
+     * front (front is identity-at-a-glance; back is reference/contact info),
+     * so this is a separate method rather than reusing idCardData()'s rows.
+     * @return array{rows:array<int,array{0:string,1:string}>}
+     */
+    public function idCardBackData(IdCardTemplate $template, Model $holder): array
+    {
+        return $template->holder_type === IdCardTemplate::HOLDER_STAFF
+            ? $this->staffCardBack($template, $holder)
+            : $this->studentCardBack($template, $holder);
+    }
+
     private function studentCard(IdCardTemplate $template, Student $student): array
     {
         $record = $student->liveRecord()->with(['schoolClass', 'section'])->first();
@@ -77,6 +91,24 @@ class DocumentService
         ];
     }
 
+    private function studentCardBack(IdCardTemplate $template, Student $student): array
+    {
+        $guardian = $student->guardian;
+
+        $rows = $this->pickBackRows($template, [
+            ['permanent_address', 'Permanent Address', $student->permanent_address],
+            ['guardian_name', 'Guardian', optional($guardian)->guardian_name ?: optional($guardian)->father_name],
+            ['guardian_phone', 'Guardian Phone', optional($guardian)->guardian_mobile ?: optional($guardian)->father_mobile],
+            ['email', 'Email', $student->email],
+            ['national_id_no', 'NID/Birth Reg.', $student->national_id_no],
+            ['blood_group', 'Blood Group', optional(BaseSetup::find($student->blood_group_id))->name],
+            ['dob', 'DOB', optional($student->date_of_birth)->format('d M Y')],
+            ['session', 'Session', $this->session()],
+        ]);
+
+        return ['rows' => $rows];
+    }
+
     private function staffCard(IdCardTemplate $template, Model $staff): array
     {
         $rows = $this->pickRows($template, [
@@ -96,6 +128,20 @@ class DocumentService
         ];
     }
 
+    private function staffCardBack(IdCardTemplate $template, Model $staff): array
+    {
+        $rows = $this->pickBackRows($template, [
+            ['permanent_address', 'Permanent Address', $staff->permanent_address],
+            ['email', 'Email', $staff->email],
+            ['blood_group', 'Blood Group', null],
+            ['dob', 'DOB', optional($staff->date_of_birth)->format('d M Y')],
+            ['department', 'Dept', optional($staff->department)->name],
+            ['joining_date', 'Joined', optional($staff->date_of_joining)->format('d M Y')],
+        ]);
+
+        return ['rows' => $rows];
+    }
+
     /**
      * Keep only the [key,label,value] triples the template shows and that have a value.
      * @param array<int,array{0:string,1:string,2:mixed}> $candidates
@@ -106,6 +152,19 @@ class DocumentService
         $rows = [];
         foreach ($candidates as [$key, $label, $value]) {
             if ($template->showsField($key) && $value !== null && $value !== '') {
+                $rows[] = [$label, (string) $value];
+            }
+        }
+
+        return $rows;
+    }
+
+    /** Same as pickRows(), against the template's BACK field checklist. */
+    private function pickBackRows(IdCardTemplate $template, array $candidates): array
+    {
+        $rows = [];
+        foreach ($candidates as [$key, $label, $value]) {
+            if ($template->showsBackField($key) && $value !== null && $value !== '') {
                 $rows[] = [$label, (string) $value];
             }
         }

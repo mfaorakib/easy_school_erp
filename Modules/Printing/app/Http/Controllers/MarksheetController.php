@@ -3,15 +3,25 @@
 namespace Modules\Printing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Examination\Models\Exam;
 use Modules\Printing\Services\PrintService;
 
-class MarksheetController extends Controller
+class MarksheetController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:printing.use'),
+        ];
+    }
+
     public function index(Request $request)
     {
         $examId = $request->integer('exam_id') ?: null;
@@ -51,6 +61,15 @@ class MarksheetController extends Controller
             ->map(fn ($sid) => $print->marksheet($examId, (int) $sid))
             ->all();
 
-        return view('printing::print.marksheet', compact('sheets'));
+        $view = view('printing::print.marksheet', compact('sheets'));
+
+        // HTML stays the default (the browser renders Bengali best and its
+        // "Save as PDF" is free); ?format=pdf produces a real file for the
+        // cases a browser can't serve — emailing or archiving a marksheet.
+        if ($request->get('format') === 'pdf') {
+            return BanglaPdf::stream($view->render(), 'marksheet-exam-'.$examId.'.pdf');
+        }
+
+        return $view;
     }
 }

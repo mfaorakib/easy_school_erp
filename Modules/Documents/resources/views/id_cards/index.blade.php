@@ -122,4 +122,30 @@
     </form>
 </div>
 @endif
+
+<div class="card">
+    <div class="page-head"><h1>{{ __('ui.history') }}</h1></div>
+    @if($history->isEmpty())
+        <div class="empty">{{ __('ui.no_records') }}</div>
+    @else
+    <div class="overflow-x-auto">
+    <table>
+        <thead><tr><th>{{ __('ui.template') }}</th><th>{{ __('ui.recipients') }}</th><th>{{ __('ui.generated_by') }}</th><th>{{ __('ui.date') }}</th><th></th></tr></thead>
+        <tbody>
+        @foreach($history as $log)
+            <tr>
+                <td>{{ optional($log->template)->name ?? '—' }}</td>
+                <td><span class="badge">{{ $log->holder_count }}</span></td>
+                <td>{{ optional($log->generatedBy)->name ?? '—' }}</td>
+                <td>{{ $log->generated_at->format('d M Y, h:i A') }}</td>
+                <td class="actions">
+                    <a href="{{ route('documents.idCards.replay', $log) }}" target="_blank" class="btn btn-sm btn-ghost">{{ __('ui.view_again') }}</a>
+                </td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+    </div>
+    @endif
+</div>
 @endsection
