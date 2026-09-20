@@ -106,7 +106,31 @@
         .acc-header:hover{ background:rgba(255,255,255,.06); color:#fff; }
         .acc-group.is-active > .acc-header{ color:#e2e8f0; background:rgba(217,155,45,.16); }
         .acc-title{ display:flex; align-items:center; gap:.55rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        .acc-icon{ flex-shrink:0; font-size:.85rem; opacity:.9; width:1.1em; text-align:center; }
+        .acc-icon{ flex-shrink:0; font-size:.85rem; width:1.1em; text-align:center; }
+        /* Per-section icon colour. The section headings are all the same muted
+           grey, so with 12 of them the icon is the only thing that tells one
+           block from another at a glance -- colour makes that work before the
+           label is read. Matched on the icon class rather than a new attribute,
+           so the markup does not change and a section the admin re-orders or
+           renames keeps its colour.
+
+           The sidebar is the same dark green in both themes, so one palette
+           serves both. Hues are spaced apart and kept light enough to stay
+           legible on it; the muted default still applies to anything not
+           listed, including a custom section's own icon. */
+        .acc-icon.fa-school            { color:#7dd3fc; }  /* academic    - sky   */
+        .acc-icon.fa-clipboard-check   { color:#c4b5fd; }  /* exams       - violet*/
+        .acc-icon.fa-book-open         { color:#fcd34d; }  /* teaching    - amber */
+        .acc-icon.fa-users             { color:#f9a8d4; }  /* hr          - pink  */
+        .acc-icon.fa-sack-dollar       { color:#86efac; }  /* finance     - green */
+        .acc-icon.fa-boxes-stacked     { color:#fdba74; }  /* inventory   - orange*/
+        .acc-icon.fa-hands-holding-child{ color:#5eead4; } /* services    - teal  */
+        .acc-icon.fa-bullhorn          { color:#fca5a5; }  /* comms       - red   */
+        .acc-icon.fa-chart-bar         { color:#a5b4fc; }  /* reports     - indigo*/
+        .acc-icon.fa-print             { color:#d8b4fe; }  /* documents   - purple*/
+        .acc-icon.fa-globe             { color:#67e8f9; }  /* website     - cyan  */
+        .acc-icon.fa-gear              { color:#cbd5e1; }  /* system      - slate */
+        .acc-icon.fa-house             { color:var(--sidebar-active); }  /* dashboard */
         .acc-caret{ flex-shrink:0; font-size:.7rem; line-height:1; transition:transform .2s ease; }
         [dir="rtl"] .acc-caret{ transform:rotate(180deg); }
         .acc-group.open > .acc-header .acc-caret{ transform:rotate(90deg); }
