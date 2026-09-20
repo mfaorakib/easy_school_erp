@@ -908,5 +908,12 @@ return [
     'notif_payment_confirmed'      => 'Payment confirmed',
     'notif_payment_confirmed_body' => 'BDT :amount received — receipt :receipt',
     'enable_push'  => 'Enable notifications on this device',
+    'push_prompt_title' => 'Get fee and result updates on your phone',
+    'push_prompt_body'  => 'Be told as soon as a fee falls due, a payment is confirmed or a result is published. It is free, and you can turn it off at any time.',
+    'push_prompt_ios'   => 'On an iPhone, first add this app to your Home Screen with Share, then Add to Home Screen.',
+    'push_enable'       => 'Turn on',
+    'push_later'        => 'Not now',
+    'push_enabled_ok'   => 'Notifications are on for this device.',
+    'push_blocked'      => 'Notifications are blocked for this site in your browser settings.',
     'disable_push' => 'Disable notifications on this device',
 ];

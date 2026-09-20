@@ -99,6 +99,8 @@
     @include('dashboard::partials.quick')
 </div>
 
+@include('partials.push-prompt')
+
 @include('dashboard::partials.onboarding')
 
 @include('dashboard::partials.kpis')

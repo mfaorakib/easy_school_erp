@@ -7,6 +7,8 @@
         <h1>{{ auth()->user()->hasRole(\Modules\Access\Enums\Role::Student->value) ? __('ui.my_profile') : __('ui.my_children') }}</h1>
     </div>
 
+    @include('partials.push-prompt')
+
     @if($children->isEmpty())
         <div class="card">
             <div class="empty">
