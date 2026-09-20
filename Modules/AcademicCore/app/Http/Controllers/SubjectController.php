@@ -4,10 +4,22 @@ namespace Modules\AcademicCore\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\Subject;
 
-class SubjectController extends Controller
+class SubjectController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.view', only: ['index']),
+            new Middleware('permission:academic.create', only: ['create', 'store']),
+            new Middleware('permission:academic.edit', only: ['edit', 'update']),
+            new Middleware('permission:academic.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $subjects = Subject::orderBy('name')->get();
@@ -51,8 +63,9 @@ class SubjectController extends Controller
         return $request->validate([
             'name'      => ['required', 'string', 'max:150'],
             'code'      => ['nullable', 'string', 'max:50'],
-            'type'      => ['required', 'in:theory,practical'],
-            'pass_mark' => ['nullable', 'numeric', 'min:0'],
+            'type'          => ['required', 'in:theory,practical'],
+            'has_practical' => ['nullable', 'boolean'],
+            'pass_mark'     => ['nullable', 'numeric', 'min:0'],
         ]);
     }
 }

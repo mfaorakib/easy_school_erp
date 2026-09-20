@@ -54,17 +54,34 @@ class PrintService
 
         $rows = $schedules->map(function ($sc) use ($marks) {
             $m = $marks->get($sc->subject_id);
-            $obtained = $m ? (float) $m->marks_obtained : 0.0;
             $absent = $m ? (bool) $m->is_absent : true;
-            $g = $this->grade($obtained, (float) $sc->full_mark, $absent);
+
+            // The printed marksheet has to agree with the computed result, so it
+            // adds the practical in the same way ExamResultService does -- and
+            // fails the subject if either paper is below its own pass mark.
+            $hasPractical = $sc->hasPractical();
+            $theory       = $m ? (float) $m->marks_obtained : 0.0;
+            $practical    = $m ? (float) ($m->practical_marks ?? 0) : 0.0;
+            $obtained     = $theory + ($hasPractical ? $practical : 0.0);
+            $full         = $sc->combinedFullMark();
+
+            $passed = ! $absent
+                && $theory >= (float) $sc->pass_mark
+                && (! $hasPractical || $practical >= (float) ($sc->practical_pass_mark ?? 0));
+
+            $g = $this->grade($obtained, $full, $absent);
 
             return [
-                'subject'  => optional($sc->subject)->name,
-                'full'     => (float) $sc->full_mark,
-                'pass'     => (float) $sc->pass_mark,
-                'obtained' => $absent ? null : $obtained,
-                'grade'    => $g['grade'],
-                'is_pass'  => $absent ? false : ($obtained >= (float) $sc->pass_mark),
+                'subject'        => optional($sc->subject)->name,
+                'full'           => $full,
+                'pass'           => (float) $sc->pass_mark,
+                'obtained'       => $absent ? null : $obtained,
+                'has_practical'  => $hasPractical,
+                'theory'         => $absent ? null : $theory,
+                'practical'      => $absent || ! $hasPractical ? null : $practical,
+                'practical_full' => $hasPractical ? (float) $sc->practical_full_mark : null,
+                'grade'          => $g['grade'],
+                'is_pass'        => $passed,
             ];
         })->all();
 
@@ -100,7 +117,13 @@ class PrintService
             $cells = [];
             foreach ($subjects as $sc) {
                 $m = $mine->get($sc->subject_id);
-                $cells[$sc->subject_id] = $m ? ((bool) $m->is_absent ? 'A' : (string) (float) $m->marks_obtained) : '—';
+                // Show the subject total (theory + practical) so a column adds up
+                // to the row total the result carries.
+                $cells[$sc->subject_id] = $m
+                    ? ((bool) $m->is_absent
+                        ? 'A'
+                        : (string) ((float) $m->marks_obtained + ($sc->hasPractical() ? (float) ($m->practical_marks ?? 0) : 0.0)))
+                    : '—';
             }
             $res = $results->get($r->student_id);
 

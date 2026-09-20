@@ -87,6 +87,11 @@
     </div>
 
     <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <div style="color:var(--muted);font-size:.9rem">{{ __('ui.exam_routine') }}</div>
+        <a href="{{ route('portal.children.exams', $student->id) }}" class="btn btn-ghost">{{ __('ui.view') }}</a>
+    </div>
+
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
         <div style="color:var(--muted);font-size:.9rem">{{ __('ui.attendance_history') }}</div>
         <a href="{{ route('portal.children.attendance', $student->id) }}" class="btn btn-ghost">{{ __('ui.view') }}</a>
     </div>

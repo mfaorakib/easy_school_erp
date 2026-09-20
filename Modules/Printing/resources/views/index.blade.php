@@ -11,6 +11,12 @@
         <p style="margin:0;color:#6b7280">Per-student exam marksheet</p>
     </a>
 
+    <a class="card" href="{{ route('printing.routine') }}" style="text-decoration:none;display:block;padding:20px;transition:transform .1s ease,box-shadow .1s ease" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+        <div style="font-size:2.5rem;line-height:1"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></div>
+        <h3 style="margin:12px 0 4px">{{ __('ui.exam_routine') }}</h3>
+        <p style="margin:0;color:#6b7280">Exam dates, times and rooms</p>
+    </a>
+
     <a class="card" href="{{ route('printing.tabulation') }}" style="text-decoration:none;display:block;padding:20px;transition:transform .1s ease,box-shadow .1s ease" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
         <div style="font-size:2.5rem;line-height:1"><i class="fa-solid fa-table" aria-hidden="true"></i></div>
         <h3 style="margin:12px 0 4px">{{ __('ui.tabulation') }}</h3>

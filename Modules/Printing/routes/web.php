@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Printing\Http\Controllers\ExamRoutineController;
 use Modules\Printing\Http\Controllers\InvoiceController;
 use Modules\Printing\Http\Controllers\MarksheetController;
 use Modules\Printing\Http\Controllers\PrintCenterController;
@@ -26,6 +27,10 @@ Route::middleware('auth')->prefix('printing')->name('printing.')->group(function
     // Fee statement / invoice (Agent D)
     Route::get('invoice', [InvoiceController::class, 'index'])->name('invoice');
     Route::post('invoice', [InvoiceController::class, 'generate'])->name('invoice.generate');
+
+    // Exam routine (dates/times/duration/practical) for the notice board
+    Route::get('routine', [ExamRoutineController::class, 'index'])->name('routine');
+    Route::post('routine', [ExamRoutineController::class, 'generate'])->name('routine.generate');
 
     // Exam seat plan (Agent B)
     Route::get('seat-plan', [SeatPlanPrintController::class, 'index'])->name('seat_plan');

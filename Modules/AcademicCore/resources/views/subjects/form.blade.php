@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $subject->exists ? 'Edit Subject' : 'Add Subject' }}</h1>
     <a href="{{ route('academic.subjects.index') }}" class="btn btn-ghost">Back</a></div>
 
-<div class="card max-w-full" style="max-width:560px">
+<div class="card form-full">
     <form method="POST"
           action="{{ $subject->exists ? route('academic.subjects.update', $subject) : route('academic.subjects.store') }}">
         @csrf
@@ -30,6 +30,18 @@
             <div>
                 <label>Pass mark</label>
                 <input name="pass_mark" type="number" step="any" value="{{ old('pass_mark', $subject->pass_mark) }}">
+            </div>
+            <div>
+                {{-- Separate from Type above: a subject can be examined as theory
+                     AND practical (Physics 75 + 25), which the either/or type
+                     cannot express. The exam schedule reads this flag. --}}
+                <label>{{ __('ui.has_practical') }}</label>
+                <label style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem">
+                    <input type="hidden" name="has_practical" value="0">
+                    <input type="checkbox" name="has_practical" value="1" style="width:auto"
+                           {{ old('has_practical', $subject->has_practical) ? 'checked' : '' }}>
+                    <span>{{ __('ui.practical') }}</span>
+                </label>
             </div>
         </div>
 

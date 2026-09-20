@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\GuardianPortal\Http\Controllers\PortalAttendanceController;
 use Modules\GuardianPortal\Http\Controllers\PortalDashboardController;
 use Modules\GuardianPortal\Http\Controllers\PortalDocumentController;
+use Modules\GuardianPortal\Http\Controllers\PortalExamController;
 use Modules\GuardianPortal\Http\Controllers\PortalLeaveController;
 use Modules\GuardianPortal\Http\Controllers\PortalNoticeController;
 use Modules\GuardianPortal\Http\Controllers\PortalPaymentController;
@@ -36,6 +37,9 @@ Route::middleware(['auth', 'role:parent|student'])->prefix('portal')->name('port
     // Leave/absence request for one child — list own requests + submit a new one
     Route::get('children/{student}/leave', [PortalLeaveController::class, 'index'])->name('children.leave.index');
     Route::post('children/{student}/leave', [PortalLeaveController::class, 'store'])->name('children.leave.store');
+
+    // Exam routine (dates, times, duration, practical) for one child
+    Route::get('children/{student}/exams', [PortalExamController::class, 'index'])->name('children.exams');
 
     // Notices relevant to this session's role (parent/student), portal-themed
     Route::get('notices', [PortalNoticeController::class, 'index'])->name('notices.index');

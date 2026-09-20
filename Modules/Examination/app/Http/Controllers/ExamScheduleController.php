@@ -4,15 +4,26 @@ namespace Modules\Examination\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamSchedule;
 
-class ExamScheduleController extends Controller
+class ExamScheduleController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:examination.view', only: ['index']),
+            new Middleware('permission:examination.create', only: ['store']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $examId    = $request->integer('exam_id') ?: null;
@@ -49,10 +60,36 @@ class ExamScheduleController extends Controller
             'full_mark'  => ['array'],
             'pass_mark'  => ['array'],
             'exam_date'  => ['array'],
+            'start_time' => ['array'],
+            'end_time'   => ['array'],
+            'room'       => ['array'],
+            'practical_date'       => ['array'],
+            'practical_start_time' => ['array'],
+            'practical_end_time'   => ['array'],
+            'practical_full_mark'  => ['array'],
+            'practical_pass_mark'  => ['array'],
+            'exam_date.*'  => ['nullable', 'date'],
+            'start_time.*' => ['nullable', 'date_format:H:i'],
+            'end_time.*'   => ['nullable', 'date_format:H:i'],
+            'room.*'       => ['nullable', 'string', 'max:50'],
+            'full_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'pass_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'practical_date.*'       => ['nullable', 'date'],
+            'practical_start_time.*' => ['nullable', 'date_format:H:i'],
+            'practical_end_time.*'   => ['nullable', 'date_format:H:i'],
+            'practical_full_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'practical_pass_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
         ]);
 
+        // "after:" cannot reach a sibling whose name is keyed by subject id, so
+        // the end-after-start check is done per row here. Without it a paper
+        // could be saved ending before it starts, and every duration on every
+        // screen would then read as blank with nothing explaining why.
+        $this->assertTimesOrdered($request);
+
         DB::transaction(function () use ($request, $data) {
-            $subjects = Subject::where('is_active', true)->pluck('id');
+            $practicalSubjects = Subject::where('is_active', true)->pluck('has_practical', 'id');
+            $subjects = $practicalSubjects->keys();
             foreach ($subjects as $sid) {
                 $included = ! empty($data['include'][$sid]);
                 $query = ExamSchedule::where('exam_id', $data['exam_id'])->where('class_id', $data['class_id'])
@@ -63,12 +100,25 @@ class ExamScheduleController extends Controller
                     continue;
                 }
 
+                // A practical sitting is only stored for a subject that has one,
+                // so un-ticking the flag on the subject cannot leave orphaned
+                // practical times behind on an old schedule row.
+                $hasPractical = (bool) ($practicalSubjects[$sid] ?? false);
+
                 ExamSchedule::updateOrCreate(
                     ['exam_id' => $data['exam_id'], 'class_id' => $data['class_id'], 'section_id' => $data['section_id'], 'subject_id' => $sid],
                     [
-                        'exam_date' => $request->input("exam_date.$sid") ?: null,
-                        'full_mark' => $request->input("full_mark.$sid", 100),
-                        'pass_mark' => $request->input("pass_mark.$sid", 33),
+                        'exam_date'  => $request->input("exam_date.$sid") ?: null,
+                        'start_time' => $request->input("start_time.$sid") ?: null,
+                        'end_time'   => $request->input("end_time.$sid") ?: null,
+                        'room'       => $request->input("room.$sid") ?: null,
+                        'full_mark'  => $request->input("full_mark.$sid", 100),
+                        'pass_mark'  => $request->input("pass_mark.$sid", 33),
+                        'practical_date'       => $hasPractical ? ($request->input("practical_date.$sid") ?: null) : null,
+                        'practical_start_time' => $hasPractical ? ($request->input("practical_start_time.$sid") ?: null) : null,
+                        'practical_end_time'   => $hasPractical ? ($request->input("practical_end_time.$sid") ?: null) : null,
+                        'practical_full_mark'  => $hasPractical ? ($request->input("practical_full_mark.$sid") ?: null) : null,
+                        'practical_pass_mark'  => $hasPractical ? ($request->input("practical_pass_mark.$sid") ?: null) : null,
                     ],
                 );
             }
@@ -76,5 +126,33 @@ class ExamScheduleController extends Controller
 
         return redirect()->route('exam.schedules.index', $request->only('exam_id', 'class_id', 'section_id'))
             ->with('status', 'Schedule saved.');
+    }
+
+    /**
+     * Rejects any row whose end time is not after its start time, for both the
+     * theory and the practical sitting.
+     */
+    private function assertTimesOrdered(Request $request): void
+    {
+        $errors = [];
+
+        foreach ([['start_time', 'end_time'], ['practical_start_time', 'practical_end_time']] as [$startKey, $endKey]) {
+            foreach ((array) $request->input($endKey, []) as $sid => $end) {
+                $start = $request->input("$startKey.$sid");
+
+                if (! $start || ! $end || strtotime($end) > strtotime($start)) {
+                    continue;
+                }
+
+                $errors["$endKey.$sid"] = __('validation.after', [
+                    'attribute' => __('ui.end_time'),
+                    'date'      => __('ui.start_time'),
+                ]);
+            }
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 }

@@ -10,9 +10,9 @@ class Subject extends Model
 {
     use BelongsToAcademicYear, SoftDeletes;
 
-    protected $fillable = ['name', 'code', 'type', 'pass_mark', 'is_active', 'academic_year_id'];
+    protected $fillable = ['name', 'code', 'type', 'has_practical', 'pass_mark', 'is_active', 'academic_year_id'];
 
-    protected $casts = ['is_active' => 'boolean', 'pass_mark' => 'float'];
+    protected $casts = ['is_active' => 'boolean', 'has_practical' => 'boolean', 'pass_mark' => 'float'];
 
     public function scopeActive($q)
     {

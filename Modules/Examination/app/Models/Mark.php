@@ -14,12 +14,13 @@ class Mark extends Model
 
     protected $fillable = [
         'exam_id', 'student_id', 'subject_id', 'class_id', 'section_id',
-        'marks_obtained', 'is_absent', 'academic_year_id',
+        'marks_obtained', 'practical_marks', 'is_absent', 'academic_year_id',
     ];
 
     protected $casts = [
-        'marks_obtained' => 'decimal:2',
-        'is_absent'      => 'boolean',
+        'marks_obtained'  => 'decimal:2',
+        'practical_marks' => 'decimal:2',
+        'is_absent'       => 'boolean',
     ];
 
     public function student(): BelongsTo
