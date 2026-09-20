@@ -146,7 +146,7 @@
 <body>
 <header class="portal">
     <div class="wrap row">
-        <a href="{{ route('staffportal.dashboard') }}" class="brand">EasySchool ERP<small>{{ __('ui.staff_portal') }}</small></a>
+        <a href="{{ route('staffportal.dashboard') }}" class="brand">{{ \Modules\Builder\Models\SiteSetting::current()->site_name ?: config('app.name') }}<small>{{ __('ui.staff_portal') }}</small></a>
         <div class="who">
             <button type="button" class="theme-toggle" id="themeToggle" aria-label="{{ __('ui.toggle_theme') }}" title="{{ __('ui.toggle_theme') }}"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
             <a href="{{ route('profile.edit') }}" title="{{ __('ui.my_profile') }}" class="who-name">{{ auth()->user()?->name }}</a>

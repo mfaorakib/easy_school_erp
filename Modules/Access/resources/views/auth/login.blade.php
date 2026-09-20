@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="auth-card">
-    <h1>EasySchool ERP</h1>
+    <h1>{{ \Modules\Builder\Models\SiteSetting::current()->site_name ?: config('app.name') }}</h1>
     <p class="muted">Sign in to continue</p>
 
     @if ($errors->any())

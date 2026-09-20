@@ -64,7 +64,9 @@
         /* Sidebar */
         .sidebar{ width:250px; background:var(--sidebar); color:var(--sidebar-text);
                   flex-shrink:0; padding:1.25rem 0; position:sticky; top:0; height:100vh; overflow-y:auto; }
-        .brand{ font-size:1.15rem; font-weight:700; color:#fff; padding:0 1.25rem 1.25rem; }
+        .brand{ display:block; font-size:1.15rem; font-weight:700; color:#fff; padding:0 1.25rem 1.25rem;
+                text-decoration:none; transition:color .12s; }
+        .brand:hover{ color:var(--sidebar-active); }
         .brand small{ display:block; font-weight:400; font-size:.7rem; color:var(--muted); }
         .nav a{ display:flex; align-items:center; gap:.6rem; padding:.5rem 1.25rem;
                 font-size:.88rem; color:var(--sidebar-text); border-left:3px solid transparent;
@@ -497,7 +499,14 @@
         the match always succeeds.
     --}}
     <aside class="sidebar" id="esSidebar" data-turbo-permanent>
-        <div class="brand">EasySchool ERP<small>{{ optional(\Modules\Foundation\Models\AcademicYear::current())->title }}</small></div>
+        {{-- The school's own name, not a hardcoded one: it is what the printed
+             documents already carry, so a school that renames itself does not
+             keep seeing the old name here. Links to the dashboard, which is
+             what people expect of a sidebar's brand. --}}
+        <a href="{{ route('dashboard') }}" class="brand">
+            {{ \Modules\Builder\Models\SiteSetting::current()->site_name ?: config('app.name') }}
+            <small>{{ optional(\Modules\Foundation\Models\AcademicYear::current())->title }}</small>
+        </a>
         <a href="{{ route('dashboard') }}" class="nav-toplink {{ request()->routeIs('dashboard') ? 'active' : '' }}">
             <i class="acc-icon fa-solid fa-house" aria-hidden="true"></i>{{ __('ui.dashboard') }}
         </a>

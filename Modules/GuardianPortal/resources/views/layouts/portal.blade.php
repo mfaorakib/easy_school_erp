@@ -146,7 +146,7 @@
 <body>
 <header class="portal">
     <div class="wrap row">
-        <a href="{{ route('portal.dashboard') }}" class="brand">{{ config('app.name') }}<small>{{ __('ui.parent_portal') }}</small></a>
+        <a href="{{ route('portal.dashboard') }}" class="brand">{{ \Modules\Builder\Models\SiteSetting::current()->site_name ?: config('app.name') }}<small>{{ __('ui.parent_portal') }}</small></a>
         <div class="who">
             {{-- Push opt-in: without this a guardian could never receive the fee
                  reminders / payment confirmations the app already sends, because
