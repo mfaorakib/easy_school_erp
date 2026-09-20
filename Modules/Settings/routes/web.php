@@ -6,6 +6,7 @@ use Modules\Settings\Http\Controllers\BoardSettingController;
 use Modules\Settings\Http\Controllers\EmailSettingController;
 use Modules\Settings\Http\Controllers\GeneralSettingController;
 use Modules\Settings\Http\Controllers\HolidayController;
+use Modules\Settings\Http\Controllers\LicenceController;
 use Modules\Settings\Http\Controllers\LocalizationController;
 use Modules\Settings\Http\Controllers\PaymentMethodController;
 use Modules\Settings\Http\Controllers\SidebarManagerController;
@@ -41,6 +42,10 @@ Route::middleware('auth')->prefix('settings')->name('settings.')->group(function
     // Payment methods (Agent E)
     Route::resource('payment-methods', PaymentMethodController::class)->except('show')
         ->parameters(['payment-methods' => 'paymentMethod'])->names('paymentMethods');
+
+    // Licences — READ ONLY. What this school has bought and when it runs out;
+    // activation stays in the artisan commands (vendor-only, needs the server).
+    Route::get('licences', [LicenceController::class, 'index'])->name('licences');
 
     // Sidebar Manager — reorder the admin sidebar's sections and each section's sub-groups
     Route::get('sidebar-manager', [SidebarManagerController::class, 'edit'])->name('sidebarManager.edit');

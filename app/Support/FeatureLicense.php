@@ -28,6 +28,7 @@ class FeatureLicense
     /** Sidebar group key => the feature that has to be licensed for it to show. */
     private const GATED_GROUPS = [
         'question_bank' => 'question_bank',
+        'biometric'     => 'biometric',
     ];
 
     /** @var array<string,bool> */

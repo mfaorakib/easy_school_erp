@@ -919,4 +919,19 @@ return [
     'push_enabled_ok'   => 'تم تفعيل الإشعارات على هذا الجهاز.',
     'push_blocked'      => 'الإشعارات محظورة لهذا الموقع في إعدادات متصفحك.',
     'disable_push' => 'إيقاف الإشعارات على هذا الجهاز',
+
+    // Licences (read-only: what this school has bought)
+    'licences'                      => 'التراخيص',
+    'licence_intro'                 => 'ما اشترته هذه المدرسة. لشراء ميزة أو تجديدها، تواصل مع المورّد — لا يمكن تفعيلها من هنا.',
+    'licence_feature'               => 'الميزة',
+    'licence_status'                => 'الحالة',
+    'licence_valid_until'           => 'صالح حتى',
+    'licence_active'                => 'مفعّل',
+    'licence_inactive'              => 'غير مشترى',
+    'licence_never_expires'         => 'بلا انتهاء',
+    'licence_expiring_soon'         => 'ينتهي خلال :days يوم',
+    'licence_expiring_warning'      => 'أحد التراخيص على وشك الانتهاء. تواصل مع المورّد للتجديد، وإلا ستختفي الميزة من القائمة.',
+    'licence_not_purchased_hint'    => 'غير مشترى — قائمته مخفية.',
+    'licence_question_bank_blurb'   => 'إنشاء أوراق أسئلة مقالية: الفصول، بنك الأسئلة، التوليد بالذكاء الاصطناعي من ملف PDF، وأوراق قابلة للطباعة.',
+    'licence_biometric_blurb'       => 'أجهزة البصمة: تسجيل الطلاب والموظفين، ومزامنة البصمات، وتحويلها إلى حضور.',
 ];

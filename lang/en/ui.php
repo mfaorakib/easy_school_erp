@@ -919,4 +919,19 @@ return [
     'push_enabled_ok'   => 'Notifications are on for this device.',
     'push_blocked'      => 'Notifications are blocked for this site in your browser settings.',
     'disable_push' => 'Disable notifications on this device',
+
+    // Licences (read-only: what this school has bought)
+    'licences'                      => 'Licences',
+    'licence_intro'                 => 'What this school has bought. To buy a feature or renew one, contact your supplier — it cannot be switched on from here.',
+    'licence_feature'               => 'Feature',
+    'licence_status'                => 'Status',
+    'licence_valid_until'           => 'Valid until',
+    'licence_active'                => 'Active',
+    'licence_inactive'              => 'Not purchased',
+    'licence_never_expires'         => 'No expiry',
+    'licence_expiring_soon'         => 'Expires in :days day(s)',
+    'licence_expiring_warning'      => 'A licence is about to expire. Contact your supplier to renew it, or the feature will disappear from the menu.',
+    'licence_not_purchased_hint'    => 'Not bought — its menu is hidden.',
+    'licence_question_bank_blurb'   => 'Build written question papers: chapters, a question bank, AI generation from a PDF, and printable papers.',
+    'licence_biometric_blurb'       => 'Fingerprint devices: enrol students and staff, sync punches, and turn them into attendance.',
 ];

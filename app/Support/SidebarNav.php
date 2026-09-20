@@ -186,6 +186,7 @@ class SidebarNav
         'qb_papers'        => 'প্রশ্নপত্র প্রশ্ন পত্র সেট question paper set',
         'qb_chapters'      => 'অধ্যায় চ্যাপ্টার পাঠ chapter',
         'qb_ai_generate'   => 'এআই কৃত্রিম বুদ্ধিমত্তা পিডিএফ অটো ai pdf generate auto',
+        'licences'         => 'লাইসেন্স মেয়াদ কেনা সাবস্ক্রিপশন licence license subscription expiry',
     ];
 
     public function __construct(
@@ -420,6 +421,7 @@ class SidebarNav
                 ['appearance', __('ui.appearance'), route('settings.appearance'), request()->routeIs('settings.appearance'), 'settings.view'],
                 ['holidays', __('ui.holidays'), route('settings.holidays.index'), request()->routeIs('settings.holidays.*'), 'settings.view'],
                 ['payment_methods', __('ui.payment_methods'), route('settings.paymentMethods.index'), request()->routeIs('settings.paymentMethods.*'), 'settings.view'],
+                ['licences', __('ui.licences'), route('settings.licences'), request()->routeIs('settings.licences'), 'settings.view'],
                 ['sidebar_manager', __('ui.sidebar_manager'), route('settings.sidebarManager.edit'), request()->routeIs('settings.sidebarManager.*'), 'settings.view'],
             ]],
             'roles' => ['label' => __('ui.roles'), 'links' => [
