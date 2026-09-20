@@ -436,16 +436,16 @@
                                     <i class="acc-caret fa-solid fa-chevron-right" aria-hidden="true"></i>
                                 </button>
                                 <nav class="nav acc-panel">
-                                    @foreach($sub['links'] as [$__slug, $label, $url, $active])
-                                        <a href="{{ $url }}" class="{{ $active ? 'active' : '' }}">{{ $label }}</a>
+                                    @foreach($sub['links'] as [$__slug, $label, $url, $active, $__perm, $__keywords])
+                                        <a href="{{ $url }}" class="{{ $active ? 'active' : '' }}" data-keywords="{{ $__keywords }}">{{ $label }}</a>
                                     @endforeach
                                 </nav>
                             </div>
                         @endforeach
                     @else
                         <nav class="nav">
-                            @foreach($__subgroups[0]['links'] as [$__slug, $label, $url, $active])
-                                <a href="{{ $url }}" class="{{ $active ? 'active' : '' }}">{{ $label }}</a>
+                            @foreach($__subgroups[0]['links'] as [$__slug, $label, $url, $active, $__perm, $__keywords])
+                                <a href="{{ $url }}" class="{{ $active ? 'active' : '' }}" data-keywords="{{ $__keywords }}">{{ $label }}</a>
                             @endforeach
                         </nav>
                     @endif
@@ -670,7 +670,11 @@
                     var sectionHasMatch = false;
                     var links = section.querySelectorAll('.nav a');
                     links.forEach(function (a) {
-                        var isMatch = a.textContent.trim().toLowerCase().indexOf(term) !== -1;
+                        // data-keywords carries the label in every locale, so a
+                        // Bengali term finds a link while the interface is in
+                        // English and vice versa.
+                        var hay = (a.getAttribute('data-keywords') || '') + ' ' + a.textContent;
+                        var isMatch = hay.toLowerCase().indexOf(term) !== -1;
                         a.classList.toggle('nav-match', isMatch);
                         if (isMatch) sectionHasMatch = true;
                     });

@@ -18,6 +18,9 @@ use Modules\Settings\Services\SidebarVisibilityService;
  */
 class SidebarNav
 {
+    /** Locales whose labels are folded into each link's search keywords. */
+    private const SEARCH_LOCALES = ['en', 'bn', 'ar'];
+
     public function __construct(
         private readonly SidebarPositionService $positions,
         private readonly SidebarVisibilityService $visibility,
@@ -432,6 +435,7 @@ class SidebarNav
                 $group = array_merge(['key' => $k], $groupsByKey[$k]);
                 $group['links'] = collect($this->orderedLinks($k, $group['links']))
                     ->reject(fn ($l) => $this->isHiddenForCurrentUser($l[0]) || ! $this->isPermittedForCurrentUser($l[4] ?? null))
+                    ->map(fn ($l) => array_pad($l, 5, null) + [5 => $this->searchKeywords($l[0], $l[1] ?? '')])
                     ->values()
                     ->all();
 
@@ -440,5 +444,35 @@ class SidebarNav
             ->filter()
             ->filter(fn ($group) => ! empty($group['links']))
             ->values();
+    }
+
+    /**
+     * Every word the sidebar search should match this link on, in one string.
+     *
+     * The search used to compare only the rendered label, so a Bengali term
+     * found nothing while the interface was in English (and the reverse) --
+     * which is how staff here actually type, mixing the two. Each link carries
+     * its label in ALL locales so either language finds it whatever the
+     * interface is set to.
+     *
+     * A link's slug is the same string as its ui.* translation key for all but
+     * a handful of links, so the slug is looked up first; where there is no
+     * such key the rendered label is used on its own. The slug itself is
+     * included too, so "qb_papers" matches as readily as the words.
+     */
+    private function searchKeywords(string $slug, string $label): string
+    {
+        $parts = [$label, str_replace('_', ' ', $slug)];
+
+        foreach (self::SEARCH_LOCALES as $locale) {
+            $line = __('ui.'.$slug, [], $locale);
+
+            // __() hands back the key itself when nothing is defined for it.
+            if ($line !== 'ui.'.$slug && is_string($line)) {
+                $parts[] = $line;
+            }
+        }
+
+        return mb_strtolower(implode(' ', array_unique(array_filter($parts))));
     }
 }
