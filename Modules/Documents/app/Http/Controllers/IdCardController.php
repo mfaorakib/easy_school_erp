@@ -3,6 +3,7 @@
 namespace Modules\Documents\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -119,11 +120,20 @@ class IdCardController extends Controller implements HasMiddleware
             'generated_at'  => now(),
         ]);
 
-        return view('documents::print.id_cards', compact('template', 'cards', 'backCards'));
+        $rendered = view('documents::print.id_cards', compact('template', 'cards', 'backCards'));
+
+        // HTML stays the default: a browser renders the card artwork and Bengali
+        // best, and its "Save as PDF" is free. ?format=pdf is for what a browser
+        // cannot do -- emailing a batch, or archiving what was issued.
+        if ($request->get('format') === 'pdf') {
+            return BanglaPdf::stream($rendered->render(), 'id-cards.pdf');
+        }
+
+        return $rendered;
     }
 
     /** Re-renders a past generation exactly as it looked then — the same template + holder set, pulled from the history log instead of a fresh selection. */
-    public function replay(DocumentGenerationLog $log, DocumentService $documents)
+    public function replay(Request $request, DocumentGenerationLog $log, DocumentService $documents)
     {
         abort_if($log->document_type !== DocumentGenerationLog::TYPE_ID_CARD, 404);
 
@@ -138,6 +148,15 @@ class IdCardController extends Controller implements HasMiddleware
             ? $holders->map(fn ($h) => $documents->idCardBackData($template, $h))->all()
             : [];
 
-        return view('documents::print.id_cards', compact('template', 'cards', 'backCards'));
+        $rendered = view('documents::print.id_cards', compact('template', 'cards', 'backCards'));
+
+        // HTML stays the default: a browser renders the card artwork and Bengali
+        // best, and its "Save as PDF" is free. ?format=pdf is for what a browser
+        // cannot do -- emailing a batch, or archiving what was issued.
+        if ($request->get('format') === 'pdf') {
+            return BanglaPdf::stream($rendered->render(), 'id-cards.pdf');
+        }
+
+        return $rendered;
     }
 }

@@ -69,6 +69,10 @@
                 @csrf
                 <input type="hidden" name="template_id" value="{{ $template->id }}">
                 <button class="btn btn-sm" type="submit">{{ __('ui.generate_print') }}</button>
+                {{-- formaction keeps one form: the same selection, rendered as a real
+                     PDF file instead of the print-friendly HTML page. --}}
+                <button class="btn btn-sm btn-secondary" type="submit"
+                        formaction="{{ route('documents.certificates.generate') }}?format=pdf">{{ __('ui.download_pdf') }}</button>
             </form>
         </div>
     @elseif($template->holder_type === 'staff')
@@ -110,6 +114,10 @@
                     </div>
                     <div style="margin-top:1rem">
                         <button class="btn btn-sm" type="submit">{{ __('ui.generate_print') }}</button>
+                        {{-- formaction keeps one form: the same selection, rendered as a real
+                             PDF file instead of the print-friendly HTML page. --}}
+                        <button class="btn btn-sm btn-secondary" type="submit"
+                                formaction="{{ route('documents.certificates.generate') }}?format=pdf">{{ __('ui.download_pdf') }}</button>
                     </div>
                 @endif
             </form>
@@ -153,6 +161,10 @@
                     </div>
                     <div style="margin-top:1rem">
                         <button class="btn btn-sm" type="submit">{{ __('ui.generate_print') }}</button>
+                        {{-- formaction keeps one form: the same selection, rendered as a real
+                             PDF file instead of the print-friendly HTML page. --}}
+                        <button class="btn btn-sm btn-secondary" type="submit"
+                                formaction="{{ route('documents.certificates.generate') }}?format=pdf">{{ __('ui.download_pdf') }}</button>
                     </div>
                 @endif
             </form>

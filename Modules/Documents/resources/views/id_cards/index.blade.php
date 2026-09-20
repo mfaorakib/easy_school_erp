@@ -109,6 +109,10 @@
             </div>
             <div style="margin-top:.5rem">
                 <button class="btn btn-sm" type="submit">{{ __('ui.generate_print') }}</button>
+                {{-- formaction keeps one form: the same selection, rendered as a real
+                     PDF file instead of the print-friendly HTML page. --}}
+                <button class="btn btn-sm btn-secondary" type="submit"
+                        formaction="{{ route('documents.idCards.generate') }}?format=pdf">{{ __('ui.download_pdf') }}</button>
             </div>
             @endif
         @else
@@ -145,6 +149,10 @@
             </div>
             <div style="margin-top:.5rem">
                 <button class="btn btn-sm" type="submit">{{ __('ui.generate_print') }}</button>
+                {{-- formaction keeps one form: the same selection, rendered as a real
+                     PDF file instead of the print-friendly HTML page. --}}
+                <button class="btn btn-sm btn-secondary" type="submit"
+                        formaction="{{ route('documents.idCards.generate') }}?format=pdf">{{ __('ui.download_pdf') }}</button>
             </div>
             @endif
         @endif

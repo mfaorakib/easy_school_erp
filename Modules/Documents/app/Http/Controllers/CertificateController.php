@@ -3,6 +3,7 @@
 namespace Modules\Documents\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -142,14 +143,26 @@ class CertificateController extends Controller implements HasMiddleware
             'generated_at'  => now(),
         ]);
 
-        return view('documents::print.certificate', [
+        $rendered = view('documents::print.certificate', [
             'template'  => $template,
             'documents' => $docs,
         ]);
+
+        // HTML stays the default (the browser renders the artwork and Bengali
+        // best); ?format=pdf gives a file to email or archive. The paper turns
+        // with the template -- a landscape certificate rendered onto portrait
+        // would crop its own border.
+        if ($request->get('format') === 'pdf') {
+            $orientation = ($template->orientation ?? 'landscape') === 'landscape' ? 'L' : 'P';
+
+            return BanglaPdf::stream($rendered->render(), 'certificates.pdf', 'A4', $orientation);
+        }
+
+        return $rendered;
     }
 
     /** Re-renders a past generation exactly as it looked then — the same template + holder set (or the general/no-holder body), pulled from the history log instead of a fresh selection. */
-    public function replay(DocumentGenerationLog $log, DocumentService $documents)
+    public function replay(Request $request, DocumentGenerationLog $log, DocumentService $documents)
     {
         abort_if($log->document_type !== DocumentGenerationLog::TYPE_CERTIFICATE, 404);
 
@@ -171,9 +184,21 @@ class CertificateController extends Controller implements HasMiddleware
             ])->all();
         }
 
-        return view('documents::print.certificate', [
+        $rendered = view('documents::print.certificate', [
             'template'  => $template,
             'documents' => $docs,
         ]);
+
+        // HTML stays the default (the browser renders the artwork and Bengali
+        // best); ?format=pdf gives a file to email or archive. The paper turns
+        // with the template -- a landscape certificate rendered onto portrait
+        // would crop its own border.
+        if ($request->get('format') === 'pdf') {
+            $orientation = ($template->orientation ?? 'landscape') === 'landscape' ? 'L' : 'P';
+
+            return BanglaPdf::stream($rendered->render(), 'certificates.pdf', 'A4', $orientation);
+        }
+
+        return $rendered;
     }
 }
