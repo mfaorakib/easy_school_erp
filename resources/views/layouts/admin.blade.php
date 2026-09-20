@@ -131,6 +131,14 @@
         .acc-icon.fa-globe             { color:#67e8f9; }  /* website     - cyan  */
         .acc-icon.fa-gear              { color:#cbd5e1; }  /* system      - slate */
         .acc-icon.fa-house             { color:var(--sidebar-active); }  /* dashboard */
+        /* Second-level icons stay muted and a touch smaller: each level has to
+           read as lighter than the one above it, and colour is already doing
+           that job at the top. Colouring these too would flatten the two
+           levels into one. The rule comes after the colours above so it wins
+           where a section and a sub-group share an icon (print, chart-bar,
+           globe, boxes-stacked). */
+        .acc-icon.sub{ color:#7f9e94; font-size:.78rem; opacity:.85; }
+        .acc-group.sub.is-active > .acc-header .acc-icon.sub{ color:#b8d4c9; opacity:1; }
         .acc-caret{ flex-shrink:0; font-size:.7rem; line-height:1; transition:transform .2s ease; }
         [dir="rtl"] .acc-caret{ transform:rotate(180deg); }
         .acc-group.open > .acc-header .acc-caret{ transform:rotate(90deg); }
@@ -456,7 +464,7 @@
                             @php($__subActive = collect($sub['links'])->contains(fn ($l) => !empty($l[3] ?? false)))
                             <div class="acc-group sub {{ $__subActive ? 'is-active open' : '' }}" data-group="{{ $section['label'] }}::{{ $sub['key'] }}">
                                 <button type="button" class="acc-header sub" aria-expanded="{{ $__subActive ? 'true' : 'false' }}">
-                                    <span class="acc-title">{{ $sub['label'] }}</span>
+                                    <span class="acc-title">@if(!empty($sub['icon']))<i class="acc-icon sub {{ $sub['icon'] }}" aria-hidden="true"></i>@endif{{ $sub['label'] }}</span>
                                     <i class="acc-caret fa-solid fa-chevron-right" aria-hidden="true"></i>
                                 </button>
                                 <nav class="nav acc-panel">

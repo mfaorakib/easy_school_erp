@@ -18,6 +18,73 @@ use Modules\Settings\Services\SidebarVisibilityService;
  */
 class SidebarNav
 {
+    /**
+     * Icon per sub-group, keyed by group slug.
+     *
+     * A three-level sidebar needs each level to read as lighter than the one
+     * above, so these are rendered small and muted rather than in the section
+     * colours -- colour is what marks the top level, and repeating it here
+     * would flatten the two into one. The third level (the links themselves)
+     * deliberately has no icons: names like "Fee Types" and "Room Types" have
+     * no distinct icon, and filling 169 rows with near-identical glyphs makes
+     * the eye scan shapes instead of words.
+     *
+     * A group with no entry simply renders without an icon, which is also what
+     * a group added later does until someone picks one.
+     */
+    private const GROUP_ICONS = [
+        // Academic
+        'academic'               => 'fa-solid fa-chalkboard-user',
+        'students'               => 'fa-solid fa-user-graduate',
+        'admission_applications' => 'fa-solid fa-file-signature',
+        'timetable'              => 'fa-solid fa-calendar-days',
+
+        // Examinations
+        'examination'   => 'fa-solid fa-file-pen',
+        'online_exam'   => 'fa-solid fa-laptop-file',
+        'question_bank' => 'fa-solid fa-file-circle-question',
+
+        // Teaching
+        'homework'        => 'fa-solid fa-book',
+        'lesson'          => 'fa-solid fa-house-laptop',
+        'download_center' => 'fa-solid fa-cloud-arrow-down',
+
+        // Human resource
+        'hr'      => 'fa-solid fa-id-card-clip',
+        'leave'   => 'fa-solid fa-plane-departure',
+        'payroll' => 'fa-solid fa-money-check-dollar',
+
+        // Finance
+        'fees'       => 'fa-solid fa-money-bill-transfer',
+        'accounting' => 'fa-solid fa-book-bookmark',
+        'wallet'     => 'fa-solid fa-wallet',
+        'assets'     => 'fa-solid fa-couch',
+        'inventory'  => 'fa-solid fa-boxes-stacked',
+
+        // Student services
+        'library'   => 'fa-solid fa-book-open-reader',
+        'transport' => 'fa-solid fa-bus',
+        'dormitory' => 'fa-solid fa-bed',
+        'behaviour' => 'fa-solid fa-face-smile',
+        'alumni'    => 'fa-solid fa-user-group',
+
+        // Communication
+        'communication' => 'fa-solid fa-newspaper',
+        'chat'          => 'fa-solid fa-comments',
+        'front_office'  => 'fa-solid fa-bell-concierge',
+
+        // Documents, reports, website
+        'documents'       => 'fa-solid fa-id-card',
+        'print_center'    => 'fa-solid fa-print',
+        'reports'         => 'fa-solid fa-chart-bar',
+        'builder'         => 'fa-solid fa-globe',
+
+        // System
+        'settings'  => 'fa-solid fa-sliders',
+        'roles'     => 'fa-solid fa-user-shield',
+        'biometric' => 'fa-solid fa-fingerprint',
+    ];
+
     /** Locales whose labels are folded into each link's search keywords. */
     private const SEARCH_LOCALES = ['en', 'bn', 'ar'];
 
@@ -521,7 +588,7 @@ class SidebarNav
                     return null;
                 }
 
-                $group = array_merge(['key' => $k], $groupsByKey[$k]);
+                $group = array_merge(['key' => $k, 'icon' => self::GROUP_ICONS[$k] ?? null], $groupsByKey[$k]);
                 $group['links'] = collect($this->orderedLinks($k, $group['links']))
                     ->reject(fn ($l) => $this->isHiddenForCurrentUser($l[0]) || ! $this->isPermittedForCurrentUser($l[4] ?? null))
                     ->map(fn ($l) => array_pad($l, 5, null) + [5 => $this->searchKeywords($l[0], $l[1] ?? '')])
