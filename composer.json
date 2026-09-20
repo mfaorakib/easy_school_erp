@@ -7,9 +7,13 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "barryvdh/laravel-dompdf": "^3.1",
+        "laravel-notification-channels/webpush": "^13.0",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
+        "mpdf/mpdf": "^8.3",
         "nwidart/laravel-modules": "^12.0",
+        "smalot/pdfparser": "^2.12",
         "spatie/laravel-permission": "^6.25",
         "stripe/stripe-php": "^21.0"
     },

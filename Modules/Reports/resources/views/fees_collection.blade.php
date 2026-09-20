@@ -2,7 +2,10 @@
 @section('title', __('ui.fees_collection_report'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.fees_collection_report') }}</h1></div>
+<div class="page-head">
+    <h1>{{ __('ui.fees_collection_report') }}</h1>
+    @include('partials.export-menu', ['route' => 'reports.fees.collection.export', 'params' => ['from' => $from, 'to' => $to, 'class_id' => $classId]])
+</div>
 
 <div class="card">
     <form method="GET" action="{{ route('reports.fees.collection') }}">

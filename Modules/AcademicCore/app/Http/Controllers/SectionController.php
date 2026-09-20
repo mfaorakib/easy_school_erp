@@ -4,10 +4,22 @@ namespace Modules\AcademicCore\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\Section;
 
-class SectionController extends Controller
+class SectionController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.view', only: ['index']),
+            new Middleware('permission:academic.create', only: ['create', 'store']),
+            new Middleware('permission:academic.edit', only: ['edit', 'update']),
+            new Middleware('permission:academic.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $sections = Section::orderBy('name')->get();

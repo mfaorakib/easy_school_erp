@@ -8,6 +8,10 @@ use Modules\Library\Http\Controllers\LibraryMemberController;
 
 Route::middleware('auth')->prefix('library')->name('library.')->group(function () {
     Route::resource('categories', BookCategoryController::class)->except('show')->parameters(['categories' => 'category']);
+    // Registered BEFORE the resource below: a literal segment sharing a
+    // prefix with a resource's {book} route (e.g. books/{book}/edit) must
+    // come first, or the wildcard could greedily match "export" as the id.
+    Route::get('books/export/{format}', [BookController::class, 'export'])->name('books.export');
     Route::resource('books', BookController::class)->except('show')->parameters(['books' => 'book']);
 
     Route::get('members', [LibraryMemberController::class, 'index'])->name('members.index');

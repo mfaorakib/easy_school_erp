@@ -4,13 +4,25 @@ namespace Modules\Builder\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Builder\Models\CmsBlock;
 use Modules\Builder\Models\CmsPage;
 use Modules\Builder\Services\BuilderService;
 use Modules\Builder\Support\BlockType;
 
-class BlockController extends Controller
+class BlockController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:builder.pages.view', only: ['index']),
+            new Middleware('permission:builder.pages.create', only: ['store', 'duplicate']),
+            new Middleware('permission:builder.pages.edit', only: ['update', 'reorder', 'move']),
+            new Middleware('permission:builder.pages.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(CmsPage $page)
     {
         $page->load('blocks');

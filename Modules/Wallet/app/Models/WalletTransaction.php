@@ -2,13 +2,14 @@
 
 namespace Modules\Wallet\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WalletTransaction extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'wallet_id', 'type', 'amount', 'balance_after', 'note', 'transacted_on', 'created_by',

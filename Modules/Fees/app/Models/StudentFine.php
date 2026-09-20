@@ -3,6 +3,7 @@
 namespace Modules\Fees\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ use Modules\AcademicCore\Models\Student;
  */
 class StudentFine extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'student_id', 'academic_year_id', 'receipt_no', 'reason', 'amount',

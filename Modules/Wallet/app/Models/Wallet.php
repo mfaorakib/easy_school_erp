@@ -2,6 +2,7 @@
 
 namespace Modules\Wallet\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Wallet extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = ['user_id', 'balance', 'is_active'];
 
@@ -24,5 +25,10 @@ class Wallet extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(WalletTransaction::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->user?->name ?? '#'.$this->user_id;
     }
 }

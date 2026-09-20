@@ -70,13 +70,26 @@ class ChatService
         ]);
     }
 
-    /** Full ordered thread between two users. */
-    public function conversation(int $userId, int $otherId): Collection
+    /**
+     * The most recent page of a thread between two users, oldest-first for
+     * display. Pass $beforeId (the oldest message id currently shown) to
+     * fetch the next older page — used by the conversation view's
+     * "load older messages" button so opening a years-old thread only ever
+     * loads a bounded page, not the entire history.
+     * @return array{messages: Collection, hasMore: bool}
+     */
+    public function conversation(int $userId, int $otherId, ?int $beforeId = null, int $perPage = 50): array
     {
-        return ChatMessage::between($userId, $otherId)
+        $query = ChatMessage::between($userId, $otherId)
             ->with(['sender', 'replyTo'])
-            ->orderBy('id')
-            ->get();
+            ->when($beforeId, fn ($q) => $q->where('id', '<', $beforeId))
+            ->orderByDesc('id')
+            ->limit($perPage + 1);
+
+        $page = $query->get();
+        $hasMore = $page->count() > $perPage;
+
+        return ['messages' => $page->take($perPage)->reverse()->values(), 'hasMore' => $hasMore];
     }
 
     /** Mark every message from $otherId to $userId as read. */
@@ -89,30 +102,54 @@ class ChatService
     }
 
     /**
-     * Conversation partners with the last message and unread count, newest first.
+     * Conversation partners with the last message and unread count, newest
+     * first. Built from two small grouped-aggregate queries (one per
+     * partner id, one for unread counts) instead of loading every message
+     * the user has ever sent or received — a user with years of chat
+     * history previously paid for a full table scan just to render their
+     * inbox list.
      * @return Collection<int,array{user:\App\Models\User, last:ChatMessage, unread:int}>
      */
     public function directThreads(int $userId): Collection
     {
-        $messages = ChatMessage::where('sender_id', $userId)
-            ->orWhere('recipient_id', $userId)
-            ->with(['sender', 'recipient'])
-            ->orderByDesc('id')
-            ->get();
+        $lastIdPerPartner = ChatMessage::selectRaw(
+            'IF(sender_id = ?, recipient_id, sender_id) as partner_id, MAX(id) as last_id',
+            [$userId]
+        )
+            ->where(fn ($q) => $q->where('sender_id', $userId)->orWhere('recipient_id', $userId))
+            ->groupBy('partner_id')
+            ->pluck('last_id', 'partner_id');
 
-        return $messages
-            ->groupBy(fn ($m) => $m->sender_id === $userId ? $m->recipient_id : $m->sender_id)
-            ->map(function ($group, $otherId) use ($userId) {
-                $last = $group->first(); // already desc
+        if ($lastIdPerPartner->isEmpty()) {
+            return collect();
+        }
+
+        $lastMessages = ChatMessage::whereIn('id', $lastIdPerPartner->values())
+            ->with(['sender', 'recipient'])
+            ->get()
+            ->keyBy('id');
+
+        $unreadByPartner = ChatMessage::where('recipient_id', $userId)
+            ->whereNull('read_at')
+            ->selectRaw('sender_id, COUNT(*) as total')
+            ->groupBy('sender_id')
+            ->pluck('total', 'sender_id');
+
+        return $lastIdPerPartner
+            ->map(function ($lastId, $partnerId) use ($userId, $lastMessages, $unreadByPartner) {
+                $last = $lastMessages->get($lastId);
+                if (! $last) {
+                    return null;
+                }
                 $other = $last->sender_id === $userId ? $last->recipient : $last->sender;
 
-                return [
+                return $other ? [
                     'user'   => $other,
                     'last'   => $last,
-                    'unread' => $group->where('recipient_id', $userId)->whereNull('read_at')->count(),
-                ];
+                    'unread' => (int) ($unreadByPartner[$partnerId] ?? 0),
+                ] : null;
             })
-            ->filter(fn ($row) => $row['user'] !== null)
+            ->filter()
             ->sortByDesc(fn ($row) => $row['last']->id)
             ->values();
     }
@@ -214,9 +251,24 @@ class ChatService
         return $message;
     }
 
-    public function groupMessages(ChatGroup $group): Collection
+    /**
+     * The most recent page of a group's messages, oldest-first for display —
+     * see conversation()'s docblock for why this is paginated rather than
+     * loading a group's entire history on every open.
+     * @return array{messages: Collection, hasMore: bool}
+     */
+    public function groupMessages(ChatGroup $group, ?int $beforeId = null, int $perPage = 50): array
     {
-        return $group->messages()->with('sender')->orderBy('id')->get();
+        $query = $group->messages()
+            ->with('sender')
+            ->when($beforeId, fn ($q) => $q->where('id', '<', $beforeId))
+            ->orderByDesc('id')
+            ->limit($perPage + 1);
+
+        $page = $query->get();
+        $hasMore = $page->count() > $perPage;
+
+        return ['messages' => $page->take($perPage)->reverse()->values(), 'hasMore' => $hasMore];
     }
 
     public function markGroupRead(ChatGroup $group, int $userId): void

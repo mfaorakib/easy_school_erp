@@ -4,10 +4,22 @@ namespace Modules\DownloadCenter\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\DownloadCenter\Models\ContentType;
 
-class ContentTypeController extends Controller
+class ContentTypeController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:download_center.view', only: ['index']),
+            new Middleware('permission:download_center.create', only: ['create', 'store']),
+            new Middleware('permission:download_center.edit', only: ['edit', 'update']),
+            new Middleware('permission:download_center.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         return view('downloadcenter::types.index', ['types' => ContentType::orderBy('name')->get()]);

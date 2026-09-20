@@ -3,12 +3,13 @@
 namespace Modules\Fees\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeeGroup extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = ['name', 'description', 'is_active', 'academic_year_id'];
 

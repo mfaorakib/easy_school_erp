@@ -3,6 +3,7 @@
 namespace Modules\Transport\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,7 +12,7 @@ use Modules\AcademicCore\Models\Student;
 /** A student's route + vehicle assignment for the active academic year. */
 class StudentTransport extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = ['student_id', 'transport_route_id', 'vehicle_id', 'academic_year_id'];
 
@@ -28,5 +29,10 @@ class StudentTransport extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->student?->full_name ?? '#'.$this->student_id).' — '.($this->route?->name ?? '#'.$this->transport_route_id);
     }
 }

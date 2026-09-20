@@ -4,12 +4,21 @@ namespace Modules\Lesson\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Lesson\Models\Lesson;
 
-class OverviewController extends Controller
+class OverviewController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:lesson.view'),
+        ];
+    }
+
     public function index(Request $request)
     {
         $classId   = $request->integer('class_id') ?: null;

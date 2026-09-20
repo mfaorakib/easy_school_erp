@@ -4,12 +4,21 @@ namespace Modules\Admission\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Foundation\Services\SettingService;
 use Modules\Foundation\Support\IdPattern;
 
-class AdmissionSettingController extends Controller
+class AdmissionSettingController extends Controller implements HasMiddleware
 {
     private const DEFAULT_FORMAT = 'STU-{YYYY}-{SEQ:4}';
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:admission.settings'),
+        ];
+    }
 
     public function edit(SettingService $settings)
     {

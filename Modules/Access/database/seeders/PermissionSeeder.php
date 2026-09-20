@@ -38,13 +38,17 @@ class PermissionSeeder extends Seeder
                 'examination.marks.enter', 'examination.results.view',
                 'communication.view', 'chat.use',
                 'behaviour.view', 'behaviour.create',
+                'qbank.view', 'qbank.create', 'qbank.edit',
             ],
             RoleEnum::Accountant->value => [
                 'dashboard.view', 'reports.view',
                 'fees.view', 'fees.collect', 'fees.discounts.attach', 'fees.intents.confirm',
                 'fees.masters.view', 'fees.masters.create', 'fees.masters.edit',
                 'accounting.view', 'accounting.create', 'accounting.edit',
+                // The accountant is who actually hands out stipend money.
+                'stipends.view', 'stipends.manage', 'stipends.disburse',
                 'payroll.view', 'wallet.view',
+                'assets.view', 'assets.masters.view',
             ],
             RoleEnum::Receptionist->value => [
                 'dashboard.view',
@@ -58,7 +62,9 @@ class PermissionSeeder extends Seeder
             RoleEnum::Driver->value => [
                 'dashboard.view', 'transport.view',
             ],
-            RoleEnum::Student->value => ['dashboard.view'],
+            // `online_exam.take` is what the whole StudentExamController is
+            // gated on — without it a student gets 403 on their own exams.
+            RoleEnum::Student->value => ['dashboard.view', 'online_exam.take'],
             RoleEnum::Parents->value => ['dashboard.view'],
         ];
 

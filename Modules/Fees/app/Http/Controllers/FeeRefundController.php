@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\Access\Support\ActivityLogger;
 use Modules\Fees\Models\FeePayment;
 use Modules\Fees\Services\FeeService;
 use RuntimeException;
@@ -31,6 +32,13 @@ class FeeRefundController extends Controller implements HasMiddleware
         } catch (RuntimeException $e) {
             return back()->withErrors($e->getMessage());
         }
+
+        ActivityLogger::log(
+            'fee_payment.refunded',
+            "Refunded {$data['amount']} on payment #{$payment->id}: {$data['reason']}",
+            $payment,
+            $data
+        );
 
         return redirect()->route('fees.payments.receipt', $payment)->with('status', 'Refund recorded.');
     }

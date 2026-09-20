@@ -2,6 +2,7 @@
 
 namespace Modules\Fees\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeePayment extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'fee_assignment_id', 'receipt_no', 'amount', 'fine', 'discount', 'refunded_amount', 'paid_on',
@@ -43,5 +44,12 @@ class FeePayment extends Model
     public function isFullyRefunded(): bool
     {
         return $this->refundableAmount() <= 0;
+    }
+
+    public function activityLabel(): string
+    {
+        $student = $this->assignment?->student?->full_name;
+
+        return "Receipt {$this->receipt_no}".($student ? " — {$student}" : '')." ({$this->amount})";
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Library\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LibraryMember extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = ['user_id', 'member_no', 'type', 'joined_on', 'is_active'];
 
@@ -92,5 +93,10 @@ class LibraryMember extends Model
         }
 
         return "{$name} · {$this->member_no}";
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->displayLabel();
     }
 }

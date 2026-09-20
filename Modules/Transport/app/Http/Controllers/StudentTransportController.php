@@ -4,20 +4,30 @@ namespace Modules\Transport\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\Student;
 use Modules\Transport\Models\StudentTransport;
 use Modules\Transport\Models\TransportRoute;
 use Modules\Transport\Models\Vehicle;
 use Modules\Transport\Services\TransportService;
 
-class StudentTransportController extends Controller
+class StudentTransportController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:transport.view', only: ['index']),
+            new Middleware('permission:transport.edit', only: ['store', 'unassign']),
+        ];
+    }
+
     public function __construct(private readonly TransportService $service) {}
 
     public function index()
     {
         return view('transport::students.index', [
-            'students'    => Student::where('is_active', true)->orderBy('full_name')->get(),
+            'hasStudents' => Student::where('is_active', true)->exists(),
             'routes'      => TransportRoute::where('is_active', true)->orderBy('name')->get(),
             'vehicles'    => Vehicle::where('is_active', true)->orderBy('vehicle_no')->get(),
             'assignments' => StudentTransport::with(['student', 'route', 'vehicle'])->get(),

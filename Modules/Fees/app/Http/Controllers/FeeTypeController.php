@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Fees\Models\FeeType;
 
 class FeeTypeController extends Controller implements HasMiddleware
@@ -44,7 +45,7 @@ class FeeTypeController extends Controller implements HasMiddleware
 
     public function update(Request $request, FeeType $type)
     {
-        $type->update($this->validated($request));
+        $type->update($this->validated($request, $type));
 
         return redirect()->route('fees.types.index')->with('status', 'Fee type updated.');
     }
@@ -56,11 +57,12 @@ class FeeTypeController extends Controller implements HasMiddleware
         return redirect()->route('fees.types.index')->with('status', 'Fee type deleted.');
     }
 
-    private function validated(Request $request): array
+    /** `$type` is the row being edited, so its own name/code don't clash with themselves. */
+    private function validated(Request $request, ?FeeType $type = null): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:150'],
-            'code'        => ['nullable', 'string', 'max:50'],
+            'name'        => ['required', 'string', 'max:150', Rule::unique('fee_types', 'name')->ignore($type?->id)],
+            'code'        => ['nullable', 'string', 'max:50', Rule::unique('fee_types', 'code')->ignore($type?->id)],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
     }

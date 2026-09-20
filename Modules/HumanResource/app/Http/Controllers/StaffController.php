@@ -3,7 +3,11 @@
 namespace Modules\HumanResource\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Access\Enums\Role;
 use Modules\Attendance\Models\StaffAttendance;
 use Modules\Foundation\Models\AcademicYear;
@@ -15,13 +19,23 @@ use Modules\HumanResource\Services\StaffService;
 use Modules\Leave\Models\LeaveApplication;
 use Modules\Payroll\Models\Payslip;
 
-class StaffController extends Controller
+class StaffController extends Controller implements HasMiddleware
 {
     /** Roles a staff member may hold (never student/parent). */
     private const STAFF_ROLES = [
         Role::Teacher, Role::Admin, Role::Accountant,
         Role::Receptionist, Role::Librarian, Role::Driver,
     ];
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:hr.view', only: ['index', 'show', 'export']),
+            new Middleware('permission:hr.create', only: ['create', 'store']),
+            new Middleware('permission:hr.edit', only: ['edit', 'update']),
+            new Middleware('permission:hr.delete', only: ['destroy']),
+        ];
+    }
 
     public function __construct(private readonly StaffService $service) {}
 
@@ -30,6 +44,28 @@ class StaffController extends Controller
         $staff = Staff::with(['user', 'designation', 'department'])->orderByDesc('id')->paginate(20);
 
         return view('humanresource::staff.index', compact('staff'));
+    }
+
+    /** Same query as index(), minus pagination — every staff member, not just the current page. */
+    public function export(string $format, TableExporter $exporter)
+    {
+        $staff = Staff::with(['user', 'designation', 'department'])->orderByDesc('id')->get();
+
+        $headers = [__('ui.name'), 'Role', 'Designation', 'Department', 'Mobile'];
+        $rows = $staff->map(fn ($member) => [
+            $member->displayName(),
+            optional($member->user)->getRoleNames()->first(),
+            optional($member->designation)->title,
+            optional($member->department)->name,
+            $member->mobile,
+        ])->all();
+
+        return match ($format) {
+            'csv' => $exporter->csv(__('ui.staff'), $headers, $rows),
+            'excel' => $exporter->excel(__('ui.staff'), $headers, $rows),
+            'pdf' => $exporter->pdf(__('ui.staff'), $headers, $rows),
+            default => abort(404),
+        };
     }
 
     /**
@@ -102,7 +138,7 @@ class StaffController extends Controller
 
     public function update(Request $request, Staff $staff)
     {
-        $this->service->update($staff, $this->validated($request));
+        $this->service->update($staff, $this->validated($request, $staff));
 
         return redirect()->route('hr.staff.index')->with('status', 'Staff member updated.');
     }
@@ -126,8 +162,16 @@ class StaffController extends Controller
         ];
     }
 
-    private function validated(Request $request): array
+    /**
+     * Shared by store() and update(). `$staff` is the row being edited (null on
+     * create) so the mobile/email uniqueness check can skip that staff member's
+     * own user account — without it, saving an unchanged edit form would fail
+     * against its own values.
+     */
+    private function validated(Request $request, ?Staff $staff = null): array
     {
+        $ownUserId = $staff?->user_id;
+
         $data = $request->validate([
             'first_name'      => ['required', 'string', 'max:100'],
             'last_name'       => ['nullable', 'string', 'max:100'],
@@ -135,9 +179,9 @@ class StaffController extends Controller
             'designation_id'  => ['nullable', 'integer', 'exists:designations,id'],
             'department_id'   => ['nullable', 'integer', 'exists:departments,id'],
             'gender_id'       => ['nullable', 'integer', 'exists:base_setups,id'],
-            'email'           => ['nullable', 'email', 'max:120'],
-            'mobile'          => ['nullable', 'string', 'max:30'],
-            'date_of_birth'   => ['nullable', 'date'],
+            'email'           => ['nullable', 'email', 'max:120', Rule::unique('users', 'email')->ignore($ownUserId)],
+            'mobile'          => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($ownUserId)],
+            'date_of_birth'   => ['nullable', 'date', 'before_or_equal:today'],
             'date_of_joining' => ['nullable', 'date'],
             'leaving_date'    => ['nullable', 'date'],
             'qualification'   => ['nullable', 'string', 'max:200'],

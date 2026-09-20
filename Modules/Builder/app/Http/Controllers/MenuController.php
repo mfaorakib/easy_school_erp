@@ -4,12 +4,21 @@ namespace Modules\Builder\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Builder\Models\CmsMenu;
 use Modules\Builder\Models\CmsMenuItem;
 use Modules\Builder\Models\CmsPage;
 
-class MenuController extends Controller
+class MenuController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:builder.settings.manage'),
+        ];
+    }
+
     public function index()
     {
         $header = CmsMenu::firstOrCreate(['location' => 'header'], ['title' => 'Main Menu']);

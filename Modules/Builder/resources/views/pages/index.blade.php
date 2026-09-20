@@ -11,6 +11,7 @@
 
 <div class="card">
     @if($pages->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
+    <div class="overflow-x-auto">
     <table>
         <thead><tr>
             <th>{{ __('ui.page_title') }}</th>
@@ -45,6 +46,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
     @endif
 </div>
 @endsection

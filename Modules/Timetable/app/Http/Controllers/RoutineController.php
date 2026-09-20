@@ -4,13 +4,22 @@ namespace Modules\Timetable\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\HumanResource\Models\Staff;
 use Modules\Timetable\Services\TimetableService;
 
-class RoutineController extends Controller
+class RoutineController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:timetable.view'),
+        ];
+    }
+
     public function classRoutine(Request $request, TimetableService $timetable)
     {
         $classId = $request->integer('class_id') ?: null;

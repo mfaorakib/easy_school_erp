@@ -2,6 +2,7 @@
 
 namespace Modules\Leave\Services;
 
+use App\Notifications\LeaveReviewed;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Modules\Leave\Models\LeaveApplication;
@@ -28,6 +29,16 @@ class LeaveService
     /** Create a leave application (pending). */
     public function apply(array $data): LeaveApplication
     {
+        $overlaps = LeaveApplication::where('staff_id', $data['staff_id'])
+            ->whereIn('status', [LeaveApplication::STATUS_PENDING, LeaveApplication::STATUS_APPROVED])
+            ->where('from_date', '<=', $data['to_date'])
+            ->where('to_date', '>=', $data['from_date'])
+            ->exists();
+
+        if ($overlaps) {
+            throw new \RuntimeException('This staff member already has a pending or approved leave application overlapping these dates.');
+        }
+
         return LeaveApplication::create([
             'staff_id'      => $data['staff_id'],
             'leave_type_id' => $data['leave_type_id'],
@@ -42,11 +53,27 @@ class LeaveService
     /** Approve or reject an application. */
     public function review(LeaveApplication $application, string $status, ?string $note = null): LeaveApplication
     {
+        if ($application->status !== LeaveApplication::STATUS_PENDING) {
+            throw new \RuntimeException("This application was already {$application->status} and cannot be reviewed again.");
+        }
+
+        if ($status === LeaveApplication::STATUS_APPROVED) {
+            $remaining = $this->balance($application->staff_id, $application->type);
+
+            if ($application->days > $remaining) {
+                throw new \RuntimeException("Approving this would exceed the staff member's {$application->type->name} balance ({$remaining} day(s) remaining, {$application->days} requested).");
+            }
+        }
+
         $application->update([
             'status'      => $status,
             'review_note' => $note,
             'reviewed_by' => Auth::id(),
         ]);
+
+        if ($user = optional($application->staff)->user) {
+            $user->notify(new LeaveReviewed($application->fresh('type')));
+        }
 
         return $application;
     }

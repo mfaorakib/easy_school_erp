@@ -4,9 +4,21 @@ namespace Modules\Examination\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class ExaminationController extends Controller
+class ExaminationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:examination.view', only: ['index', 'show']),
+            new Middleware('permission:examination.create', only: ['create', 'store']),
+            new Middleware('permission:examination.edit', only: ['edit', 'update']),
+            new Middleware('permission:examination.delete', only: ['destroy']),
+        ];
+    }
+
     /**
      * Display a listing of the resource.
      */

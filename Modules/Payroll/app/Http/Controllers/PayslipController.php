@@ -4,12 +4,22 @@ namespace Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Payroll\Models\Payslip;
 use Modules\Payroll\Services\PayrollService;
 
-class PayslipController extends Controller
+class PayslipController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:payroll.view', only: ['index', 'show', 'bankAdvice']),
+            new Middleware('permission:payroll.edit', only: ['markPaid', 'destroy', 'bulkPay']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $period = $request->input('period');

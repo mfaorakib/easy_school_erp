@@ -4,10 +4,22 @@ namespace Modules\Accounting\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Accounting\Models\AccountHead;
 
-class AccountHeadController extends Controller
+class AccountHeadController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:accounting.view', only: ['index']),
+            new Middleware('permission:accounting.create', only: ['create', 'store']),
+            new Middleware('permission:accounting.edit', only: ['edit', 'update']),
+            new Middleware('permission:accounting.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $heads = AccountHead::orderBy('type')->orderBy('name')->get();

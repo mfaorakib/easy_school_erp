@@ -3,6 +3,7 @@
 namespace Modules\FrontOffice\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ use Modules\HumanResource\Models\Staff;
 /** An admission enquiry / lead. Year-scoped. */
 class AdmissionEnquiry extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'name', 'phone', 'email', 'address', 'description', 'class_id', 'source',

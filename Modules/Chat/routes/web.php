@@ -10,6 +10,7 @@ Route::middleware('auth')->prefix('chat')->name('chat.')->group(function () {
     // --- Direct messaging (Agent A) ---
     Route::get('/', [ChatController::class, 'index'])->name('index');
     Route::get('with/{user}', [ChatController::class, 'show'])->name('show');
+    Route::get('with/{user}/older', [ChatController::class, 'older'])->name('older');
     Route::post('with/{user}', [ChatController::class, 'send'])->name('send');
 
     // --- Contacts + block/unblock (Agent D) ---
@@ -30,5 +31,6 @@ Route::middleware('auth')->prefix('chat')->name('chat.')->group(function () {
 
     // --- Group thread (Agent B) --- ({group} routes last so they don't shadow the above) ---
     Route::get('groups/{group}', [GroupChatController::class, 'show'])->name('groups.show');
+    Route::get('groups/{group}/older', [GroupChatController::class, 'older'])->name('groups.older');
     Route::post('groups/{group}', [GroupChatController::class, 'send'])->name('groups.send');
 });

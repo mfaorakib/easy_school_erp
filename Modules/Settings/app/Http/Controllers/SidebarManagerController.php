@@ -5,6 +5,8 @@ namespace Modules\Settings\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Support\SidebarNav;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Str;
 use Modules\Access\Enums\Role;
 use Modules\Settings\Models\SidebarGroupAssignment;
@@ -12,8 +14,19 @@ use Modules\Settings\Models\SidebarSection;
 use Modules\Settings\Services\SidebarPositionService;
 use Modules\Settings\Services\SidebarVisibilityService;
 
-class SidebarManagerController extends Controller
+class SidebarManagerController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:settings.view', only: ['edit']),
+            new Middleware('permission:settings.manage', only: [
+                'updateSections', 'updateGroups', 'reset', 'storeSection',
+                'destroySection', 'assignGroup', 'updateLinks', 'toggleHidden',
+            ]),
+        ];
+    }
+
     public function __construct(
         protected SidebarNav $nav,
         protected SidebarPositionService $positions,

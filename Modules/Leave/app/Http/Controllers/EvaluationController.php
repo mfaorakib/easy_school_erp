@@ -4,12 +4,21 @@ namespace Modules\Leave\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\HumanResource\Models\Staff;
 use Modules\Leave\Models\TeacherEvaluation;
 use Modules\Leave\Services\LeaveService;
 
-class EvaluationController extends Controller
+class EvaluationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:leave.evaluation.manage', only: ['index', 'create', 'store', 'edit', 'update', 'destroy']),
+        ];
+    }
+
     public function index()
     {
         $evaluations = TeacherEvaluation::with('staff')->latest('evaluation_date')->latest('id')->get();

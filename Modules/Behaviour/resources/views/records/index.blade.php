@@ -6,7 +6,7 @@
 
 <div class="card">
     <h3 style="margin-top:0">Record behaviour</h3>
-    @if($students->isEmpty())
+    @if(!$hasStudents)
         <div class="empty">No active students available yet.</div>
     @elseif($types->isEmpty())
         <div class="empty">No active behaviour types available yet. Add a behaviour type first.</div>
@@ -15,17 +15,8 @@
         @csrf
         <div class="grid">
             <div><label>Student *</label>
-                <select name="student_id" required>
-                    <option value="">—</option>
-                    @foreach($students as $s)
-                        @php($rec = $s->liveRecord->first())
-                        @php($className = optional(optional($rec)->schoolClass)->name)
-                        @php($sectionName = optional(optional($rec)->section)->name)
-                        <option value="{{ $s->id }}">
-                            {{ $s->full_name }} — {{ $className ?? '—' }}{{ $sectionName ? '/'.$sectionName : '' }} — Roll {{ $rec->roll_no ?? '—' }} — {{ $s->admission_no }}
-                        </option>
-                    @endforeach
-                </select>
+                <div data-picker="students" data-picker-name="student_id" data-picker-placeholder="Search by name or admission no…"></div>
+                @error('student_id')<small class="badge">{{ $message }}</small>@enderror
             </div>
             <div><label>Behaviour type *</label>
                 <select name="behaviour_type_id" required>
@@ -82,6 +73,7 @@
         </tbody>
     </table>
     </div>
+    <div class="mt-4">{{ $records->links() }}</div>
     @endif
 </div>
 @endsection

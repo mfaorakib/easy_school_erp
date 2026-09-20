@@ -8,6 +8,7 @@
     @if($messages->isEmpty())
         <div class="empty">{{ __('ui.no_messages') }}</div>
     @else
+    <div class="overflow-x-auto">
     <table>
         <thead><tr>
             <th>{{ __('ui.type') }}</th><th>{{ __('ui.name') }}</th><th>{{ __('ui.email') }}</th>
@@ -33,6 +34,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
     @endif
 </div>
 

@@ -4,12 +4,24 @@ namespace Modules\Dormitory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Dormitory\Models\Dormitory;
 use Modules\Dormitory\Models\DormitoryRoom;
 use Modules\Dormitory\Models\RoomType;
 
-class RoomController extends Controller
+class RoomController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:dormitory.view', only: ['index', 'show']),
+            new Middleware('permission:dormitory.create', only: ['create', 'store']),
+            new Middleware('permission:dormitory.edit', only: ['edit', 'update']),
+            new Middleware('permission:dormitory.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $rooms = DormitoryRoom::with(['dormitory', 'type'])->latest()->get();

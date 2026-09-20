@@ -28,7 +28,7 @@ class StaffService
 
             $user = User::create([
                 'name'      => $fullName,
-                'username'  => $data['mobile'] ?? $data['email'] ?? null,
+                'username'  => $this->uniqueUsername($data['mobile'] ?? $data['email'] ?? null),
                 'email'     => $data['email'] ?? null,
                 'phone'     => $data['mobile'] ?? null,
                 'password'  => Hash::make(self::DEFAULT_PASSWORD),
@@ -48,6 +48,33 @@ class StaffService
 
             return $staff;
         });
+    }
+
+    /**
+     * A username free at insert time. StaffController already rejects a
+     * duplicate mobile/email with a field error; this is the backstop for
+     * callers that skip that validation (seeders, imports), which previously
+     * hit `users.users_username_unique` and returned a 500 instead.
+     */
+    private function uniqueUsername(?string $base): ?string
+    {
+        $base = trim((string) $base);
+        if ($base === '') {
+            return null;
+        }
+
+        if (! User::where('username', $base)->exists()) {
+            return $base;
+        }
+
+        for ($i = 2; $i < 1000; $i++) {
+            $candidate = $base.'-'.$i;
+            if (! User::where('username', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        return $base.'-'.uniqid();
     }
 
     public function update(Staff $staff, array $data): Staff

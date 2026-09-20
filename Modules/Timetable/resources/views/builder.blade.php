@@ -53,7 +53,7 @@
             <input type="hidden" name="class_id" value="{{ $classId }}">
             <input type="hidden" name="section_id" value="{{ $sectionId }}">
 
-            <div style="overflow-x:auto">
+            <div class="overflow-x-auto">
                 <table>
                     <thead>
                         <tr>

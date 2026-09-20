@@ -4,6 +4,8 @@ namespace Modules\OnlineExam\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
@@ -11,8 +13,18 @@ use Modules\OnlineExam\Models\OnlineExam;
 use Modules\OnlineExam\Models\QuestionBank;
 use Modules\OnlineExam\Services\OnlineExamService;
 
-class OnlineExamController extends Controller
+class OnlineExamController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:online_exam.view', only: ['index', 'questions']),
+            new Middleware('permission:online_exam.create', only: ['create', 'store']),
+            new Middleware('permission:online_exam.edit', only: ['edit', 'update', 'syncQuestions']),
+            new Middleware('permission:online_exam.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $exams = OnlineExam::with(['schoolClass', 'section', 'subject'])
@@ -108,8 +120,10 @@ class OnlineExamController extends Controller
             'subject_id'       => ['nullable', 'exists:subjects,id'],
             'title'            => ['required', 'string', 'max:255'],
             'exam_date'        => ['nullable', 'date'],
-            'start_time'       => ['nullable'],
-            'end_time'         => ['nullable'],
+            // date_format stops a malformed time reaching MySQL as SQL 1292
+            // (a 500); an exam sitting cannot end before it starts.
+            'start_time'       => ['nullable', 'date_format:H:i'],
+            'end_time'         => ['nullable', 'date_format:H:i', 'after:start_time'],
             'duration_minutes' => ['nullable', 'integer', 'min:0'],
             'instruction'      => ['nullable', 'string'],
         ]);

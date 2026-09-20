@@ -5,6 +5,8 @@ namespace Modules\AcademicCore\Http\Controllers;
 use App\Core\Support\Context;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
@@ -12,8 +14,15 @@ use Modules\AcademicCore\Models\StudentRecord;
 use Modules\AcademicCore\Services\PromotionService;
 use Modules\Foundation\Models\AcademicYear;
 
-class PromotionController extends Controller
+class PromotionController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:students.promote'),
+        ];
+    }
+
     public function __construct(private readonly PromotionService $service) {}
 
     public function create(Request $request)

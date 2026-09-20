@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\Access\Support\ActivityLogger;
 use Modules\Fees\Models\FeePaymentIntent;
 use Modules\Fees\Services\FeePaymentIntentService;
 
@@ -37,6 +38,13 @@ class FeePaymentIntentController extends Controller implements HasMiddleware
 
         $this->service->complete($intent, $intent->gateway_reference);
 
+        ActivityLogger::log(
+            'fee_payment_intent.confirmed',
+            "Confirmed payment intent #{$intent->id} (amount {$intent->amount}).",
+            $intent,
+            ['amount' => $intent->amount, 'gateway_reference' => $intent->gateway_reference]
+        );
+
         return redirect()->route('fees.intents.index')->with('status', 'Payment confirmed.');
     }
 
@@ -47,6 +55,13 @@ class FeePaymentIntentController extends Controller implements HasMiddleware
         abort_unless($intent->isPending(), 422, 'Already processed.');
 
         $this->service->fail($intent, $data['reason']);
+
+        ActivityLogger::log(
+            'fee_payment_intent.rejected',
+            "Rejected payment intent #{$intent->id}: {$data['reason']}",
+            $intent,
+            ['amount' => $intent->amount, 'reason' => $data['reason']]
+        );
 
         return redirect()->route('fees.intents.index')->with('status', 'Payment rejected.');
     }

@@ -4,6 +4,7 @@ namespace Modules\Fees\Providers;
 
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Fees\Console\Commands\SendFeeDueReminders;
 
 class FeesServiceProvider extends ModuleServiceProvider
 {
@@ -22,7 +23,9 @@ class FeesServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        SendFeeDueReminders::class,
+    ];
 
     /**
      * Provider classes to register.
@@ -35,12 +38,14 @@ class FeesServiceProvider extends ModuleServiceProvider
     ];
 
     /**
-     * Define module schedules.
-     * 
-     * @param $schedule
+     * Fee reminders go out once a month, on the 1st at 9am — early enough in
+     * the month to be actionable and infrequent enough that guardians do not
+     * start ignoring them. `--min=1` keeps rounding-dust balances quiet.
      */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command('fees:remind-due', ['--min' => 1])
+            ->monthlyOn(1, '09:00')
+            ->withoutOverlapping();
+    }
 }

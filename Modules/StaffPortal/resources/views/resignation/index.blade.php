@@ -3,7 +3,9 @@
 @section('title', __('ui.resignation'))
 
 @section('content')
-    @php($canApply = $applications->where('status', 'pending')->isEmpty())
+    @php
+        $canApply = $applications->where('status', 'pending')->isEmpty();
+    @endphp
 
     <div class="page-head">
         <h1>{{ __('ui.resignation') }}</h1>

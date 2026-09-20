@@ -2,13 +2,14 @@
 
 namespace Modules\Transport\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Vehicle extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'vehicle_no', 'model', 'driver_name', 'driver_phone',
@@ -25,5 +26,10 @@ class Vehicle extends Model
     public function scopeActive($q)
     {
         return $q->where('is_active', true);
+    }
+
+    public function activityLabel(): string
+    {
+        return (string) $this->vehicle_no;
     }
 }

@@ -3,6 +3,7 @@
 namespace Modules\Leave\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Modules\AcademicCore\Models\Student;
 /** A student leave/absence request. Year-scoped. */
 class StudentLeaveApplication extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     public const STATUS_PENDING = 'pending';
     public const STATUS_APPROVED = 'approved';
@@ -51,5 +52,10 @@ class StudentLeaveApplication extends Model
     public function scopeStatus($q, string $status)
     {
         return $q->where('status', $status);
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->student?->full_name ?? '#'.$this->student_id).' ('.$this->from_date?->toDateString().' – '.$this->to_date?->toDateString().')';
     }
 }

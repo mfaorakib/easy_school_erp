@@ -2,6 +2,7 @@
 
 namespace Modules\Admission\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ use Modules\Foundation\Models\BaseSetup;
 /** A public admission application, pending staff review. */
 class AdmissionApplication extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     public const STATUS_PENDING = 'pending';
 
@@ -78,5 +79,10 @@ class AdmissionApplication extends Model
     public function scopeRejected($q)
     {
         return $q->where('status', self::STATUS_REJECTED);
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->fullName().' (#'.$this->reference_no.')';
     }
 }

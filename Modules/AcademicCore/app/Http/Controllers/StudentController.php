@@ -3,7 +3,10 @@
 namespace Modules\AcademicCore\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
@@ -17,8 +20,16 @@ use Modules\Fees\Services\FeeService;
 use Modules\Foundation\Models\AcademicYear;
 use Modules\Foundation\Models\BaseGroup;
 
-class StudentController extends Controller
+class StudentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:students.view', only: ['index', 'show', 'export']),
+            new Middleware('permission:students.create', only: ['create', 'store']),
+        ];
+    }
+
     public function __construct(private readonly StudentAdmissionService $admission) {}
 
     public function index()
@@ -29,6 +40,41 @@ class StudentController extends Controller
             ->paginate(20);
 
         return view('academiccore::students.index', compact('students'));
+    }
+
+    /** Same query as index(), minus pagination — every active student, not just the current page. */
+    public function export(string $format, TableExporter $exporter)
+    {
+        // cursor() streams rows from the DB one at a time instead of
+        // hydrating every active student into memory at once before
+        // mapping — TableExporter itself still needs the full array (its
+        // csv/excel/pdf writers are shared by every module's export action),
+        // so this only trims the peak memory of the query+map step.
+        $rows = Student::with(['liveRecord.schoolClass', 'liveRecord.section', 'guardian'])
+            ->where('is_active', true)
+            ->orderByDesc('id')
+            ->cursor()
+            ->map(function ($student) {
+                $rec = $student->liveRecord->first();
+
+                return [
+                    $student->admission_no,
+                    $student->full_name,
+                    optional(optional($rec)->schoolClass)->name,
+                    optional(optional($rec)->section)->name,
+                    optional($rec)->roll_no,
+                    optional($student->guardian)->guardian_name,
+                ];
+            })->all();
+
+        $headers = ['Adm #', 'Name', 'Class', 'Section', 'Roll', 'Guardian'];
+
+        return match ($format) {
+            'csv' => $exporter->csv('Students', $headers, $rows),
+            'excel' => $exporter->excel('Students', $headers, $rows),
+            'pdf' => $exporter->pdf('Students', $headers, $rows),
+            default => abort(404),
+        };
     }
 
     /**
@@ -101,11 +147,11 @@ class StudentController extends Controller
             'first_name'      => ['required', 'string', 'max:70'],
             'last_name'       => ['nullable', 'string', 'max:70'],
             'gender_id'       => ['nullable', 'integer', 'exists:base_setups,id'],
-            'date_of_birth'   => ['nullable', 'date'],
-            'email'           => ['nullable', 'email', 'max:120'],
-            'mobile'          => ['nullable', 'string', 'max:30'],
-            'admission_no'    => ['nullable', 'integer'],
-            'roll_no'         => ['nullable', 'integer'],
+            'date_of_birth'   => ['nullable', 'date', 'before_or_equal:today'],
+            'email'           => ['nullable', 'email', 'max:120', 'unique:users,username', 'unique:users,email'],
+            'mobile'          => ['nullable', 'string', 'max:30', 'unique:users,username'],
+            'admission_no'    => ['nullable', 'integer', 'min:1', 'unique:students,admission_no'],
+            'roll_no'         => ['nullable', 'integer', 'min:1'],
             'class_id'        => ['required', 'integer', 'exists:classes,id'],
             'section_id'      => ['required', 'integer', 'exists:sections,id'],
             'student_category_id' => ['nullable', 'integer', 'exists:student_categories,id'],

@@ -4,14 +4,25 @@ namespace Modules\AcademicCore\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\ClassTeacherAssignment;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Services\ClassTeacherService;
 use Modules\HumanResource\Models\Staff;
 
-class ClassTeacherController extends Controller
+class ClassTeacherController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.view', only: ['index']),
+            new Middleware('permission:academic.edit', only: ['store']),
+            new Middleware('permission:academic.delete', only: ['destroy']),
+        ];
+    }
+
     public function __construct(private readonly ClassTeacherService $service) {}
 
     public function index()

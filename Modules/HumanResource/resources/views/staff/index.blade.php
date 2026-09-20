@@ -4,7 +4,10 @@
 @section('content')
 <div class="page-head">
     <h1>{{ __('ui.staff') }}</h1>
-    <a href="{{ route('hr.staff.create') }}" class="btn">+ {{ __('ui.add') }} {{ __('ui.staff') }}</a>
+    <div class="actions">
+        @include('partials.export-menu', ['route' => 'hr.staff.export'])
+        <a href="{{ route('hr.staff.create') }}" class="btn">+ {{ __('ui.add') }} {{ __('ui.staff') }}</a>
+    </div>
 </div>
 
 <div class="card">

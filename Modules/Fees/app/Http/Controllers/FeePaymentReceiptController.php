@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\Fees\Models\FeePayment;
+use Modules\Fees\Models\FeeReceiptTemplate;
 
 class FeePaymentReceiptController extends Controller implements HasMiddleware
 {
@@ -20,6 +21,9 @@ class FeePaymentReceiptController extends Controller implements HasMiddleware
     {
         $payment->load(['assignment.student', 'assignment.master.type', 'receiver']);
 
-        return view('fees::payments.receipt', compact('payment'));
+        return view('fees::payments.receipt', [
+            'payment'  => $payment,
+            'template' => FeeReceiptTemplate::current(),
+        ]);
     }
 }

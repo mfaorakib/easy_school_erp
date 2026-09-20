@@ -4,6 +4,8 @@ namespace Modules\AcademicCore\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
@@ -11,8 +13,16 @@ use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\AcademicCore\Services\SubjectAssignmentService;
 use Modules\HumanResource\Models\Staff;
 
-class SubjectAssignmentController extends Controller
+class SubjectAssignmentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:academic.view', only: ['index']),
+            new Middleware('permission:academic.edit', only: ['store']),
+        ];
+    }
+
     public function __construct(private readonly SubjectAssignmentService $service) {}
 
     public function index(Request $request)

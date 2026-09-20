@@ -4,10 +4,20 @@ namespace Modules\Settings\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Settings\Models\PaymentMethod;
 
-class PaymentMethodController extends Controller
+class PaymentMethodController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:settings.view', only: ['index']),
+            new Middleware('permission:settings.manage', only: ['create', 'store', 'edit', 'update', 'destroy']),
+        ];
+    }
+
     public function index()
     {
         $methods = PaymentMethod::orderBy('position')->orderBy('id')->get();

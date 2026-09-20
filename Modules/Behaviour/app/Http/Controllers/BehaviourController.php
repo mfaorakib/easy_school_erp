@@ -4,9 +4,21 @@ namespace Modules\Behaviour\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class BehaviourController extends Controller
+class BehaviourController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:behaviour.view', only: ['index', 'show']),
+            new Middleware('permission:behaviour.create', only: ['create', 'store']),
+            new Middleware('permission:behaviour.edit', only: ['edit', 'update']),
+            new Middleware('permission:behaviour.delete', only: ['destroy']),
+        ];
+    }
+
     /**
      * Display a listing of the resource.
      */

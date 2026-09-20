@@ -2,10 +2,13 @@
 
 namespace Modules\Foundation\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 
 class Setting extends Model
 {
+    use LogsActivity;
+
     protected $fillable = ['group', 'key', 'value', 'type'];
 
     /** Cast the raw stored string to its declared type. */
@@ -17,5 +20,10 @@ class Setting extends Model
             'json'  => json_decode($this->value ?? 'null', true),
             default => $this->value,
         };
+    }
+
+    public function activityLabel(): string
+    {
+        return "{$this->group}.{$this->key}";
     }
 }

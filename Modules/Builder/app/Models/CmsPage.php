@@ -2,6 +2,7 @@
 
 namespace Modules\Builder\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A public website page composed of ordered blocks. */
 class CmsPage extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = ['title', 'slug', 'is_home', 'is_published', 'meta_description'];
 

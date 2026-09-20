@@ -6,7 +6,7 @@
 
 <div class="card">
     <h3 style="margin-top:0">Allocate student</h3>
-    @if($students->isEmpty())
+    @if(!$hasStudents)
         <div class="empty">No active students available yet.</div>
     @elseif($rooms->isEmpty())
         <div class="empty">No active rooms available yet. Add a dormitory room first.</div>
@@ -15,12 +15,8 @@
         @csrf
         <div class="grid">
             <div><label>Student *</label>
-                <select name="student_id" required>
-                    <option value="">—</option>
-                    @foreach($students as $s)
-                        <option value="{{ $s->id }}">{{ $s->full_name }} ({{ $s->admission_no }})</option>
-                    @endforeach
-                </select>
+                <div data-picker="students" data-picker-name="student_id" data-picker-placeholder="Search by name or admission no…"></div>
+                @error('student_id')<small class="badge">{{ $message }}</small>@enderror
             </div>
             <div><label>Room *</label>
                 <select name="dormitory_room_id" required>

@@ -3,13 +3,14 @@
 namespace Modules\Leave\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A work shift. Year-scoped. */
 class Shift extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = ['name', 'start_time', 'end_time', 'is_active', 'academic_year_id'];
 

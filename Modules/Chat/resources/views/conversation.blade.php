@@ -39,33 +39,8 @@
     <div class="card" style="flex:1;min-width:280px">
         <div class="page-head"><h1>{{ $user->name }}</h1></div>
 
-        <div style="display:flex;flex-direction:column;gap:.6rem;margin-bottom:1rem">
-            @if($messages->isEmpty())
-                <div class="empty">{{ __('ui.no_messages') }}</div>
-            @else
-                @foreach($messages as $m)
-                    @php $mine = $m->sender_id === auth()->id(); @endphp
-                    <div style="text-align:{{ $mine ? 'right' : 'left' }}">
-                        <div style="display:inline-block;max-width:75%;text-align:left;padding:.5rem .75rem;border-radius:.5rem;background:{{ $mine ? 'rgba(59,130,246,.12)' : 'rgba(0,0,0,.05)' }}">
-                            @if($mine)
-                                <span class="badge">{{ __('ui.you') }}</span>
-                            @endif
-                            @if($m->replyTo)
-                                <div class="text-muted" style="border-left:3px solid rgba(0,0,0,.15);padding-left:.5rem;margin:.25rem 0;font-size:.85em;font-style:italic">
-                                    {{ \Illuminate\Support\Str::limit($m->replyTo->body, 60) }}
-                                </div>
-                            @endif
-                            @if($m->message_type === 'file')
-                                <div><a href="{{ asset('storage/'.$m->attachment_path) }}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ $m->attachment_name }}</a></div>
-                            @endif
-                            @if(!empty($m->body))
-                                <div>{{ $m->body }}</div>
-                            @endif
-                            <div class="text-muted" style="font-size:.72em;margin-top:.2rem">{{ $m->created_at->format('d M H:i') }}</div>
-                        </div>
-                    </div>
-                @endforeach
-            @endif
+        <div id="chatMessages" style="display:flex;flex-direction:column;gap:.6rem;margin-bottom:1rem">
+            @include('chat::partials.messages', ['messages' => $messages, 'hasMore' => $hasMore, 'user' => $user])
         </div>
 
         {{-- Composer --}}
@@ -85,4 +60,29 @@
     </div>
 
 </div>
+
+<script>
+    // "Load older messages": fetches the next page of history and prepends
+    // it above the current oldest message, instead of loading the whole
+    // thread up front (see ChatService::conversation()'s docblock).
+    document.getElementById('chatMessages').addEventListener('click', function (e) {
+        var btn = e.target.closest('.chat-load-older');
+        if (!btn) return;
+
+        var container = document.getElementById('chatMessages');
+        var before = btn.dataset.before;
+        var scrollAnchor = btn.parentElement.nextElementSibling;
+        btn.disabled = true;
+        btn.textContent = '{{ __('ui.loading') }}';
+
+        fetch(btn.dataset.url + '?before=' + encodeURIComponent(before), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.text(); })
+            .then(function (html) {
+                var oldButton = btn.parentElement;
+                oldButton.remove();
+                container.insertAdjacentHTML('afterbegin', html);
+                if (scrollAnchor) scrollAnchor.scrollIntoView({ block: 'start' });
+            });
+    });
+</script>
 @endsection

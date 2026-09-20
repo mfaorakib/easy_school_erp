@@ -3,6 +3,7 @@
 namespace Modules\Payroll\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ use Modules\HumanResource\Models\Staff;
 /** A generated payslip for one staff member for one month. Year-scoped. */
 class Payslip extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     public const STATUS_GENERATED = 'generated';
     public const STATUS_PAID = 'paid';
@@ -78,5 +79,10 @@ class Payslip extends Model
     public function scopePeriod($q, string $period)
     {
         return $q->where('period', $period);
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->staff?->full_name ?? '#'.$this->staff_id).' — '.$this->period;
     }
 }

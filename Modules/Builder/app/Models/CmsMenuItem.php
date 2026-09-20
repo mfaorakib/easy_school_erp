@@ -2,6 +2,7 @@
 
 namespace Modules\Builder\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A single menu entry. Resolves to a CMS page or an explicit url. */
 class CmsMenuItem extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = ['menu_id', 'label', 'url', 'page_id', 'parent_id', 'position', 'open_new_tab'];
 

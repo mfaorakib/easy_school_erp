@@ -4,13 +4,25 @@ namespace Modules\DownloadCenter\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\DownloadCenter\Models\ContentType;
 use Modules\DownloadCenter\Models\DownloadContent;
 
-class ContentController extends Controller
+class ContentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:download_center.view', only: ['index']),
+            new Middleware('permission:download_center.create', only: ['create', 'store']),
+            new Middleware('permission:download_center.edit', only: ['edit', 'update']),
+            new Middleware('permission:download_center.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         return view('downloadcenter::contents.index', [

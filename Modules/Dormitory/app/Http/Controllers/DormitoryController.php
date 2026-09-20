@@ -4,10 +4,22 @@ namespace Modules\Dormitory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Dormitory\Models\Dormitory;
 
-class DormitoryController extends Controller
+class DormitoryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:dormitory.view', only: ['index', 'show']),
+            new Middleware('permission:dormitory.create', only: ['create', 'store']),
+            new Middleware('permission:dormitory.edit', only: ['edit', 'update']),
+            new Middleware('permission:dormitory.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         return view('dormitory::dormitories.index', ['dormitories' => Dormitory::orderBy('name')->get()]);

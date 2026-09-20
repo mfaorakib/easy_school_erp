@@ -4,17 +4,29 @@ namespace Modules\Homework\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
 use Modules\Homework\Models\Homework;
 use Modules\HumanResource\Models\Staff;
 
-class HomeworkController extends Controller
+class HomeworkController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:homework.view', only: ['index']),
+            new Middleware('permission:homework.create', only: ['create', 'store']),
+            new Middleware('permission:homework.edit', only: ['edit', 'update']),
+            new Middleware('permission:homework.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
-        $homeworks = Homework::with(['schoolClass', 'section', 'subject'])->latest()->get();
+        $homeworks = Homework::with(['schoolClass', 'section', 'subject'])->latest()->paginate(20);
 
         return view('homework::homeworks.index', compact('homeworks'));
     }

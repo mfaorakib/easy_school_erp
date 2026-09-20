@@ -4,14 +4,26 @@ namespace Modules\Lesson\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
 use Modules\HumanResource\Models\Staff;
 use Modules\Lesson\Models\Lesson;
 
-class LessonController extends Controller
+class LessonController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:lesson.view', only: ['index']),
+            new Middleware('permission:lesson.create', only: ['create', 'store']),
+            new Middleware('permission:lesson.edit', only: ['edit', 'update']),
+            new Middleware('permission:lesson.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $lessons = Lesson::with(['schoolClass', 'section', 'subject'])->latest()->get();

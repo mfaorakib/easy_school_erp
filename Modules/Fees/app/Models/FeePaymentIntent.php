@@ -2,6 +2,7 @@
 
 namespace Modules\Fees\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,8 @@ use Modules\Settings\Models\PaymentMethod;
 /** A tracked online-checkout attempt for one fee assignment. See migration comment for the full flow. */
 class FeePaymentIntent extends Model
 {
+    use LogsActivity;
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_COMPLETED = 'completed';

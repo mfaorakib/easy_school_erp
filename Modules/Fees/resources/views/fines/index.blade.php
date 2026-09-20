@@ -45,14 +45,8 @@
         @csrf
         <div class="grid">
             <div><label>Student</label>
-                <select name="student_id" required>
-                    <option value="">—</option>
-                    @foreach($students as $s)
-                        <option value="{{ $s->id }}">
-                            {{ $s->full_name }}@if($s->records->first()) · Roll {{ $s->records->first()->roll_no }}@endif
-                        </option>
-                    @endforeach
-                </select>
+                <div data-picker="students" data-picker-name="student_id" data-picker-placeholder="Search by name or admission no…"></div>
+                @error('student_id')<small class="badge">{{ $message }}</small>@enderror
             </div>
             <div><label>Reason</label>
                 <input type="text" name="reason" required>
@@ -117,6 +111,7 @@
         </tbody>
     </table>
     </div>
+    <div class="mt-4">{{ $fines->links() }}</div>
     @endif
 </div>
 @endsection

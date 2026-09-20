@@ -3,6 +3,7 @@
 namespace Modules\Timetable\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,7 +15,7 @@ use Modules\HumanResource\Models\Staff;
 /** One cell of a class/section's weekly timetable. Year-scoped. */
 class TimetableEntry extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'class_id', 'section_id', 'day', 'class_period_id',
@@ -52,5 +53,10 @@ class TimetableEntry extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return trim(($this->schoolClass?->name ?? '').' '.($this->section?->name ?? '').' — '.$this->day.' P'.($this->period?->position ?? '?'));
     }
 }

@@ -3,6 +3,7 @@
 namespace Modules\OnlineExam\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,7 +20,7 @@ use Modules\AcademicCore\Models\Section;
  */
 class QuestionBank extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     public const TYPE_MCQ = 'mcq';
     public const TYPE_TRUEFALSE = 'truefalse';
@@ -87,5 +88,10 @@ class QuestionBank extends Model
     public function correctOptionIds(): array
     {
         return $this->options->where('is_correct', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    public function activityLabel(): string
+    {
+        return \Illuminate\Support\Str::limit($this->question, 60);
     }
 }

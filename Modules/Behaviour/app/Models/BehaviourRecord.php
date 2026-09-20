@@ -3,6 +3,7 @@
 namespace Modules\Behaviour\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,7 +11,7 @@ use Modules\AcademicCore\Models\Student;
 
 class BehaviourRecord extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'student_id', 'behaviour_type_id', 'incident_date', 'comment', 'points', 'academic_year_id', 'created_by',
@@ -26,5 +27,10 @@ class BehaviourRecord extends Model
     public function type(): BelongsTo
     {
         return $this->belongsTo(BehaviourType::class, 'behaviour_type_id');
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->student?->full_name ?? '#'.$this->student_id).' — '.($this->type?->title ?? '').' ('.$this->incident_date?->toDateString().')';
     }
 }

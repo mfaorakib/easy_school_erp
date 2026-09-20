@@ -4,11 +4,20 @@ namespace Modules\Homework\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Homework\Models\Homework;
 use Modules\Homework\Services\HomeworkService;
 
-class EvaluationController extends Controller
+class EvaluationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:homework.evaluate'),
+        ];
+    }
+
     public function __construct(private readonly HomeworkService $service) {}
 
     public function index(Request $request)

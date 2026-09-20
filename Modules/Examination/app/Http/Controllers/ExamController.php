@@ -4,11 +4,23 @@ namespace Modules\Examination\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamType;
 
-class ExamController extends Controller
+class ExamController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:examination.view', only: ['index']),
+            new Middleware('permission:examination.create', only: ['create', 'store']),
+            new Middleware('permission:examination.edit', only: ['edit', 'update']),
+            new Middleware('permission:examination.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         return view('examination::exams.index', ['exams' => Exam::with('type')->latest()->get()]);

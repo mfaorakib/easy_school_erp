@@ -39,14 +39,14 @@ the reference system source key: nwidart modules live under `Modules/`; controll
 | Student / frontend student list | `FrontendStudentListController`, `SmStudentReportController` | People (Students) | `PLANNED` |
 | Custom fields (student/staff forms) | `SmCustomFieldController` | People / System (Custom Fields) | `PLANNED` |
 | Graduate / ex-student list | `GraduateListController`, `routes/graduate.php` | People (Graduates) | `PLANNED` |
-| Alumni panel | `Modules? Alumni (add-on)`, `Alumni/AlumniPanelController`, `routes/alumni.php` | People (Alumni) | `PLANNED` |
+| Alumni panel | `Modules? Alumni (add-on)`, `Alumni/AlumniPanelController`, `routes/alumni.php` | Alumni (records CRUD only — no self-service alumni login/dashboard) | `DONE` |
 | **— Attendance —** | | | |
 | Student attendance | `StudentInfo/SmStudentAttendanceController`, `SmStudentAttendance`, `SmStudentAttendanceImport` | Attendance | `PLANNED` |
 | Subject-wise attendance | `SmSubjectAttendanceController`, `SmSubjectAttendance` | Attendance | `PLANNED` |
 | Staff attendance | `SmStaffAttendence`, `SmStaffAttendanceImport`, `StudentAttendanceBulk` | Attendance (Staff) | `PLANNED` |
 | Exam attendance | `SmExamAttendance`, `SmExamAttendanceChild` | Attendance (Exam) | `PLANNED` |
 | Student absent notification | `Modules/StudentAbsentNotification` | Attendance (Notifications) | `PLANNED` |
-| Biometric attendance import | `InfixBiometrics` (add-on, disabled) | Attendance (Biometric) | `PLANNED` |
+| Biometric attendance import | `InfixBiometrics` (add-on, disabled) | Biometric module (ZKTeco F-series TCP protocol; device not available to test against yet) | `DONE (unverified against real hardware)` |
 | **— Examination —** | | | |
 | Exam types / setup | `Examination/SmExamController`, `SmExamSetupController`, `SmExam`, `SmExamType`, `SmExamSetup`, `SmExamSetting` | Examination | `PLANNED` |
 | Exam schedule / routine | `SmExamRoutineController`, `SmExamSchedule`, `SmExamScheduleSubject` | Examination | `PLANNED` |

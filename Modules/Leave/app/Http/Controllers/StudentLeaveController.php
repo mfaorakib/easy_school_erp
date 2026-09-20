@@ -4,11 +4,20 @@ namespace Modules\Leave\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Leave\Models\StudentLeaveApplication;
 use Modules\Leave\Services\StudentLeaveService;
 
-class StudentLeaveController extends Controller
+class StudentLeaveController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:leave.approve', only: ['index', 'review']),
+        ];
+    }
+
     public function index(StudentLeaveService $studentLeave)
     {
         $pending = $studentLeave->pending();

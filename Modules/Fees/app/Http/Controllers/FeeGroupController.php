@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Fees\Models\FeeGroup;
 
 class FeeGroupController extends Controller implements HasMiddleware
@@ -44,7 +45,7 @@ class FeeGroupController extends Controller implements HasMiddleware
 
     public function update(Request $request, FeeGroup $group)
     {
-        $group->update($this->validated($request));
+        $group->update($this->validated($request, $group));
 
         return redirect()->route('fees.groups.index')->with('status', 'Fee group updated.');
     }
@@ -56,10 +57,11 @@ class FeeGroupController extends Controller implements HasMiddleware
         return redirect()->route('fees.groups.index')->with('status', 'Fee group deleted.');
     }
 
-    private function validated(Request $request): array
+    /** `$group` is the row being edited, so its own name doesn't clash with itself. */
+    private function validated(Request $request, ?FeeGroup $group = null): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:150'],
+            'name'        => ['required', 'string', 'max:150', Rule::unique('fee_groups', 'name')->ignore($group?->id)],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
     }

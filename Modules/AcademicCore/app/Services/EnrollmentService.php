@@ -4,6 +4,7 @@ namespace Modules\AcademicCore\Services;
 
 use App\Core\Support\Context;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Foundation\Services\SettingService;
 
@@ -34,11 +35,34 @@ class EnrollmentService
 
         return DB::transaction(function () use ($studentId, $classId, $sectionId, $yearId, $rollNo, $isDefault, $isPromote, $recordId) {
             // Roll number: keep supplied, else auto = max in the target slot + 1.
+            $autoAssigned = $rollNo === null;
+
             $rollNo ??= (int) StudentRecord::allYears()
                 ->where('academic_year_id', $yearId)
                 ->where('class_id', $classId)
                 ->where('section_id', $sectionId)
                 ->max('roll_no') + 1;
+
+            // A hand-entered roll that another student in the same slot already
+            // holds used to be accepted, leaving two "Roll 11"s in one section.
+            // Auto-assigned numbers are collision-free by construction, so only
+            // a supplied one needs checking.
+            if (! $autoAssigned) {
+                $taken = StudentRecord::allYears()
+                    ->where('academic_year_id', $yearId)
+                    ->where('class_id', $classId)
+                    ->where('section_id', $sectionId)
+                    ->where('roll_no', $rollNo)
+                    ->where('student_id', '!=', $studentId)
+                    ->when($recordId, fn ($q) => $q->whereKeyNot($recordId))
+                    ->exists();
+
+                if ($taken) {
+                    throw ValidationException::withMessages([
+                        'roll_no' => "Roll number {$rollNo} is already used by another student in this class and section.",
+                    ]);
+                }
+            }
 
             // Single default per student per year.
             if ($isDefault) {

@@ -4,11 +4,21 @@ namespace Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Payroll\Models\SalaryAdvance;
 use Modules\Payroll\Services\SalaryAdvanceService;
 
-class SalaryAdvanceController extends Controller
+class SalaryAdvanceController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:payroll.view', only: ['index']),
+            new Middleware('permission:payroll.edit', only: ['review']),
+        ];
+    }
+
     public function index()
     {
         $pending = SalaryAdvance::pending()

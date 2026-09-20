@@ -4,11 +4,21 @@ namespace Modules\HumanResource\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\HumanResource\Models\ResignationApplication;
 use Modules\HumanResource\Services\ResignationService;
 
-class ResignationController extends Controller
+class ResignationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:hr.view', only: ['index']),
+            new Middleware('permission:hr.edit', only: ['review']),
+        ];
+    }
+
     public function index()
     {
         $pending = ResignationApplication::pending()

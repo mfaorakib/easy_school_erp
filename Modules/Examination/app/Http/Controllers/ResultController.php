@@ -4,14 +4,24 @@ namespace Modules\Examination\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamResult;
 use Modules\Examination\Services\ExamResultService;
 
-class ResultController extends Controller
+class ResultController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:examination.results.view', only: ['index']),
+            new Middleware('permission:examination.results.publish', only: ['compute']),
+        ];
+    }
+
     public function __construct(private readonly ExamResultService $service) {}
 
     public function index(Request $request)

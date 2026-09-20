@@ -4,11 +4,21 @@ namespace Modules\Transport\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Transport\Models\TransportRoute;
 use Modules\Transport\Models\Vehicle;
 
-class RouteVehicleController extends Controller
+class RouteVehicleController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:transport.view', only: ['index']),
+            new Middleware('permission:transport.edit', only: ['store']),
+        ];
+    }
+
     public function index()
     {
         return view('transport::assign_vehicles.index', [

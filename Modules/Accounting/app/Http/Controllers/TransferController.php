@@ -4,12 +4,22 @@ namespace Modules\Accounting\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Accounting\Models\AccountTransfer;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
 
-class TransferController extends Controller
+class TransferController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:accounting.view', only: ['index']),
+            new Middleware('permission:accounting.create', only: ['create', 'store']),
+        ];
+    }
+
     public function index()
     {
         $transfers = AccountTransfer::with(['fromAccount', 'toAccount'])

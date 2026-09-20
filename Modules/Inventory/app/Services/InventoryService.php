@@ -84,57 +84,68 @@ class InventoryService
 
     public function issue(array $data): ItemIssue
     {
-        $item = Item::findOrFail($data['item_id']);
+        // Stock is derived by summing the movement ledger, so the check and the
+        // insert must be one atomic unit: read outside a transaction, two
+        // simultaneous issues could both see the same stock and together issue
+        // more than exists. Locking the parent Item row serialises them
+        // (the same guard WalletService uses for balances).
+        return DB::transaction(function () use ($data) {
+            $item = Item::lockForUpdate()->findOrFail($data['item_id']);
 
-        if ($item->stock < (int) $data['quantity']) {
-            throw new RuntimeException("Not enough stock (available: {$item->stock}).");
-        }
+            if ($item->stock < (int) $data['quantity']) {
+                throw new RuntimeException("Not enough stock (available: {$item->stock}).");
+            }
 
-        return ItemIssue::create([
-            'item_id'       => $item->id,
-            'item_store_id' => $data['item_store_id'] ?? null,
-            'issued_to'     => $data['issued_to'] ?? null,
-            'quantity'      => $data['quantity'],
-            'issue_date'    => $data['issue_date'] ?? now()->toDateString(),
-            'is_returned'   => false,
-            'note'          => $data['note'] ?? null,
-            'issued_by'     => Auth::id(),
-        ]);
+            return ItemIssue::create([
+                'item_id'       => $item->id,
+                'item_store_id' => $data['item_store_id'] ?? null,
+                'issued_to'     => $data['issued_to'] ?? null,
+                'quantity'      => $data['quantity'],
+                'issue_date'    => $data['issue_date'] ?? now()->toDateString(),
+                'is_returned'   => false,
+                'note'          => $data['note'] ?? null,
+                'issued_by'     => Auth::id(),
+            ]);
+        });
     }
 
     public function sell(array $data): ItemSell
     {
-        $item = Item::findOrFail($data['item_id']);
+        // Same atomic check-then-write as issue() — plus the accounting entry,
+        // so a failed sale never leaves an orphaned income row behind.
+        return DB::transaction(function () use ($data) {
+            $item = Item::lockForUpdate()->findOrFail($data['item_id']);
 
-        if ($item->stock < (int) $data['quantity']) {
-            throw new RuntimeException("Not enough stock (available: {$item->stock}).");
-        }
+            if ($item->stock < (int) $data['quantity']) {
+                throw new RuntimeException("Not enough stock (available: {$item->stock}).");
+            }
 
-        $sell = ItemSell::create([
-            'item_id'       => $item->id,
-            'item_store_id' => $data['item_store_id'] ?? null,
-            'sold_to'       => $data['sold_to'] ?? null,
-            'buyer_name'    => $data['buyer_name'] ?? null,
-            'buyer_contact' => $data['buyer_contact'] ?? null,
-            'quantity'      => $data['quantity'],
-            'unit_price'    => $data['unit_price'] ?? 0,
-            'sold_on'       => $data['sold_on'] ?? now()->toDateString(),
-            'note'          => $data['note'] ?? null,
-            'sold_by'       => Auth::id(),
-            'voucher_no'    => $this->generateVoucherNo('sale'),
-        ]);
+            $sell = ItemSell::create([
+                'item_id'       => $item->id,
+                'item_store_id' => $data['item_store_id'] ?? null,
+                'sold_to'       => $data['sold_to'] ?? null,
+                'buyer_name'    => $data['buyer_name'] ?? null,
+                'buyer_contact' => $data['buyer_contact'] ?? null,
+                'quantity'      => $data['quantity'],
+                'unit_price'    => $data['unit_price'] ?? 0,
+                'sold_on'       => $data['sold_on'] ?? now()->toDateString(),
+                'note'          => $data['note'] ?? null,
+                'sold_by'       => Auth::id(),
+                'voucher_no'    => $this->generateVoucherNo('sale'),
+            ]);
 
-        $this->accounting->postFromSource(
-            'inventory_sell',
-            $sell->id,
-            'income',
-            'Inventory Sales',
-            (float) $sell->quantity * (float) $sell->unit_price,
-            $sell->sold_on,
-            'Inventory sale — item #'.$sell->item_id,
-        );
+            $this->accounting->postFromSource(
+                'inventory_sell',
+                $sell->id,
+                'income',
+                'Inventory Sales',
+                (float) $sell->quantity * (float) $sell->unit_price,
+                $sell->sold_on,
+                'Inventory sale — item #'.$sell->item_id,
+            );
 
-        return $sell;
+            return $sell;
+        });
     }
 
     /**

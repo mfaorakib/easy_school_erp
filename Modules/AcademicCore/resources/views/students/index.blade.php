@@ -3,7 +3,11 @@
 
 @section('content')
 <div class="page-head"><h1>Students</h1>
-    <a href="{{ route('academic.students.create') }}" class="btn">+ New Admission</a></div>
+    <div class="actions">
+        @include('partials.export-menu', ['route' => 'academic.students.export'])
+        <a href="{{ route('academic.students.create') }}" class="btn">+ New Admission</a>
+    </div>
+</div>
 
 <div class="card">
     @if($students->isEmpty())

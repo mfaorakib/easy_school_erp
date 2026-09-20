@@ -4,6 +4,14 @@
 @section('content')
 <div class="page-head"><h1>{{ __('ui.items') }}</h1>
     <a href="{{ route('inventory.items.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
+<form method="GET" class="card" style="margin-bottom:1rem;display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap">
+    <div style="flex:1;min-width:200px">
+        <label style="margin-top:0">{{ __('ui.search') }}</label>
+        <input type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('ui.name') }}">
+    </div>
+    <button type="submit" class="btn btn-sm">{{ __('ui.search') }}</button>
+    @if(request('q'))<a href="{{ route('inventory.items.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.clear') }}</a>@endif
+</form>
 <div class="card">
     @if($items->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
     <div class="overflow-x-auto">
@@ -27,6 +35,7 @@
         </tbody>
     </table>
     </div>
+    <div style="margin-top:1rem">{{ $items->links() }}</div>
     @endif
 </div>
 @endsection

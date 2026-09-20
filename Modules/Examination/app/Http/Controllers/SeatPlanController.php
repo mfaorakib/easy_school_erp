@@ -4,13 +4,24 @@ namespace Modules\Examination\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamSeatPlan;
 use Modules\Examination\Services\SeatPlanService;
 use Modules\Timetable\Models\Classroom;
 
-class SeatPlanController extends Controller
+class SeatPlanController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:examination.view', only: ['index', 'show']),
+            new Middleware('permission:examination.create', only: ['generate']),
+            new Middleware('permission:examination.delete', only: ['destroy']),
+        ];
+    }
+
     public function __construct(private readonly SeatPlanService $service) {}
 
     public function index()

@@ -3,6 +3,7 @@
 namespace Modules\FrontOffice\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,7 +12,7 @@ use Modules\HumanResource\Models\Staff;
 /** A logged complaint. Year-scoped. */
 class Complaint extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     public const STATUS_OPEN = 'open';
     public const STATUS_IN_PROGRESS = 'in_progress';
@@ -32,5 +33,10 @@ class Complaint extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(Staff::class, 'assigned_to');
+    }
+
+    public function activityLabel(): string
+    {
+        return "{$this->complainant_name} — {$this->complaint_date?->toDateString()}";
     }
 }

@@ -3,6 +3,7 @@
 namespace Modules\Accounting\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A single income or expense entry. Year-scoped. */
 class AccountTransaction extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     public const TYPE_INCOME = 'income';
     public const TYPE_EXPENSE = 'expense';
@@ -74,5 +75,10 @@ class AccountTransaction extends Model
     public function isAutoPosted(): bool
     {
         return $this->source_module !== null || $this->is_adjustment;
+    }
+
+    public function activityLabel(): string
+    {
+        return ucfirst($this->type).' — '.$this->title.' ('.number_format((float) $this->amount, 2).')';
     }
 }

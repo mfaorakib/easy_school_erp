@@ -3,6 +3,7 @@
 namespace Modules\Chat\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,7 @@ use Modules\AcademicCore\Models\Subject;
 /** A group conversation. Year-scoped. */
 class ChatGroup extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     public const TYPE_OPEN = 'open';
     public const TYPE_ADMIN_ONLY = 'admin_only';

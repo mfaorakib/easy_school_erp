@@ -61,6 +61,7 @@
         </tbody>
     </table>
     </div>
+    <div class="mt-4">{{ $transactions->links() }}</div>
     @endif
 </div>
 @endsection

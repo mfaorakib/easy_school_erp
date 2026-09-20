@@ -4,10 +4,22 @@ namespace Modules\Timetable\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Timetable\Models\Classroom;
 
-class ClassroomController extends Controller
+class ClassroomController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:timetable.view', only: ['index']),
+            new Middleware('permission:timetable.create', only: ['create', 'store']),
+            new Middleware('permission:timetable.edit', only: ['edit', 'update']),
+            new Middleware('permission:timetable.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $classrooms = Classroom::orderBy('room_no')->get();

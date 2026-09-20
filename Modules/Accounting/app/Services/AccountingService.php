@@ -3,6 +3,7 @@
 namespace Modules\Accounting\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Models\AccountHead;
 use Modules\Accounting\Models\AccountTransaction;
@@ -173,14 +174,29 @@ class AccountingService
             throw ValidationException::withMessages(['amount' => 'Amount must be greater than zero.']);
         }
 
-        return AccountTransfer::create([
-            'from_bank_account_id' => $fromId,
-            'to_bank_account_id'   => $toId,
-            'amount'               => $amount,
-            'purpose'              => $purpose,
-            'transfer_date'        => $date ?? now()->toDateString(),
-            'created_by'           => Auth::id(),
-        ]);
+        // Funds check inside a locked transaction, mirroring WalletService:
+        // without it a transfer could exceed the source account's balance and
+        // drive it negative. The row lock stops two concurrent transfers from
+        // both reading the same pre-transfer balance and passing this check.
+        return DB::transaction(function () use ($fromId, $toId, $amount, $purpose, $date) {
+            $from = BankAccount::lockForUpdate()->findOrFail($fromId);
+
+            $available = $this->bankBalance($from);
+            if ($amount > $available) {
+                throw ValidationException::withMessages([
+                    'amount' => "Insufficient funds — {$from->bank_name} has only {$available} available.",
+                ]);
+            }
+
+            return AccountTransfer::create([
+                'from_bank_account_id' => $fromId,
+                'to_bank_account_id'   => $toId,
+                'amount'               => $amount,
+                'purpose'              => $purpose,
+                'transfer_date'        => $date ?? now()->toDateString(),
+                'created_by'           => Auth::id(),
+            ]);
+        });
     }
 
     /** Derived current balance of a bank account. */

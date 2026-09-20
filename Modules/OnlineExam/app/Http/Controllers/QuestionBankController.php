@@ -4,13 +4,25 @@ namespace Modules\OnlineExam\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\OnlineExam\Models\QuestionBank;
 use Modules\OnlineExam\Models\QuestionGroup;
 
-class QuestionBankController extends Controller
+class QuestionBankController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:online_exam.view', only: ['index']),
+            new Middleware('permission:online_exam.create', only: ['create', 'store']),
+            new Middleware('permission:online_exam.edit', only: ['edit', 'update']),
+            new Middleware('permission:online_exam.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $questions = QuestionBank::with(['group', 'schoolClass', 'section'])->latest()->get();

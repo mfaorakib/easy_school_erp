@@ -2,6 +2,7 @@
 
 namespace Modules\Payroll\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Modules\HumanResource\Models\Staff;
 
 class SalaryAdvance extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     public const STATUS_PENDING = 'pending';
 
@@ -54,5 +55,10 @@ class SalaryAdvance extends Model
     public function scopeOutstanding($q)
     {
         return $q->where('status', self::STATUS_APPROVED)->whereColumn('recovered_amount', '<', 'amount');
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->staff?->full_name ?? '#'.$this->staff_id).' — '.number_format((float) $this->amount, 2);
     }
 }

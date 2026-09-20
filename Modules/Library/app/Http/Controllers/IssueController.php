@@ -4,13 +4,23 @@ namespace Modules\Library\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Library\Models\Book;
 use Modules\Library\Models\BookIssue;
 use Modules\Library\Models\LibraryMember;
 use Modules\Library\Services\LibraryService;
 
-class IssueController extends Controller
+class IssueController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:library.view', only: ['index', 'history', 'fineReceipt']),
+            new Middleware('permission:library.issue', only: ['store', 'returnBook', 'collectFine']),
+        ];
+    }
+
     public function __construct(private readonly LibraryService $service) {}
 
     public function index(Request $request)
@@ -45,7 +55,7 @@ class IssueController extends Controller
         $data = $request->validate([
             'book_id'           => ['required', 'integer', 'exists:books,id'],
             'library_member_id' => ['required', 'integer', 'exists:library_members,id'],
-            'due_date'          => ['nullable', 'date'],
+            'due_date'          => ['nullable', 'date', 'after_or_equal:today'],
         ]);
 
         try {

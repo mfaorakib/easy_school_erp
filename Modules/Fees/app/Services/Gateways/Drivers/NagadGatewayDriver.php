@@ -20,9 +20,16 @@ use Modules\Settings\Models\PaymentMethod;
  *
  * Config keys (PaymentMethod.config): merchant_id, merchant_private_key (PEM),
  * pg_public_key (Nagad's PEM, issued at onboarding), sandbox (bool).
- * Endpoint paths should be re-verified against Nagad's current Merchant API
- * Integration Guide before going live — this was built from their publicly
- * documented contract, not run against a live sandbox from this environment.
+ *
+ * Endpoint paths and payload shape cross-checked against a widely-used,
+ * actively-maintained open-source Nagad PHP SDK (the base URL and both
+ * endpoint paths matched exactly; the initialize step's sensitiveData was
+ * missing a required `challenge` field, now added). Still NOT run against a
+ * live sandbox from this environment — unlike bKash, Nagad has no
+ * universally-published fixed sandbox credential set; a real merchant_id +
+ * RSA keypair from Nagad's own onboarding is required before that's
+ * possible. Re-verify against Nagad's current Merchant API Integration
+ * Guide before going live.
  */
 class NagadGatewayDriver implements PaymentGatewayDriver
 {
@@ -31,9 +38,16 @@ class NagadGatewayDriver implements PaymentGatewayDriver
         $merchantId = $method->configValue('merchant_id');
         $orderId    = $intent->token;
         $dateTime   = now()->format('YmdHis');
+        // Required by the initialize step's sensitiveData payload (absent
+        // from the previous version of this driver) — an arbitrary
+        // merchant-generated string Nagad echoes back unchanged inside the
+        // init response's own challenge; it's not actually verified against
+        // this value, only round-tripped, but the field must be present.
+        $challenge = \Illuminate\Support\Str::random(40);
 
-        $initSensitive = $this->encrypt(['merchantId' => $merchantId, 'datetime' => $dateTime, 'orderId' => $orderId], $method);
-        $initSignature = $this->sign(['merchantId' => $merchantId, 'datetime' => $dateTime, 'orderId' => $orderId], $method);
+        $initFields = ['merchantId' => $merchantId, 'datetime' => $dateTime, 'orderId' => $orderId, 'challenge' => $challenge];
+        $initSensitive = $this->encrypt($initFields, $method);
+        $initSignature = $this->sign($initFields, $method);
 
         $initResponse = Http::withHeaders($this->headers())
             ->post($this->baseUrl($method)."/api/dfs/check-out/initialize/{$merchantId}/{$orderId}", [

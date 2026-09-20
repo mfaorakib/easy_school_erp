@@ -3,11 +3,20 @@
 namespace Modules\Builder\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Builder\Models\Message;
 
 /** Admin inbox for Contact / Newsletter submissions. */
-class MessageController extends Controller
+class MessageController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:builder.messages.view'),
+        ];
+    }
+
     public function index()
     {
         $messages = Message::latest()->paginate(20);

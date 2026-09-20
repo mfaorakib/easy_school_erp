@@ -5,30 +5,60 @@
 @php($discounts = \Modules\Fees\Models\FeeDiscount::where('is_active', true)->orderBy('name')->get())
 <div class="page-head"><h1>{{ __('ui.fee_collect') }}</h1></div>
 
-{{-- Search --}}
+{{-- Search: one bar — type a name/admission no, pick a class/section, or both together --}}
 <div class="card">
-    <form method="GET" action="{{ route('fees.collect.index') }}">
-        <div class="grid">
-            <div style="grid-column:1/-1"><label>{{ __('ui.search') }} student (name or admission no)</label>
-                <input name="q" value="{{ $q }}" placeholder="e.g. Nadia or 1">
-            </div>
-            <div style="display:flex;align-items:flex-end"><button class="btn">{{ __('ui.search') }}</button></div>
+    <form method="GET" action="{{ route('fees.collect.index') }}" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:2;min-width:200px">
+            <label>{{ __('ui.search') }}</label>
+            <input name="q" value="{{ $q }}" placeholder="Name or admission no...">
         </div>
+        <div style="flex:1;min-width:130px">
+            <label>Class</label>
+            <select name="class_id" onchange="this.form.submit()">
+                <option value="">{{ __('ui.all') }}</option>
+                @foreach($classes as $c)
+                    <option value="{{ $c->id }}" {{ $classId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div style="flex:1;min-width:130px">
+            <label>Section</label>
+            <select name="section_id" onchange="this.form.submit()">
+                <option value="">{{ __('ui.all') }}</option>
+                @foreach($sections as $s)
+                    <option value="{{ $s->id }}" {{ $sectionId == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button class="btn">{{ __('ui.search') }}</button>
+        @if($q !== '' || $classId)
+            <a href="{{ route('fees.collect.index') }}" class="btn btn-ghost">Reset</a>
+        @endif
     </form>
     @if($results->isNotEmpty())
         <div class="overflow-x-auto">
         <table style="margin-top:1rem">
-            <thead><tr><th>Adm #</th><th>{{ __('ui.name') }}</th><th></th></tr></thead>
+            <thead><tr><th>Roll</th><th>Adm #</th><th>{{ __('ui.name') }}</th><th>{{ __('ui.due') }}</th><th></th></tr></thead>
             <tbody>
             @foreach($results as $r)
                 <tr>
+                    <td>{{ $r->roll_no ?? '—' }}</td>
                     <td>{{ $r->admission_no }}</td><td>{{ $r->full_name }}</td>
+                    <td>
+                        @if($r->due > 0)
+                            <span class="badge" style="background:#fee2e2;color:#b91c1c">{{ number_format($r->due, 2) }}</span>
+                        @else
+                            <span class="badge"><i class="fa-solid fa-check" aria-hidden="true"></i> Paid</span>
+                        @endif
+                    </td>
                     <td><a class="btn btn-sm" href="{{ route('fees.collect.index', ['student_id' => $r->id]) }}">Open</a></td>
                 </tr>
             @endforeach
             </tbody>
         </table>
         </div>
+    @elseif($q !== '' || $classId)
+        <div class="empty" style="margin-top:1rem">No matching students found.</div>
     @endif
 </div>
 
@@ -49,8 +79,9 @@
         @foreach($ledger as $row)
             @php($b = $row['balance'])
             <tr>
-                <td><strong>{{ optional($row['assignment']->master->type)->name }}</strong><br>
-                    <span class="badge">{{ optional($row['assignment']->master->group)->name }}</span></td>
+                {{-- master may be soft-deleted; optional() on it keeps the page rendering --}}
+                <td><strong>{{ optional(optional($row['assignment']->master)->type)->name ?? '—' }}</strong><br>
+                    <span class="badge">{{ optional(optional($row['assignment']->master)->group)->name ?? '—' }}</span></td>
                 <td>{{ number_format($b['amount'], 2) }}</td>
                 <td>
                     {{ number_format($b['discount'], 2) }}

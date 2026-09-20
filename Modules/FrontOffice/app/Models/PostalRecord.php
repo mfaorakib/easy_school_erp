@@ -3,13 +3,14 @@
 namespace Modules\FrontOffice\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A postal dispatch or receive record. Year-scoped. */
 class PostalRecord extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     public const TYPE_DISPATCH = 'dispatch';
     public const TYPE_RECEIVE = 'receive';

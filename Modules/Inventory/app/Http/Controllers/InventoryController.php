@@ -4,9 +4,21 @@ namespace Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class InventoryController extends Controller
+class InventoryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:inventory.view', only: ['index', 'show']),
+            new Middleware('permission:inventory.create', only: ['create', 'store']),
+            new Middleware('permission:inventory.edit', only: ['edit', 'update']),
+            new Middleware('permission:inventory.delete', only: ['destroy']),
+        ];
+    }
+
     /**
      * Display a listing of the resource.
      */

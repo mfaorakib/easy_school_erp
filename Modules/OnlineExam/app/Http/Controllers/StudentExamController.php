@@ -4,13 +4,22 @@ namespace Modules\OnlineExam\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\Student;
 use Modules\OnlineExam\Models\OnlineExam;
 use Modules\OnlineExam\Models\OnlineExamAttempt;
 use Modules\OnlineExam\Services\OnlineExamService;
 
-class StudentExamController extends Controller
+class StudentExamController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:online_exam.take'),
+        ];
+    }
+
     public function index()
     {
         $student = $this->currentStudent();
@@ -89,6 +98,12 @@ class StudentExamController extends Controller
 
     public function result(OnlineExamAttempt $attempt)
     {
+        // Ownership check: without it any student could walk attempt IDs and
+        // read a classmate's marks and answer sheet (the GuardianPortal does
+        // the same check for other people's children).
+        $studentId = $this->currentStudent()?->id;
+        abort_unless($studentId !== null && (int) $attempt->student_id === (int) $studentId, 403);
+
         $attempt->load(['exam', 'answers.question.options']);
 
         return view('onlineexam::student.result', compact('attempt'));

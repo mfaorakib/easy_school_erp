@@ -118,6 +118,7 @@
         </tbody>
     </table>
     </div>
+    <div class="mt-4">{{ $issues->links() }}</div>
     @endif
 </div>
 

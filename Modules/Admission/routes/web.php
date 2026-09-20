@@ -13,12 +13,13 @@ use Modules\Admission\Http\Controllers\PublicStatusController;
 Route::prefix('admission')->name('admission.')->group(function () {
     // Apply (Agent A)
     Route::get('apply', [PublicApplyController::class, 'create'])->name('apply');
-    Route::post('apply', [PublicApplyController::class, 'store'])->name('apply.store');
+    // Unauthenticated form — throttled so a script can't flood applications.
+    Route::post('apply', [PublicApplyController::class, 'store'])->middleware('throttle:5,1')->name('apply.store');
     Route::get('applied/{application:reference_no}', [PublicApplyController::class, 'applied'])->name('applied');
 
     // Status check (Agent B)
     Route::get('status', [PublicStatusController::class, 'show'])->name('status');
-    Route::post('status', [PublicStatusController::class, 'lookup'])->name('status.lookup');
+    Route::post('status', [PublicStatusController::class, 'lookup'])->middleware('throttle:20,1')->name('status.lookup');
 });
 
 /*

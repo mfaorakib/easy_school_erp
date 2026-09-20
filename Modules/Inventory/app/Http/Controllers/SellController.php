@@ -5,14 +5,24 @@ namespace Modules\Inventory\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Inventory\Models\Item;
 use Modules\Inventory\Models\ItemSell;
 use Modules\Inventory\Models\ItemStore;
 use Modules\Inventory\Services\InventoryService;
 use RuntimeException;
 
-class SellController extends Controller
+class SellController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:inventory.view', only: ['index', 'voucher']),
+            new Middleware('permission:inventory.sell', only: ['store', 'adjust']),
+        ];
+    }
+
     public function index()
     {
         return view('inventory::sell.index', [

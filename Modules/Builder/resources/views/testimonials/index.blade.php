@@ -12,6 +12,7 @@
 
 <div class="card">
     @if($testimonials->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
+    <div class="overflow-x-auto">
     <table>
         <thead><tr><th>Photo</th><th>{{ __('ui.name') }}</th><th>Designation</th><th>{{ __('ui.rating') }}</th><th>Quote</th><th>{{ __('ui.status') }}</th><th></th></tr></thead>
         <tbody>
@@ -33,6 +34,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
     @endif
 </div>
 @endsection

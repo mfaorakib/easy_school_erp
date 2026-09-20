@@ -2,7 +2,10 @@
 @section('title', __('ui.attendance_report'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.attendance_report') }}</h1></div>
+<div class="page-head">
+    <h1>{{ __('ui.attendance_report') }}</h1>
+    @include('partials.export-menu', ['route' => 'reports.attendance.export', 'params' => ['class_id' => $classId, 'section_id' => $sectionId, 'from' => $from, 'to' => $to]])
+</div>
 
 <div class="card">
     <form method="GET" action="{{ route('reports.attendance') }}">

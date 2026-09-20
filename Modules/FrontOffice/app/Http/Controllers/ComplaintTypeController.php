@@ -4,10 +4,22 @@ namespace Modules\FrontOffice\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\FrontOffice\Models\ComplaintType;
 
-class ComplaintTypeController extends Controller
+class ComplaintTypeController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:front_office.view', only: ['index']),
+            new Middleware('permission:front_office.create', only: ['create', 'store']),
+            new Middleware('permission:front_office.edit', only: ['edit', 'update']),
+            new Middleware('permission:front_office.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $types = ComplaintType::orderBy('name')->get();

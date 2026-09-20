@@ -5,14 +5,23 @@ namespace Modules\Chat\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
 use Modules\Chat\Models\ChatGroup;
 use Modules\Chat\Services\ChatService;
 
-class GroupManageController extends Controller
+class GroupManageController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:chat.use'),
+        ];
+    }
+
     public function create()
     {
         return view('chat::groups.create', [

@@ -51,26 +51,8 @@
         @endif
 
         {{-- Messages --}}
-        <div style="margin-bottom:16px;">
-            @forelse($messages as $m)
-                @php $mine = $m->sender_id === auth()->id(); @endphp
-                <div style="margin-bottom:10px; {{ $mine ? 'text-align:right;' : '' }}">
-                    <div class="muted" style="font-size:.85em;">
-                        {{ $mine ? __('ui.you') : optional($m->sender)->name }}
-                        · {{ $m->created_at->format('d M H:i') }}
-                    </div>
-                    @if($m->body)
-                        <div>{{ $m->body }}</div>
-                    @endif
-                    @if($m->message_type === 'file' && $m->attachment_path)
-                        <div>
-                            <a href="{{ asset('storage/'.$m->attachment_path) }}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ $m->attachment_name }}</a>
-                        </div>
-                    @endif
-                </div>
-            @empty
-                <div class="empty">{{ __('ui.no_messages') }}</div>
-            @endforelse
+        <div id="chatGroupMessages" style="margin-bottom:16px;">
+            @include('chat::partials.group-messages', ['messages' => $messages, 'hasMore' => $hasMore, 'group' => $group])
         </div>
 
         {{-- Composer --}}
@@ -92,4 +74,29 @@
         @endif
     </div>
 </div>
+
+<script>
+    // "Load older messages": fetches the next page of history and prepends
+    // it above the current oldest message (see ChatService::groupMessages()'s
+    // docblock for why this is paginated rather than loading the full history).
+    document.getElementById('chatGroupMessages').addEventListener('click', function (e) {
+        var btn = e.target.closest('.chat-load-older');
+        if (!btn) return;
+
+        var container = document.getElementById('chatGroupMessages');
+        var before = btn.dataset.before;
+        var scrollAnchor = btn.parentElement.nextElementSibling;
+        btn.disabled = true;
+        btn.textContent = '{{ __('ui.loading') }}';
+
+        fetch(btn.dataset.url + '?before=' + encodeURIComponent(before), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.text(); })
+            .then(function (html) {
+                var oldButton = btn.parentElement;
+                oldButton.remove();
+                container.insertAdjacentHTML('afterbegin', html);
+                if (scrollAnchor) scrollAnchor.scrollIntoView({ block: 'start' });
+            });
+    });
+</script>
 @endsection

@@ -9,6 +9,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
+use Modules\Fees\Models\FeeReceiptTemplate;
 use Modules\Fees\Models\StudentFine;
 use Modules\Fees\Services\StudentFineService;
 
@@ -36,7 +37,6 @@ class StudentFineController extends Controller implements HasMiddleware
 
         return view('fees::fines.index', [
             'fines'     => $this->service->filterStudentFines($classId, $sectionId, $status),
-            'students'  => $this->service->studentsForFilter($classId, $sectionId),
             'classes'   => SchoolClass::active()->orderBy('name')->get(),
             'sections'  => Section::active()->orderBy('name')->get(),
             'classId'   => $classId,
@@ -81,7 +81,8 @@ class StudentFineController extends Controller implements HasMiddleware
         abort_unless($fine->is_collected, 404);
 
         return view('fees::fines.receipt', [
-            'fine' => $fine->load(['student.records.schoolClass', 'student.records.section', 'imposedBy']),
+            'fine'     => $fine->load(['student.records.schoolClass', 'student.records.section', 'imposedBy']),
+            'template' => FeeReceiptTemplate::current(),
         ]);
     }
 }

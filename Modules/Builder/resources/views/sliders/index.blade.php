@@ -12,6 +12,7 @@
 
 <div class="card">
     @if($sliders->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
+    <div class="overflow-x-auto">
     <table>
         <thead><tr><th>{{ __('ui.image') }}</th><th>Title</th><th>Subtitle</th><th>Link</th><th>Position</th><th>{{ __('ui.status') }}</th><th></th></tr></thead>
         <tbody>
@@ -33,6 +34,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
     @endif
 </div>
 @endsection

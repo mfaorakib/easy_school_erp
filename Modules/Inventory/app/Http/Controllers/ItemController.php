@@ -4,14 +4,32 @@ namespace Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Inventory\Models\Item;
 use Modules\Inventory\Models\ItemCategory;
 
-class ItemController extends Controller
+class ItemController extends Controller implements HasMiddleware
 {
-    public function index()
+    public static function middleware(): array
     {
-        return view('inventory::items.index', ['items' => Item::with('category')->orderBy('name')->get()]);
+        return [
+            new Middleware('permission:inventory.view', only: ['index', 'show']),
+            new Middleware('permission:inventory.create', only: ['create', 'store']),
+            new Middleware('permission:inventory.edit', only: ['edit', 'update']),
+            new Middleware('permission:inventory.delete', only: ['destroy']),
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $items = Item::with('category')
+            ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('inventory::items.index', ['items' => $items]);
     }
 
     public function create()

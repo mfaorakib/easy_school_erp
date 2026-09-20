@@ -5,11 +5,22 @@ namespace Modules\Library\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Access\Enums\Role;
 use Modules\Library\Models\LibraryMember;
 
-class LibraryMemberController extends Controller
+class LibraryMemberController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:library.view', only: ['index']),
+            new Middleware('permission:library.create', only: ['store']),
+            new Middleware('permission:library.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $memberUserIds = LibraryMember::pluck('user_id');

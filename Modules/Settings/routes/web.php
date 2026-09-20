@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Settings\Http\Controllers\AppearanceController;
+use Modules\Settings\Http\Controllers\BoardSettingController;
 use Modules\Settings\Http\Controllers\EmailSettingController;
 use Modules\Settings\Http\Controllers\GeneralSettingController;
 use Modules\Settings\Http\Controllers\HolidayController;
@@ -23,6 +24,10 @@ Route::middleware('auth')->prefix('settings')->name('settings.')->group(function
     // Email + SMS (Agent C)
     Route::get('email', [EmailSettingController::class, 'edit'])->name('email');
     Route::put('email', [EmailSettingController::class, 'update'])->name('email.update');
+    // The school's education-board identity (EIIN, board, centre) — printed on
+    // transcripts and every board data export.
+    Route::get('board', [BoardSettingController::class, 'edit'])->name('board');
+    Route::put('board', [BoardSettingController::class, 'update'])->name('board.update');
     Route::get('sms', [SmsSettingController::class, 'edit'])->name('sms');
     Route::put('sms', [SmsSettingController::class, 'update'])->name('sms.update');
 

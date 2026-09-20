@@ -5,10 +5,19 @@ namespace Modules\Chat\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Chat\Services\ChatService;
 
-class ContactController extends Controller
+class ContactController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:chat.use'),
+        ];
+    }
+
     public function index(Request $request, ChatService $chat)
     {
         $search = $request->input('q');

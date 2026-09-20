@@ -35,20 +35,26 @@ class LibraryService
 
     public function issue(Book $book, LibraryMember $member, ?string $dueDate = null): BookIssue
     {
-        if ($book->available < 1) {
-            throw new RuntimeException('No copies available for this book.');
-        }
-
-        // Reference rule: a member cannot hold the same title twice at once.
-        $alreadyHolding = BookIssue::where('book_id', $book->id)
-            ->where('library_member_id', $member->id)
-            ->where('is_returned', false)->exists();
-
-        if ($alreadyHolding) {
-            throw new RuntimeException('This member already has this book issued.');
-        }
-
+        // Both guards belong INSIDE the transaction, on a locked book row:
+        // checked outside it, two librarians issuing the last copy at the same
+        // moment could both pass and drive `available` negative (and the same
+        // member could be handed one title twice).
         return DB::transaction(function () use ($book, $member, $dueDate) {
+            $book = Book::lockForUpdate()->findOrFail($book->getKey());
+
+            if ($book->available < 1) {
+                throw new RuntimeException('No copies available for this book.');
+            }
+
+            // Reference rule: a member cannot hold the same title twice at once.
+            $alreadyHolding = BookIssue::where('book_id', $book->id)
+                ->where('library_member_id', $member->id)
+                ->where('is_returned', false)->exists();
+
+            if ($alreadyHolding) {
+                throw new RuntimeException('This member already has this book issued.');
+            }
+
             $issue = BookIssue::create([
                 'book_id'           => $book->id,
                 'library_member_id' => $member->id,
@@ -168,7 +174,7 @@ class LibraryService
     }
 
     /** Book issue history filtered by member type/class/section/staff search, book, status, and date range. */
-    public function issueHistory(array $filters): \Illuminate\Support\Collection
+    public function issueHistory(array $filters): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
         $query = BookIssue::with([
             'book',
@@ -229,6 +235,6 @@ class LibraryService
             });
         }
 
-        return $query->get();
+        return $query->paginate(20)->withQueryString();
     }
 }

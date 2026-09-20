@@ -4,13 +4,22 @@ namespace Modules\Reports\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Examination\Models\Exam;
 use Modules\Reports\Services\ReportService;
 
-class ExamReportController extends Controller
+class ExamReportController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:reports.view'),
+        ];
+    }
+
     public function results(Request $request, ReportService $service)
     {
         $examId = $request->integer('exam_id') ?: null;

@@ -4,12 +4,21 @@ namespace Modules\Admission\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Admission\Models\AdmissionApplication;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 
-class AdminApplicationController extends Controller
+class AdminApplicationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:admission.view'),
+        ];
+    }
+
     public function index(Request $request)
     {
         $status = $request->get('status');

@@ -3,10 +3,19 @@
 namespace Modules\DownloadCenter\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\DownloadCenter\Models\DownloadContent;
 
-class CenterController extends Controller
+class CenterController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:download_center.view'),
+        ];
+    }
+
     public function index()
     {
         $role = auth()->user()->getRoleNames()->first() ?? 'all';

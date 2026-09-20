@@ -4,6 +4,8 @@ namespace Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Inventory\Models\Item;
 use Modules\Inventory\Models\ItemReceive;
 use Modules\Inventory\Models\ItemStore;
@@ -11,8 +13,17 @@ use Modules\Inventory\Models\Supplier;
 use Modules\Inventory\Services\InventoryService;
 use RuntimeException;
 
-class ReceiveController extends Controller
+class ReceiveController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:inventory.view', only: ['index', 'voucher']),
+            new Middleware('permission:inventory.create', only: ['store']),
+            new Middleware('permission:inventory.edit', only: ['adjust']),
+        ];
+    }
+
     public function index()
     {
         return view('inventory::receive.index', [

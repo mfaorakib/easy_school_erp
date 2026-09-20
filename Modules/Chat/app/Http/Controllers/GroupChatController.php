@@ -4,11 +4,20 @@ namespace Modules\Chat\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Chat\Models\ChatGroup;
 use Modules\Chat\Services\ChatService;
 
-class GroupChatController extends Controller
+class GroupChatController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:chat.use'),
+        ];
+    }
+
     public function index(ChatService $chat)
     {
         $groups = $chat->userGroups(auth()->id());
@@ -24,11 +33,22 @@ class GroupChatController extends Controller
 
         $chat->markGroupRead($group, $me);
 
-        $messages = $chat->groupMessages($group);
+        ['messages' => $messages, 'hasMore' => $hasMore] = $chat->groupMessages($group);
         $canPost = $chat->canPost($group, $me);
         $groups = $chat->userGroups($me);
 
-        return view('chat::groups.show', compact('group', 'messages', 'canPost', 'groups'));
+        return view('chat::groups.show', compact('group', 'messages', 'hasMore', 'canPost', 'groups'));
+    }
+
+    /** Older messages page, fetched via "Load older messages" (AJAX, returns just the message-list HTML). */
+    public function older(ChatGroup $group, Request $request, ChatService $chat)
+    {
+        abort_unless($chat->isMember($group, auth()->id()), 403);
+
+        $beforeId = $request->integer('before');
+        ['messages' => $messages, 'hasMore' => $hasMore] = $chat->groupMessages($group, $beforeId ?: null);
+
+        return view('chat::partials.group-messages', compact('messages', 'hasMore', 'group'));
     }
 
     public function send(Request $request, ChatGroup $group, ChatService $chat)

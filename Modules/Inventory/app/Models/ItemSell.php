@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ItemSell extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'item_id', 'item_store_id', 'sold_to', 'buyer_name', 'buyer_contact',
@@ -38,5 +39,10 @@ class ItemSell extends Model
     public function getNetQuantityAttribute(): int
     {
         return (int) $this->quantity - (int) $this->returned_quantity;
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->item?->name ?? '#'.$this->item_id).' — '.$this->buyerLabel();
     }
 }

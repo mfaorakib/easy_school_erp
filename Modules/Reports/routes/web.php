@@ -12,10 +12,13 @@ Route::middleware('auth')->prefix('reports')->name('reports.')->group(function (
     Route::get('students', [StudentReportController::class, 'students'])->name('students');
     Route::get('guardians', [StudentReportController::class, 'guardians'])->name('guardians');
     Route::get('attendance', [AttendanceReportController::class, 'index'])->name('attendance');
+    Route::get('attendance/export/{format}', [AttendanceReportController::class, 'export'])->name('attendance.export');
 
     // --- Financial (Agent B) ---
     Route::get('fees-collection', [FeeReportController::class, 'collection'])->name('fees.collection');
+    Route::get('fees-collection/export/{format}', [FeeReportController::class, 'exportCollection'])->name('fees.collection.export');
     Route::get('fees-due', [FeeReportController::class, 'due'])->name('fees.due');
+    Route::get('fees-due/export/{format}', [FeeReportController::class, 'exportDue'])->name('fees.due.export');
     Route::get('wallet', [WalletReportController::class, 'index'])->name('wallet');
 
     // --- Academic (Agent C) ---

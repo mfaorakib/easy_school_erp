@@ -3,15 +3,70 @@
 namespace Modules\Library\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\TableExporter;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Library\Models\Book;
 use Modules\Library\Models\BookCategory;
 
-class BookController extends Controller
+class BookController extends Controller implements HasMiddleware
 {
-    public function index()
+    public static function middleware(): array
     {
-        return view('library::books.index', ['books' => Book::with('category')->orderBy('title')->get()]);
+        return [
+            new Middleware('permission:library.view', only: ['index', 'show', 'export']),
+            new Middleware('permission:library.create', only: ['create', 'store']),
+            new Middleware('permission:library.edit', only: ['edit', 'update']),
+            new Middleware('permission:library.delete', only: ['destroy']),
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $books = Book::with('category')
+            ->when($request->filled('q'), fn ($q) => $q->where(function ($q2) use ($request) {
+                $term = '%'.$request->string('q').'%';
+                $q2->where('title', 'like', $term)
+                    ->orWhere('author', 'like', $term)
+                    ->orWhere('isbn', 'like', $term);
+            }))
+            ->orderBy('title')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('library::books.index', ['books' => $books]);
+    }
+
+    /** Same query as index(), minus pagination — every matching book, not just the current page. */
+    public function export(string $format, Request $request, TableExporter $exporter)
+    {
+        $books = Book::with('category')
+            ->when($request->filled('q'), fn ($q) => $q->where(function ($q2) use ($request) {
+                $term = '%'.$request->string('q').'%';
+                $q2->where('title', 'like', $term)
+                    ->orWhere('author', 'like', $term)
+                    ->orWhere('isbn', 'like', $term);
+            }))
+            ->orderBy('title')
+            ->get();
+
+        $headers = ['Title', 'Author', 'Category', 'Rack', 'Qty', __('ui.available')];
+        $rows = $books->map(fn ($b) => [
+            $b->title,
+            $b->author,
+            optional($b->category)->name,
+            $b->rack,
+            $b->quantity,
+            $b->available,
+        ])->all();
+
+        return match ($format) {
+            'csv' => $exporter->csv('Books', $headers, $rows),
+            'excel' => $exporter->excel('Books', $headers, $rows),
+            'pdf' => $exporter->pdf('Books', $headers, $rows),
+            default => abort(404),
+        };
     }
 
     public function create()

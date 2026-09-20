@@ -4,12 +4,23 @@ namespace Modules\AcademicCore\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\DocumentType;
 use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentDocument;
 
-class StudentDocumentController extends Controller
+class StudentDocumentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:students.view', only: ['index']),
+            new Middleware('permission:students.edit', only: ['store']),
+            new Middleware('permission:students.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(Student $student)
     {
         $documents = $student->documents()->with('type')->latest()->get();

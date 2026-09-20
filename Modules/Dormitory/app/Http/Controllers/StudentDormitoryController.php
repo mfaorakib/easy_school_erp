@@ -4,20 +4,30 @@ namespace Modules\Dormitory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\Student;
 use Modules\Dormitory\Models\DormitoryRoom;
 use Modules\Dormitory\Models\StudentDormitory;
 use Modules\Dormitory\Services\DormitoryService;
 use RuntimeException;
 
-class StudentDormitoryController extends Controller
+class StudentDormitoryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:dormitory.view', only: ['index']),
+            new Middleware('permission:dormitory.edit', only: ['store', 'unassign']),
+        ];
+    }
+
     public function __construct(private readonly DormitoryService $service) {}
 
     public function index()
     {
         return view('dormitory::students.index', [
-            'students'    => Student::where('is_active', true)->orderBy('full_name')->get(),
+            'hasStudents' => Student::where('is_active', true)->exists(),
             'rooms'       => DormitoryRoom::where('is_active', true)->with('dormitory')->get(),
             'allocations' => StudentDormitory::with(['student', 'room.dormitory'])->get(),
         ]);

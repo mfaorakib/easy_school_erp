@@ -4,10 +4,22 @@ namespace Modules\HumanResource\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Foundation\Models\Department;
 
-class DepartmentController extends Controller
+class DepartmentController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:hr.view', only: ['index']),
+            new Middleware('permission:hr.create', only: ['create', 'store']),
+            new Middleware('permission:hr.edit', only: ['edit', 'update']),
+            new Middleware('permission:hr.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         return view('humanresource::departments.index', ['departments' => Department::orderBy('name')->get()]);

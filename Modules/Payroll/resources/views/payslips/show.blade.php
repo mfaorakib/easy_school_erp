@@ -2,9 +2,14 @@
 @section('title', 'Payslip')
 
 @section('content')
+<style>@media print{.page-head a,.page-head button,.sidebar,header,.topbar,.no-print{display:none}}</style>
+
 <div class="page-head">
     <h1>{{ __('ui.payslip') }} — {{ optional($payslip->staff)->displayName() }}</h1>
-    <a href="{{ route('payroll.payslips.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.back') }}</a>
+    <div class="actions">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i> {{ __('ui.print') }}</button>
+        <a href="{{ route('payroll.payslips.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.back') }}</a>
+    </div>
 </div>
 
 <div class="card">
@@ -84,7 +89,7 @@
     @endif
 
     @if(!$payslip->isPaid())
-        <form method="POST" action="{{ route('payroll.payslips.pay', $payslip) }}">
+        <form method="POST" action="{{ route('payroll.payslips.pay', $payslip) }}" class="no-print">
             @csrf
             <div class="grid">
                 <div>

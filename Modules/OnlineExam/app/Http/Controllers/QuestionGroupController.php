@@ -4,10 +4,22 @@ namespace Modules\OnlineExam\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\OnlineExam\Models\QuestionGroup;
 
-class QuestionGroupController extends Controller
+class QuestionGroupController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:online_exam.view', only: ['index']),
+            new Middleware('permission:online_exam.create', only: ['create', 'store']),
+            new Middleware('permission:online_exam.edit', only: ['edit', 'update']),
+            new Middleware('permission:online_exam.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $groups = QuestionGroup::withCount('questions')->latest()->get();

@@ -4,11 +4,21 @@ namespace Modules\Admission\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Admission\Models\AdmissionApplication;
 use Modules\Admission\Services\AdmissionService;
 
-class AdmissionReviewController extends Controller
+class AdmissionReviewController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:admission.confirm', only: ['confirm']),
+            new Middleware('permission:admission.reject', only: ['reject']),
+        ];
+    }
+
     public function confirm(Request $request, AdmissionApplication $application, AdmissionService $svc)
     {
         $data = $request->validate([

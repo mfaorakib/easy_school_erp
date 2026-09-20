@@ -4,10 +4,22 @@ namespace Modules\Timetable\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Timetable\Models\ClassPeriod;
 
-class PeriodController extends Controller
+class PeriodController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:timetable.view', only: ['index']),
+            new Middleware('permission:timetable.create', only: ['create', 'store']),
+            new Middleware('permission:timetable.edit', only: ['edit', 'update']),
+            new Middleware('permission:timetable.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $periods = ClassPeriod::ordered()->get();
@@ -50,8 +62,8 @@ class PeriodController extends Controller
     {
         $data = $request->validate([
             'name'       => ['required', 'string', 'max:100'],
-            'start_time' => ['required'],
-            'end_time'   => ['required'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time'   => ['required', 'date_format:H:i', 'after:start_time'],
             'position'   => ['nullable', 'integer', 'min:0'],
         ]);
 

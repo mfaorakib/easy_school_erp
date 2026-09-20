@@ -4,13 +4,22 @@ namespace Modules\Leave\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\HumanResource\Models\Staff;
 use Modules\Leave\Models\Shift;
 use Modules\Leave\Models\StaffShift;
 use Modules\Leave\Services\LeaveService;
 
-class ShiftController extends Controller
+class ShiftController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:leave.shifts.manage', only: ['index', 'create', 'store', 'edit', 'update', 'destroy', 'assignIndex', 'assign']),
+        ];
+    }
+
     public function index()
     {
         $shifts = Shift::orderBy('start_time')->get();
@@ -27,8 +36,12 @@ class ShiftController extends Controller
     {
         $request->validate([
             'name'       => ['required', 'string', 'max:100'],
-            'start_time' => ['required'],
-            'end_time'   => ['required'],
+            // date_format guards the DB: a non-time value used to reach MySQL
+            // and blow up as SQL 1292 (a 500) instead of a field error. No
+            // after:start_time here — a night shift legitimately ends "before"
+            // it starts (22:00 -> 06:00).
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time'   => ['required', 'date_format:H:i'],
         ]);
 
         Shift::create($request->only('name', 'start_time', 'end_time') + ['is_active' => $request->boolean('is_active')]);
@@ -45,8 +58,12 @@ class ShiftController extends Controller
     {
         $request->validate([
             'name'       => ['required', 'string', 'max:100'],
-            'start_time' => ['required'],
-            'end_time'   => ['required'],
+            // date_format guards the DB: a non-time value used to reach MySQL
+            // and blow up as SQL 1292 (a 500) instead of a field error. No
+            // after:start_time here — a night shift legitimately ends "before"
+            // it starts (22:00 -> 06:00).
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time'   => ['required', 'date_format:H:i'],
         ]);
 
         $shift->update($request->only('name', 'start_time', 'end_time') + ['is_active' => $request->boolean('is_active')]);

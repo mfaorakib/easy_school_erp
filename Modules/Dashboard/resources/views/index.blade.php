@@ -99,6 +99,8 @@
     @include('dashboard::partials.quick')
 </div>
 
+@include('dashboard::partials.onboarding')
+
 @include('dashboard::partials.kpis')
 
 <div class="dash-grid dash-2">

@@ -17,7 +17,10 @@ use Modules\Builder\Http\Controllers\TestimonialController;
  */
 Route::get('/', [PublicController::class, 'home'])->name('builder.home');
 Route::get('/p/{slug}', [PublicController::class, 'page'])->name('builder.page');
-Route::post('/contact', [ContactController::class, 'submit'])->name('builder.contact.submit');
+// Spam guard on an unauthenticated form: 5 submissions per minute per IP.
+Route::post('/contact', [ContactController::class, 'submit'])
+    ->middleware('throttle:5,1')
+    ->name('builder.contact.submit');
 
 /*
  * Admin builder (auth).

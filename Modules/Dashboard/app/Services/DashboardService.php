@@ -4,12 +4,14 @@ namespace Modules\Dashboard\Services;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Modules\AcademicCore\Models\Guardian;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
+use Modules\Attendance\Enums\AttendanceStatus;
 use Modules\Attendance\Models\StudentAttendance;
 use Modules\Communication\Models\Event;
 use Modules\Communication\Models\Notice;
@@ -22,18 +24,26 @@ use Modules\HumanResource\Models\Staff;
  */
 class DashboardService
 {
+    /**
+     * Several widgets are read on every single dashboard load but only need
+     * to be accurate to within a couple of minutes, so a short cache turns
+     * "N heavy aggregate queries per page view" into "N heavy queries per
+     * 2 minutes, shared across every user viewing the dashboard."
+     */
+    private const CACHE_TTL = 120;
+
     public function __construct(private AccountingService $accounting) {}
 
     /** @return array{students:int,teachers:int,staff:int,guardians:int,classes:int} */
     public function kpis(): array
     {
-        return [
+        return Cache::remember('dashboard:kpis', self::CACHE_TTL, fn () => [
             'students'  => (int) StudentRecord::live()->distinct('student_id')->count('student_id'),
             'teachers'  => (int) Staff::teachers()->count(),
             'staff'     => (int) Staff::where('is_active', true)->count(),
             'guardians' => (int) Guardian::count(),
             'classes'   => (int) SchoolClass::count(),
-        ];
+        ]);
     }
 
     /**
@@ -78,10 +88,31 @@ class DashboardService
     /** @return array{present:int,late:int,absent:int,half:int,total:int,rate:float} */
     public function attendanceToday(): array
     {
-        $rows = StudentAttendance::whereDate('date', Carbon::today())->get();
-        $count = fn (string $c) => $rows->filter(fn ($r) => $r->status?->value === $c)->count();
+        return Cache::remember('dashboard:attendance:'.Carbon::today()->toDateString(), self::CACHE_TTL, fn () => $this->attendanceCounts(
+            StudentAttendance::whereDate('date', Carbon::today())
+        ));
+    }
 
-        $p = $count('P'); $l = $count('L'); $a = $count('A'); $f = $count('F');
+    /** The raw single-letter code for a status that may arrive as an enum or a plain string. */
+    private static function statusKey($status): string
+    {
+        return $status instanceof AttendanceStatus ? $status->value : (string) $status;
+    }
+
+    /** Counts each status via a single grouped SQL query rather than loading every row into PHP. */
+    private function attendanceCounts($query): array
+    {
+        // `status` is cast to the AttendanceStatus enum, so pluck()ing it as a
+        // key throws "Illegal offset type" — map the backed value out first.
+        $counts = $query->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->get()
+            ->mapWithKeys(fn ($r) => [self::statusKey($r->status) => (int) $r->total]);
+
+        $p = (int) ($counts['P'] ?? 0);
+        $l = (int) ($counts['L'] ?? 0);
+        $a = (int) ($counts['A'] ?? 0);
+        $f = (int) ($counts['F'] ?? 0);
         $total = $p + $l + $a + $f;
         $rate = $total > 0 ? round(($p + $l + $f * 0.5) / $total * 100, 1) : 0.0;
 
@@ -91,7 +122,7 @@ class DashboardService
     /** @return array<int,array{label:string,total:int}> live student count per class, in class position order. */
     public function studentsByClass(): array
     {
-        return StudentRecord::live()
+        return Cache::remember('dashboard:studentsByClass', self::CACHE_TTL, fn () => StudentRecord::live()
             ->selectRaw('class_id, COUNT(DISTINCT student_id) as total')
             ->groupBy('class_id')
             ->with('schoolClass:id,name,position')
@@ -99,22 +130,33 @@ class DashboardService
             ->sortBy(fn ($row) => optional($row->schoolClass)->position ?? 0)
             ->map(fn ($row) => ['label' => optional($row->schoolClass)->name ?? '—', 'total' => (int) $row->total])
             ->values()
-            ->all();
+            ->all());
     }
 
     /** @return array<int,array{label:string,rate:float}> today's attendance rate, oldest first. */
     public function attendanceTrend(int $days = 7): array
     {
+        return Cache::remember("dashboard:attendanceTrend:{$days}:".Carbon::today()->toDateString(), self::CACHE_TTL, fn () => $this->attendanceTrendUncached($days));
+    }
+
+    private function attendanceTrendUncached(int $days): array
+    {
         $start = Carbon::today()->subDays($days - 1);
-        $byDay = StudentAttendance::where('date', '>=', $start)->get()->groupBy(fn ($r) => $r->date->toDateString());
+
+        $byDay = StudentAttendance::where('date', '>=', $start)
+            ->selectRaw('date, status, COUNT(*) as total')
+            ->groupBy('date', 'status')
+            ->get()
+            ->groupBy(fn ($r) => $r->date->toDateString());
 
         $out = [];
         for ($i = $days - 1; $i >= 0; $i--) {
             $day = Carbon::today()->subDays($i);
-            $rows = $byDay->get($day->toDateString(), collect());
-            $count = fn (string $c) => $rows->filter(fn ($r) => $r->status?->value === $c)->count();
+            $rows = $byDay->get($day->toDateString(), collect())
+                ->mapWithKeys(fn ($r) => [self::statusKey($r->status) => (int) $r->total]);
 
-            $p = $count('P'); $l = $count('L'); $a = $count('A'); $f = $count('F');
+            $p = (int) ($rows['P'] ?? 0); $l = (int) ($rows['L'] ?? 0);
+            $a = (int) ($rows['A'] ?? 0); $f = (int) ($rows['F'] ?? 0);
             $total = $p + $l + $a + $f;
             $rate = $total > 0 ? round(($p + $l + $f * 0.5) / $total * 100, 1) : 0.0;
 

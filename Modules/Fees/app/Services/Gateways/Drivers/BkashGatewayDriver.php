@@ -10,13 +10,13 @@ use Modules\Fees\Services\Gateways\Contracts\PaymentGatewayDriver;
 use Modules\Settings\Models\PaymentMethod;
 
 /**
- * bKash Tokenized Checkout (grant token → create payment → execute payment),
- * built against bKash's publicly documented sandbox contract. Config keys
- * (PaymentMethod.config): app_key, app_secret, username, password, sandbox
- * (bool). Endpoint paths/field names should be re-verified against bKash's
- * current PDF integration guide before going live — third-party API paths
- * can drift between versions and this was not run against a live sandbox
- * from this environment.
+ * bKash Tokenized Checkout — URL-based, one-off "Checkout (URL)" mode (grant
+ * token → create payment → execute payment). Verified live against bKash's
+ * public sandbox (https://developer.bka.sh, Create Payment API) using their
+ * published sandbox test credentials: create/execute both returned real
+ * success responses, confirming the request shape below is correct as of
+ * this verification. Config keys (PaymentMethod.config): app_key, app_secret,
+ * username, password, sandbox (bool).
  */
 class BkashGatewayDriver implements PaymentGatewayDriver
 {
@@ -26,6 +26,16 @@ class BkashGatewayDriver implements PaymentGatewayDriver
 
         $response = Http::withHeaders($this->authHeaders($method, $token))
             ->post($this->baseUrl($method).'/tokenized/checkout/create', [
+                // mode "0011" = Checkout (URL): a one-off payment with no
+                // pre-established payer agreement — the right mode here,
+                // since a guardian pays once per fee assignment rather than
+                // authorizing recurring charges.
+                'mode'                  => '0011',
+                // Required by bKash but merely an opaque reference on this
+                // flow (no wallet-number prefill needed) — the intent's own
+                // token keeps it unique without collecting the guardian's
+                // number up front.
+                'payerReference'        => $intent->token,
                 'amount'                => (string) $intent->amount,
                 'currency'              => 'BDT',
                 'intent'                => 'sale',

@@ -70,6 +70,17 @@ class FeePaymentIntentService
     public function complete(FeePaymentIntent $intent, ?string $gatewayReference, array $raw = []): FeePayment
     {
         return DB::transaction(function () use ($intent, $gatewayReference, $raw) {
+            // Gateways commonly deliver the browser return AND a server-side
+            // webhook for the same payment, potentially at the same moment.
+            // Re-read the intent under a row lock and bail out if another
+            // request already completed it, otherwise the student is charged
+            // twice for one online payment.
+            $locked = FeePaymentIntent::lockForUpdate()->findOrFail($intent->getKey());
+
+            if ($locked->status === FeePaymentIntent::STATUS_COMPLETED && $locked->fee_payment_id) {
+                return FeePayment::findOrFail($locked->fee_payment_id);
+            }
+
             $payment = $this->fees->collect($intent->assignment, [
                 'amount'      => $intent->amount,
                 'method'      => $intent->method->name,
@@ -78,10 +89,10 @@ class FeePaymentIntentService
                 'received_by' => $intent->initiated_by,
             ]);
 
-            $intent->update([
+            $locked->update([
                 'status'            => FeePaymentIntent::STATUS_COMPLETED,
-                'gateway_reference' => $gatewayReference ?? $intent->gateway_reference,
-                'gateway_payload'   => $raw ? json_encode($raw) : $intent->gateway_payload,
+                'gateway_reference' => $gatewayReference ?? $locked->gateway_reference,
+                'gateway_payload'   => $raw ? json_encode($raw) : $locked->gateway_payload,
                 'fee_payment_id'    => $payment->id,
             ]);
 

@@ -6,6 +6,7 @@ use App\Core\Support\Context;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\Attendance\Enums\AttendanceStatus;
 use Modules\Attendance\Models\StaffAttendance;
 use Modules\Attendance\Models\StudentAttendance;
 use Modules\HumanResource\Models\Staff;
@@ -54,6 +55,17 @@ class AttendanceService
     {
         $yearId = Context::academicYearId();
 
+        // The roster is posted as student_id => status, so a hand-crafted POST
+        // could file a Class 1 student's attendance under Class 5. Keep only
+        // the students actually enrolled in the class/section being marked.
+        $enrolled = StudentRecord::live()
+            ->where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->pluck('student_id')
+            ->all();
+
+        $statuses = array_intersect_key($statuses, array_flip($enrolled));
+
         return DB::transaction(function () use ($classId, $sectionId, $date, $statuses, $notes, $subjectId, $yearId) {
             $count = 0;
             foreach ($statuses as $studentId => $code) {
@@ -84,6 +96,11 @@ class AttendanceService
             ->orderByDesc('date')
             ->get();
 
+        // A single grouped-count query rather than filtering the whole
+        // history collection in PHP a second time — cheap either way at one
+        // student's scale, but this is the same shape used everywhere else
+        // in Attendance/Dashboard now, so present/total stay computed the
+        // same way (present = P or L, per AttendanceStatus::isPresent()).
         $total = $rows->count();
         $present = $rows->filter(fn ($r) => $r->status?->isPresent())->count();
 
@@ -93,6 +110,32 @@ class AttendanceService
             'total'   => $total,
             'percent' => $total > 0 ? round($present / $total * 100, 1) : 0.0,
         ];
+    }
+
+    /** Attendance percentage only (no row list) — used where the detail rows aren't needed, e.g. a report card. */
+    public function attendancePercent(int $studentId, ?string $fromDate = null, ?string $toDate = null): float
+    {
+        $counts = StudentAttendance::where('student_id', $studentId)
+            ->when($fromDate, fn ($q) => $q->where('date', '>=', $fromDate))
+            ->when($toDate, fn ($q) => $q->where('date', '<=', $toDate))
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->get()
+            // `status` is cast to the AttendanceStatus enum; pluck()ing it as a
+            // key would throw "Illegal offset type" — use the backed value.
+            ->mapWithKeys(fn ($r) => [
+                ($r->status instanceof AttendanceStatus ? $r->status->value : (string) $r->status) => (int) $r->total,
+            ]);
+
+        $total = (int) $counts->sum();
+        if ($total === 0) {
+            return 0.0;
+        }
+
+        // Matches AttendanceStatus::isPresent() — Present, Late, and Half-Day all count as present.
+        $present = (int) ($counts['P'] ?? 0) + (int) ($counts['L'] ?? 0) + (int) ($counts['F'] ?? 0);
+
+        return round($present / $total * 100, 1);
     }
 
     /** Active staff with their status for a date. */

@@ -2,6 +2,7 @@
 
 namespace Modules\Payroll\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** An earning or deduction line of a salary template. */
 class SalaryComponent extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     public const TYPE_EARNING = 'earning';
     public const TYPE_DEDUCTION = 'deduction';

@@ -4,12 +4,23 @@ namespace Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Payroll\Models\SalaryComponent;
 use Modules\Payroll\Models\SalaryTemplate;
 use Modules\Payroll\Services\PayrollService;
 
-class SalaryTemplateController extends Controller
+class SalaryTemplateController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:payroll.view', only: ['index']),
+            new Middleware('permission:payroll.create', only: ['create', 'store']),
+            new Middleware('permission:payroll.edit', only: ['edit', 'update', 'destroy', 'addComponent', 'removeComponent']),
+        ];
+    }
+
     public function index(PayrollService $payroll)
     {
         $templates = SalaryTemplate::withCount('components')->orderBy('name')->get();

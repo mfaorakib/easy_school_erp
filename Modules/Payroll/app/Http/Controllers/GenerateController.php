@@ -4,11 +4,21 @@ namespace Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Payroll\Models\StaffSalary;
 use Modules\Payroll\Services\PayrollService;
 
-class GenerateController extends Controller
+class GenerateController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:payroll.view', only: ['create']),
+            new Middleware('permission:payroll.generate', only: ['store']),
+        ];
+    }
+
     public function create()
     {
         $assignedCount = StaffSalary::count();

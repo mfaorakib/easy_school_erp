@@ -4,13 +4,30 @@ namespace Modules\Dashboard\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Modules\Access\Enums\Role;
 use Modules\Dashboard\Models\Todo;
 use Modules\Dashboard\Services\DashboardService;
 
-class DashboardController extends Controller
+class DashboardController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:dashboard.view'),
+        ];
+    }
+
     public function index(DashboardService $dashboard)
     {
+        // Parents and students hold `dashboard.view` for their own portal, so
+        // permission alone let them land on the staff dashboard — empty of
+        // menu items, but not where they belong. Send them to their portal.
+        if (auth()->user()?->hasAnyRole([Role::Parents->value, Role::Student->value])) {
+            return redirect()->route('portal.dashboard');
+        }
+
         return view('dashboard::index', [
             'kpis'             => $dashboard->kpis(),
             'finance'          => $dashboard->finance(),

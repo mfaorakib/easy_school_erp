@@ -4,10 +4,19 @@ namespace Modules\Communication\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Communication\Models\Notice;
 
-class NoticeController extends Controller
+class NoticeController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:communication.notices'),
+        ];
+    }
+
     public function index()
     {
         return view('communication::notices.index', ['notices' => Notice::latest('notice_date')->get()]);

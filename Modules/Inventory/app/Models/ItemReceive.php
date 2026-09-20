@@ -2,13 +2,14 @@
 
 namespace Modules\Inventory\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ItemReceive extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'item_id', 'item_store_id', 'supplier_id', 'quantity', 'returned_quantity',
@@ -36,5 +37,10 @@ class ItemReceive extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->item?->name ?? '#'.$this->item_id).' (Voucher '.$this->voucher_no.')';
     }
 }

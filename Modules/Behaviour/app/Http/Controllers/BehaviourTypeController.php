@@ -4,10 +4,22 @@ namespace Modules\Behaviour\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Behaviour\Models\BehaviourType;
 
-class BehaviourTypeController extends Controller
+class BehaviourTypeController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:behaviour.view', only: ['index', 'show']),
+            new Middleware('permission:behaviour.create', only: ['create', 'store']),
+            new Middleware('permission:behaviour.edit', only: ['edit', 'update']),
+            new Middleware('permission:behaviour.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         return view('behaviour::types.index', ['types' => BehaviourType::orderBy('title')->get()]);

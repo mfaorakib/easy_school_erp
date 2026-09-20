@@ -4,13 +4,23 @@ namespace Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\HumanResource\Models\Staff;
 use Modules\Payroll\Models\SalaryTemplate;
 use Modules\Payroll\Models\StaffSalary;
 use Modules\Payroll\Services\PayrollService;
 
-class StaffSalaryController extends Controller
+class StaffSalaryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:payroll.view', only: ['index']),
+            new Middleware('permission:payroll.create', only: ['assign']),
+        ];
+    }
+
     public function index()
     {
         $staff = Staff::where('is_active', true)->orderBy('full_name')->get();

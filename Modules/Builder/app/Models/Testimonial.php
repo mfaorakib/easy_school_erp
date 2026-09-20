@@ -2,13 +2,14 @@
 
 namespace Modules\Builder\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A testimonial / review shown on the public site. */
 class Testimonial extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'name', 'designation', 'organization', 'photo_path', 'quote', 'rating', 'position', 'is_active',

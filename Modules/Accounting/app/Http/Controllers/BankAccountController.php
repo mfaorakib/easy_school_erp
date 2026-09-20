@@ -4,11 +4,23 @@ namespace Modules\Accounting\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
 
-class BankAccountController extends Controller
+class BankAccountController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:accounting.view', only: ['index']),
+            new Middleware('permission:accounting.create', only: ['create', 'store']),
+            new Middleware('permission:accounting.edit', only: ['edit', 'update']),
+            new Middleware('permission:accounting.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(AccountingService $accounting)
     {
         $accounts = BankAccount::orderBy('bank_name')->get();
@@ -70,7 +82,7 @@ class BankAccountController extends Controller
             'account_name'    => ['nullable', 'string', 'max:255'],
             'account_number'  => ['nullable', 'string', 'max:255'],
             'account_type'    => ['nullable', 'string', 'max:255'],
-            'opening_balance' => ['required', 'numeric'],
+            'opening_balance' => ['required', 'numeric', 'min:0'],
             'note'            => ['nullable', 'string'],
         ]);
     }

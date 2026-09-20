@@ -4,10 +4,20 @@ namespace Modules\Settings\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Settings\Services\SettingsService;
 
-class AppearanceController extends Controller
+class AppearanceController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:settings.view', only: ['edit']),
+            new Middleware('permission:settings.manage', only: ['update']),
+        ];
+    }
+
     public function edit(SettingsService $settings)
     {
         $s = $settings->group('appearance');

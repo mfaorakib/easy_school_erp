@@ -70,16 +70,21 @@ class ReportService
 
         $studentIds = $records->pluck('student_id')->all();
 
-        // status is an AttendanceStatus enum cast → compare on ->value.
+        // One grouped SQL count per (student, status) instead of loading
+        // every attendance row in the range and tallying in PHP — status is
+        // stored as a plain string column, so COUNT(*)+GROUP BY replaces the
+        // enum-cast row-by-row filter() calls exactly.
         $tallies = \Modules\Attendance\Models\StudentAttendance::query()
             ->whereIn('student_id', $studentIds)
             ->whereBetween('date', [$from, $to])
+            ->selectRaw('student_id, status, COUNT(*) as total')
+            ->groupBy('student_id', 'status')
             ->get()
             ->groupBy('student_id');
 
         $rows = $records->map(function ($r) use ($tallies) {
-            $rows = $tallies->get($r->student_id) ?? collect();
-            $count = fn (string $code) => $rows->filter(fn ($a) => $a->status?->value === $code)->count();
+            $counts = $tallies->get($r->student_id) ?? collect();
+            $count = fn (string $code) => (int) ($counts->firstWhere('status', $code)->total ?? 0);
 
             $p = $count('P'); $l = $count('L'); $a = $count('A'); $f = $count('F'); $h = $count('H');
             $marked = $p + $l + $a + $f; // holidays excluded from the rate denominator
@@ -132,11 +137,19 @@ class ReportService
             ->with('student')->orderBy('roll_no')->get()
             ->filter(fn ($r) => $r->student !== null);
 
+        // One query for every assignment across all students instead of one
+        // query per student — balance() itself stays untouched (its
+        // discount/fine/refund math is too load-bearing to re-derive in
+        // SQL), it's just fed pre-grouped, pre-eager-loaded assignments now.
+        $assignmentsByStudent = FeeAssignment::whereIn('student_id', $records->pluck('student_id'))
+            ->with(['master', 'discounts', 'payments'])
+            ->get()
+            ->groupBy('student_id');
+
         $rows = [];
         $totalDue = 0.0;
         foreach ($records as $r) {
-            $assignments = FeeAssignment::where('student_id', $r->student_id)
-                ->with(['master', 'discounts', 'payments'])->get();
+            $assignments = $assignmentsByStudent->get($r->student_id) ?? collect();
 
             $net = 0.0; $settled = 0.0; $due = 0.0;
             foreach ($assignments as $a) {

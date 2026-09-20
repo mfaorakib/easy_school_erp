@@ -27,7 +27,41 @@ class PromotionService
     {
         $result = ['promoted' => 0, 'graduated' => 0, 'skipped' => 0];
 
-        DB::transaction(function () use ($fromYearId, $toYearId, $items, $graduateAll, &$result) {
+        $studentIds = collect($items)->pluck('student_id')->filter()->map(fn ($id) => (int) $id)->unique();
+
+        // Bulk-loaded once for the whole batch instead of once per student
+        // inside promoteOne() — a promotion run touches every student in a
+        // class/section (tens to low thousands at year-end), and each of
+        // these was previously its own query per student.
+        $students = Student::whereIn('id', $studentIds)->get()->keyBy('id');
+        $preRecords = StudentRecord::allYears()
+            ->whereIn('student_id', $studentIds)
+            ->where('academic_year_id', $fromYearId)
+            ->where('is_promote', false)
+            ->get()->keyBy('student_id');
+
+        // The "already promoted into this exact target slot" and "roll
+        // already taken" checks both only ever look at the TARGET year, so
+        // one bulk read of that year's records (grouped below by the two
+        // shapes each check needs) replaces two queries per student.
+        $targetYearRecords = StudentRecord::allYears()
+            ->where('academic_year_id', $toYearId)
+            ->where('is_promote', false)
+            ->get();
+        $targetByStudentClassSection = $targetYearRecords
+            ->groupBy(fn ($r) => $r->student_id.':'.$r->class_id.':'.$r->section_id);
+        $targetRollTaken = $targetYearRecords
+            ->groupBy(fn ($r) => $r->class_id.':'.$r->section_id.':'.$r->roll_no);
+
+        // Mutated as students are promoted within the loop below, so a later
+        // item in the SAME batch still sees an earlier item's effect (two
+        // students in one promotion run landing on the same target roll, or
+        // the same student appearing twice, are caught exactly as they were
+        // when each check re-queried the database per student).
+        $seenSlots = $targetByStudentClassSection->keys()->flip();
+        $seenRolls = $targetRollTaken->keys()->flip();
+
+        DB::transaction(function () use ($fromYearId, $toYearId, $items, $graduateAll, $students, $preRecords, &$seenSlots, &$seenRolls, &$result) {
             foreach ($items as $item) {
                 if (empty($item['student_id'])) {
                     continue;
@@ -50,6 +84,10 @@ class PromotionService
                     $toYearId,
                     $item['roll_no'] ?? null,
                     $item['result'] ?? 'P',
+                    $students->get((int) $item['student_id']),
+                    $preRecords->get((int) $item['student_id']),
+                    $seenSlots,
+                    $seenRolls,
                 );
 
                 $outcome ? $result['promoted']++ : $result['skipped']++;
@@ -59,47 +97,35 @@ class PromotionService
         return $result;
     }
 
-    private function promoteOne(int $studentId, int $classId, int $sectionId, int $fromYearId, int $toYearId, ?int $rollNo, string $result): bool
-    {
-        // 1. Duplicate check — already promoted into the target slot?
-        $already = StudentRecord::allYears()
-            ->where('student_id', $studentId)
-            ->where('academic_year_id', $toYearId)
-            ->where('class_id', $classId)
-            ->where('section_id', $sectionId)
-            ->where('is_promote', false)
-            ->exists();
+    private function promoteOne(
+        int $studentId,
+        int $classId,
+        int $sectionId,
+        int $fromYearId,
+        int $toYearId,
+        ?int $rollNo,
+        string $result,
+        ?Student $student,
+        ?StudentRecord $preRecord,
+        \Illuminate\Support\Collection &$seenSlots,
+        \Illuminate\Support\Collection &$seenRolls,
+    ): bool {
+        $slotKey = "{$studentId}:{$classId}:{$sectionId}";
+        $rollKey = "{$classId}:{$sectionId}:{$rollNo}";
 
-        if ($already) {
+        // 1. Duplicate check — already promoted into the target slot?
+        if ($seenSlots->has($slotKey)) {
             return false;
         }
 
         // 2. Roll clash when a roll was explicitly supplied.
-        if ($rollNo !== null) {
-            $taken = StudentRecord::allYears()
-                ->where('academic_year_id', $toYearId)
-                ->where('class_id', $classId)
-                ->where('section_id', $sectionId)
-                ->where('roll_no', $rollNo)
-                ->exists();
-
-            if ($taken) {
-                throw ValidationException::withMessages([
-                    'roll_no' => "Roll no {$rollNo} already exists in the target class/section.",
-                ]);
-            }
+        if ($rollNo !== null && $seenRolls->has($rollKey)) {
+            throw ValidationException::withMessages([
+                'roll_no' => "Roll no {$rollNo} already exists in the target class/section.",
+            ]);
         }
 
-        // 3. Previous live enrollment.
-        $preRecord = StudentRecord::allYears()
-            ->where('student_id', $studentId)
-            ->where('academic_year_id', $fromYearId)
-            ->where('is_promote', false)
-            ->first();
-
-        $student = Student::find($studentId);
-
-        // 4. Audit snapshot.
+        // 3 & 4. Audit snapshot, from the preloaded student/prior-record.
         StudentPromotion::create([
             'student_id'          => $studentId,
             'previous_class_id'   => $preRecord?->class_id,
@@ -117,7 +143,7 @@ class PromotionService
         ]);
 
         // 5. New enrolment for the target year (live).
-        $this->enrollment->enroll(
+        $newRecord = $this->enrollment->enroll(
             studentId: $studentId,
             classId:   $classId,
             sectionId: $sectionId,
@@ -126,6 +152,13 @@ class PromotionService
             isDefault: true,
             isPromote: false,
         );
+
+        // Record this promotion's effect so a LATER item in the same batch
+        // sees it — enroll() may have auto-assigned the roll (when $rollNo
+        // was null), so the key uses what was actually assigned, not the
+        // input.
+        $seenSlots->put($slotKey, true);
+        $seenRolls->put("{$classId}:{$sectionId}:{$newRecord->roll_no}", true);
 
         // 6. Old record becomes historical.
         $preRecord?->update(['is_promote' => true]);

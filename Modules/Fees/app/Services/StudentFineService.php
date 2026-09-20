@@ -78,7 +78,7 @@ class StudentFineService
     }
 
     /** Fines list filtered by student class/section and collection status. */
-    public function filterStudentFines(?int $classId, ?int $sectionId, ?string $status): \Illuminate\Support\Collection
+    public function filterStudentFines(?int $classId, ?int $sectionId, ?string $status): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
         $query = StudentFine::with([
             'student.records' => fn ($q) => $q->live()->with(['schoolClass', 'section']),
@@ -97,18 +97,6 @@ class StudentFineService
             $query->where('is_collected', false);
         }
 
-        return $query->get();
-    }
-
-    /** Active students for the picker/filter, optionally narrowed to a class/section. */
-    public function studentsForFilter(?int $classId, ?int $sectionId): \Illuminate\Support\Collection
-    {
-        return Student::where('is_active', true)
-            ->with(['records' => fn ($q) => $q->live()->with(['schoolClass', 'section'])])
-            ->when($classId, fn ($q) => $q->whereHas('records', fn ($q2) => $q2->live()
-                ->where('class_id', $classId)
-                ->when($sectionId, fn ($q3) => $q3->where('section_id', $sectionId))))
-            ->orderBy('full_name')
-            ->get();
+        return $query->paginate(20)->withQueryString();
     }
 }

@@ -4,13 +4,25 @@ namespace Modules\FrontOffice\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\FrontOffice\Models\AdmissionEnquiry;
 use Modules\FrontOffice\Services\FrontOfficeService;
 use Modules\HumanResource\Models\Staff;
 
-class EnquiryController extends Controller
+class EnquiryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:front_office.view', only: ['index', 'show']),
+            new Middleware('permission:front_office.create', only: ['create', 'store']),
+            new Middleware('permission:front_office.edit', only: ['edit', 'update', 'addFollowup']),
+            new Middleware('permission:front_office.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $enquiries = AdmissionEnquiry::with(['schoolClass', 'assignee'])
@@ -96,7 +108,7 @@ class EnquiryController extends Controller
             'class_id'            => ['nullable', 'exists:classes,id'],
             'source'              => ['nullable', 'string', 'max:255'],
             'no_of_child'         => ['nullable', 'integer', 'min:1'],
-            'enquiry_date'        => ['required', 'date'],
+            'enquiry_date'        => ['required', 'date', 'before_or_equal:today'],
             'next_follow_up_date' => ['nullable', 'date'],
             'assigned_to'         => ['nullable', 'exists:staff,id'],
             'status'              => ['required', 'in:active,won,lost'],

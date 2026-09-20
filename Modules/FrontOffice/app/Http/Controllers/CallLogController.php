@@ -4,10 +4,22 @@ namespace Modules\FrontOffice\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\FrontOffice\Models\PhoneCallLog;
 
-class CallLogController extends Controller
+class CallLogController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:front_office.view', only: ['index']),
+            new Middleware('permission:front_office.create', only: ['create', 'store']),
+            new Middleware('permission:front_office.edit', only: ['edit', 'update']),
+            new Middleware('permission:front_office.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $logs = PhoneCallLog::latest('call_date')->latest('id')->get();
@@ -54,7 +66,8 @@ class CallLogController extends Controller
             'name'                => ['required', 'string', 'max:255'],
             'phone'               => ['required', 'string', 'max:40'],
             'call_type'           => ['required', 'in:incoming,outgoing'],
-            'call_date'           => ['required', 'date'],
+            // A record of something that already happened — a future date is a typo.
+            'call_date'           => ['required', 'date', 'before_or_equal:today'],
             'call_duration'       => ['nullable', 'string', 'max:40'],
             'description'         => ['nullable', 'string'],
             'next_follow_up_date' => ['nullable', 'date'],

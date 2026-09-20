@@ -3,6 +3,7 @@
 namespace Modules\Lesson\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ use Modules\HumanResource\Models\Staff;
 
 class Lesson extends Model
 {
-    use BelongsToAcademicYear;
+    use BelongsToAcademicYear, LogsActivity;
 
     protected $fillable = [
         'class_id', 'section_id', 'subject_id', 'teacher_id', 'title',

@@ -2,7 +2,9 @@
 @section('title', __('ui.results'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.results') }}</h1></div>
+<div class="page-head"><h1>{{ __('ui.results') }}</h1>
+    <a href="{{ route('exam.tabulationSheet.index') }}" class="btn btn-ghost">{{ __('ui.tabulation_sheet') }}</a>
+</div>
 
 <div class="card">
     <form method="GET" action="{{ route('exam.results.index') }}">
@@ -42,7 +44,7 @@
     <table>
         <thead><tr>
             <th>{{ __('ui.position') }}</th><th>{{ __('ui.name') }}</th><th>Total</th>
-            <th>{{ __('ui.gpa') }}</th><th>{{ __('ui.grade') }}</th><th>{{ __('ui.result') }}</th>
+            <th>{{ __('ui.gpa') }}</th><th>{{ __('ui.grade') }}</th><th>{{ __('ui.result') }}</th><th></th>
         </tr></thead>
         <tbody>
         @foreach($results as $r)
@@ -53,6 +55,7 @@
                 <td>{{ number_format($r->gpa, 2) }}</td>
                 <td><span class="badge">{{ $r->grade ?? '—' }}</span></td>
                 <td>{!! $r->is_pass ? '<span class="badge" style="color:var(--success)">'.__('ui.pass').'</span>' : '<span class="badge" style="color:var(--danger)">'.__('ui.fail').'</span>' !!}</td>
+                <td><a href="{{ route('exam.progressReport.show', [$examId, $r]) }}" class="btn btn-sm btn-ghost" target="_blank">{{ __('ui.progress_report') }}</a></td>
             </tr>
         @endforeach
         </tbody>

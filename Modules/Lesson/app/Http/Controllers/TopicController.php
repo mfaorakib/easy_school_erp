@@ -4,12 +4,24 @@ namespace Modules\Lesson\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Lesson\Models\Lesson;
 use Modules\Lesson\Models\LessonTopic;
 use Modules\Lesson\Services\LessonService;
 
-class TopicController extends Controller
+class TopicController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:lesson.view', only: ['index']),
+            new Middleware('permission:lesson.create', only: ['store']),
+            new Middleware('permission:lesson.edit', only: ['toggle']),
+            new Middleware('permission:lesson.delete', only: ['destroy']),
+        ];
+    }
+
     public function __construct(private readonly LessonService $service) {}
 
     public function index(Request $request)

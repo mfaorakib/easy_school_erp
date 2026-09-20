@@ -28,6 +28,7 @@ class PermissionRegistry
                 'roles.delete'  => 'Delete custom roles',
                 'users.view'    => 'View user accounts',
                 'users.assign_role' => 'Assign roles to a user',
+                'activity_log.view' => 'View the admin activity/audit log',
             ],
             'Dashboard & Reports' => [
                 'dashboard.view' => 'View the admin dashboard',
@@ -77,6 +78,11 @@ class PermissionRegistry
                 'fees.collect'         => 'Collect a fee payment',
                 'fees.discounts.attach' => 'Attach/remove discounts and scholarships',
                 'fees.intents.confirm' => 'Confirm/reject online payment intents',
+            ],
+            'Stipends & Scholarships' => [
+                'stipends.view'     => 'View stipend programmes, awards and disbursement reports',
+                'stipends.manage'   => 'Create/edit stipend programmes and award them to students',
+                'stipends.disburse' => 'Record a stipend payment to a student',
             ],
             'Fee Setup' => [
                 'fees.masters.view'   => 'View fee groups/types/masters',
@@ -207,6 +213,34 @@ class PermissionRegistry
                 'builder.pages.delete'    => 'Delete pages/sections',
                 'builder.settings.manage' => 'Manage site settings, menus, sliders',
                 'builder.messages.view'   => 'View contact/newsletter submissions',
+            ],
+            'Fixed Assets' => [
+                'assets.view'           => 'View the fixed asset register',
+                'assets.create'         => 'Register new assets',
+                'assets.edit'           => 'Edit assets, mark under repair/disposed',
+                'assets.delete'         => 'Delete assets',
+                'assets.masters.view'   => 'View asset categories/locations',
+                'assets.masters.create' => 'Create asset categories/locations',
+                'assets.masters.edit'   => 'Edit asset categories/locations',
+                'assets.masters.delete' => 'Delete asset categories/locations',
+            ],
+            'Alumni' => [
+                'alumni.view'   => 'View alumni records',
+                'alumni.create' => 'Register alumni',
+                'alumni.edit'   => 'Edit alumni records',
+                'alumni.delete' => 'Delete alumni records',
+            ],
+            'Biometric Attendance' => [
+                'biometric.view'   => 'View biometric devices, mappings, and punch logs',
+                'biometric.create' => 'Add devices and map device users to students/staff',
+                'biometric.edit'   => 'Edit devices, test connections, trigger sync, edit thresholds',
+                'biometric.delete' => 'Delete devices and mappings',
+            ],
+            'Question Bank' => [
+                'qbank.view'   => 'View chapters, questions, uploads, and papers',
+                'qbank.create' => 'Add chapters/questions, upload PDFs for AI generation, create papers',
+                'qbank.edit'   => 'Edit questions/chapters, approve AI-drafted questions, edit AI settings',
+                'qbank.delete' => 'Delete chapters, questions, uploads, and papers',
             ],
             'System Settings' => [
                 'settings.view'   => 'View general/localization/email/SMS/appearance settings',

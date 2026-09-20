@@ -4,11 +4,23 @@ namespace Modules\FrontOffice\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\FrontOffice\Models\Visitor;
 use Modules\FrontOffice\Services\FrontOfficeService;
 
-class VisitorController extends Controller
+class VisitorController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:front_office.view', only: ['index']),
+            new Middleware('permission:front_office.create', only: ['create', 'store']),
+            new Middleware('permission:front_office.edit', only: ['edit', 'update', 'checkout']),
+            new Middleware('permission:front_office.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $visitors = Visitor::latest('visit_date')->latest('id')->get();
@@ -65,7 +77,8 @@ class VisitorController extends Controller
             'to_meet'      => ['nullable', 'string', 'max:255'],
             'id_card'      => ['nullable', 'string', 'max:100'],
             'no_of_person' => ['nullable', 'integer', 'min:1'],
-            'visit_date'   => ['required', 'date'],
+            // A record of something that already happened — a future date is a typo.
+            'visit_date'   => ['required', 'date', 'before_or_equal:today'],
             'in_time'      => ['nullable'],
             'out_time'     => ['nullable'],
             'note'         => ['nullable', 'string', 'max:255'],

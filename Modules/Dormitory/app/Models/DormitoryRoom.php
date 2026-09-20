@@ -2,6 +2,7 @@
 
 namespace Modules\Dormitory\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Core\Support\Context;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DormitoryRoom extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = ['dormitory_id', 'room_type_id', 'room_no', 'capacity', 'cost', 'is_active'];
 
@@ -42,5 +43,10 @@ class DormitoryRoom extends Model
     public function getFreeBedsAttribute(): int
     {
         return max(0, (int) $this->capacity - $this->occupancy);
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->dormitory?->name ?? '#'.$this->dormitory_id).' — Room '.$this->room_no;
     }
 }

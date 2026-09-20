@@ -2,6 +2,7 @@
 
 namespace Modules\Builder\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,7 +11,7 @@ use Modules\Builder\Services\BuilderService;
 /** A typed content section. `data` holds content fields; `settings` holds style. */
 class CmsBlock extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = ['page_id', 'type', 'position', 'data', 'settings', 'is_visible'];
 
@@ -93,5 +94,16 @@ class CmsBlock extends Model
             'align'   => $align,
             'anchor'  => $s['anchor'] ?? null,
         ];
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->type.' block on page #'.$this->page_id;
+    }
+
+    /** Skip the large content/style JSON in the change diff — only note that a block was edited. */
+    public function activityLoggableFillable(): array
+    {
+        return array_diff($this->getFillable(), ['data', 'settings']);
     }
 }

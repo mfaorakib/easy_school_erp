@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Accounting\Services\AccountingService;
 use Modules\Payroll\Models\Payslip;
+use Modules\Payroll\Models\PayslipItem;
+use Modules\Payroll\Models\SalaryAdvance;
 use Modules\Payroll\Models\SalaryTemplate;
 use Modules\Payroll\Models\StaffSalary;
 
@@ -113,20 +115,118 @@ class PayrollService
     }
 
     /**
-     * Generate payslips for every staff member with an assigned template for a
-     * period. Returns the number of payslips created (skips already-generated).
+     * Generate payslips for every staff member with an assigned template for
+     * a period. Returns the number of payslips created (skips already-
+     * generated).
+     *
+     * Same result as calling generateFor() once per staff member, but in a
+     * fixed handful of queries instead of ~5-8 PER staff member (template +
+     * components lookup, existence check, outstanding-advance sum, then a
+     * create() per payslip + one more per line item) — at a few hundred
+     * staff that was several thousand queries in one request; this is
+     * effectively 6 queries total plus two bulk inserts, regardless of
+     * headcount.
      */
     public function generateBatch(string $period): int
     {
-        $staffIds = StaffSalary::pluck('staff_id');
-        $count = 0;
-        foreach ($staffIds as $staffId) {
-            if ($this->generateFor($staffId, $period)) {
-                $count++;
-            }
+        $assignments = StaffSalary::with('template.components')->get()->filter(fn ($a) => $a->template);
+        if ($assignments->isEmpty()) {
+            return 0;
         }
 
-        return $count;
+        $staffIds = $assignments->pluck('staff_id');
+
+        // withTrashed(): a soft-deleted payslip still occupies the
+        // (staff_id, period) UNIQUE index slot — see generateFor()'s
+        // comment on the same check.
+        $alreadyGenerated = Payslip::withTrashed()->where('period', $period)
+            ->whereIn('staff_id', $staffIds)->pluck('staff_id')->flip();
+
+        $toGenerate = $assignments->reject(fn ($a) => $alreadyGenerated->has($a->staff_id));
+        if ($toGenerate->isEmpty()) {
+            return 0;
+        }
+
+        // One SUM query per staff (via a single grouped query) instead of
+        // one per staff via outstandingFor()'s own query.
+        $outstandingByStaff = SalaryAdvance::outstanding()
+            ->whereIn('staff_id', $toGenerate->pluck('staff_id'))
+            ->selectRaw('staff_id, SUM(amount - recovered_amount) as total')
+            ->groupBy('staff_id')
+            ->pluck('total', 'staff_id');
+
+        $yearId = Context::academicYearId();
+        $generatedBy = Auth::id();
+        $now = now();
+
+        return DB::transaction(function () use ($toGenerate, $period, $outstandingByStaff, $yearId, $generatedBy, $now) {
+            $payslipRows = [];
+            $itemsByStaff = [];
+
+            foreach ($toGenerate as $assignment) {
+                $totals = $this->templateTotals($assignment->template);
+                $outstanding = round((float) ($outstandingByStaff[$assignment->staff_id] ?? 0), 2);
+                $advanceDeduction = round(min($outstanding, $totals['net']), 2);
+
+                $payslipRows[] = [
+                    'staff_id'           => $assignment->staff_id,
+                    'salary_template_id' => $assignment->salary_template_id,
+                    'period'             => $period,
+                    'basic_salary'       => $totals['basic'],
+                    'gross_earnings'     => $totals['gross'],
+                    'total_deductions'   => $totals['deductions'],
+                    'net_pay'            => $totals['net'],
+                    'advance_deduction'  => $advanceDeduction,
+                    'status'             => Payslip::STATUS_GENERATED,
+                    'generated_by'       => $generatedBy,
+                    'academic_year_id'   => $yearId,
+                    'created_at'         => $now,
+                    'updated_at'         => $now,
+                ];
+
+                // Keyed by staff_id (unique per this batch, since each staff
+                // gets at most one payslip per period) so the items can be
+                // matched back up to the payslip id each insert() returns.
+                $itemsByStaff[$assignment->staff_id] = [
+                    ['name' => 'Basic Salary', 'type' => 'earning', 'amount' => $totals['basic']],
+                    ...$totals['items'],
+                ];
+            }
+
+            Payslip::insert($payslipRows);
+
+            // insertGetId() isn't available for a multi-row insert, so the
+            // newly-created payslip ids are read back by (staff_id, period)
+            // — unique per this batch — rather than assuming a contiguous
+            // auto-increment range (unsafe under concurrent inserts).
+            $newPayslipIds = Payslip::where('period', $period)
+                ->whereIn('staff_id', array_keys($itemsByStaff))
+                ->pluck('id', 'staff_id');
+
+            $itemRows = [];
+            foreach ($itemsByStaff as $staffId => $items) {
+                $payslipId = $newPayslipIds[$staffId] ?? null;
+                if (! $payslipId) {
+                    continue;
+                }
+                foreach ($items as $item) {
+                    $itemRows[] = [
+                        'payslip_id' => $payslipId,
+                        'name'       => $item['name'],
+                        'type'       => $item['type'],
+                        'amount'     => $item['amount'],
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+            }
+
+            if (! empty($itemRows)) {
+                PayslipItem::insert($itemRows);
+            }
+
+            return count($payslipRows);
+        });
     }
 
     public function markPaid(Payslip $payslip, string $method = 'cash', ?string $date = null, ?int $bankAccountId = null): Payslip

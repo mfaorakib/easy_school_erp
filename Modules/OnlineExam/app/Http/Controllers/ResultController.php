@@ -4,12 +4,22 @@ namespace Modules\OnlineExam\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\OnlineExam\Models\OnlineExam;
 use Modules\OnlineExam\Models\OnlineExamAttempt;
 use Modules\OnlineExam\Services\OnlineExamService;
 
-class ResultController extends Controller
+class ResultController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:online_exam.view', only: ['index', 'show']),
+            new Middleware('permission:online_exam.edit', only: ['mark']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $exams = OnlineExam::latest()->get();

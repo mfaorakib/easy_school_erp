@@ -4,13 +4,23 @@ namespace Modules\Wallet\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Wallet\Models\Wallet;
 use Modules\Wallet\Models\WalletTransaction;
 use Modules\Wallet\Services\WalletService;
 use RuntimeException;
 
-class TransactionController extends Controller
+class TransactionController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:wallet.view', only: ['index']),
+            new Middleware('permission:wallet.manage', only: ['store']),
+        ];
+    }
+
     public function __construct(private readonly WalletService $service) {}
 
     public function index()
@@ -28,7 +38,8 @@ class TransactionController extends Controller
             'type'          => ['required', 'in:credit,debit'],
             'amount'        => ['required', 'numeric', 'min:0.01'],
             'note'          => ['nullable', 'string', 'max:255'],
-            'transacted_on' => ['required', 'date'],
+            // A record of something that already happened — a future date is a typo.
+            'transacted_on' => ['required', 'date', 'before_or_equal:today'],
         ]);
 
         $wallet = Wallet::findOrFail($data['wallet_id']);

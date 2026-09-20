@@ -4,28 +4,45 @@ namespace Modules\Accounting\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Accounting\Models\AccountHead;
 use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
 
-class TransactionController extends Controller
+class TransactionController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:accounting.view', only: ['index']),
+            new Middleware('permission:accounting.create', only: ['create', 'store']),
+            new Middleware('permission:accounting.edit', only: ['edit', 'update']),
+            new Middleware('permission:accounting.delete', only: ['destroy']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $type = $this->type($request);
         $from = $request->input('from');
         $to = $request->input('to');
 
-        $transactions = AccountTransaction::type($type)
-            ->with(['head', 'bankAccount'])
+        $query = AccountTransaction::type($type)
             ->when($from, fn ($q) => $q->whereDate('transaction_date', '>=', $from))
-            ->when($to, fn ($q) => $q->whereDate('transaction_date', '<=', $to))
+            ->when($to, fn ($q) => $q->whereDate('transaction_date', '<=', $to));
+
+        // Sum over the full filtered set BEFORE paginate() narrows the
+        // query to one page — the badge must total every matching
+        // transaction, not just the 20 shown.
+        $total = (clone $query)->sum('amount');
+
+        $transactions = $query->with(['head', 'bankAccount'])
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
-            ->get();
-
-        $total = $transactions->sum('amount');
+            ->paginate(20)
+            ->withQueryString();
 
         return view('accounting::transactions.index', compact('type', 'transactions', 'total', 'from', 'to'));
     }
@@ -115,8 +132,9 @@ class TransactionController extends Controller
             'account_head_id' => ['required', 'exists:account_heads,id'],
             'bank_account_id' => ['nullable', 'exists:bank_accounts,id'],
             'title'           => ['required', 'string', 'max:255'],
-            'amount'          => ['required', 'numeric', 'min:0'],
-            'transaction_date' => ['required', 'date'],
+            'amount'          => ['required', 'numeric', 'min:0.01'],
+            // A record of something that already happened — a future date is a typo.
+            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
             'payment_method'  => ['required', 'string', 'max:30'],
             'reference'       => ['nullable', 'string', 'max:255'],
             'note'            => ['nullable', 'string'],

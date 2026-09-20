@@ -4,10 +4,19 @@ namespace Modules\Builder\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\Builder\Models\SiteSetting;
 
-class SettingController extends Controller
+class SettingController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:builder.settings.manage'),
+        ];
+    }
+
     public function edit()
     {
         $settings = SiteSetting::current();

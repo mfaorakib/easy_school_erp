@@ -21,6 +21,7 @@
     @if($menu->items->isEmpty())
         <div class="empty">{{ __('ui.no_records') }}</div>
     @else
+    <div class="overflow-x-auto">
     <table>
         <thead>
             <tr>
@@ -92,6 +93,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
     @endif
 
     <form method="POST" action="{{ route('builder.menus.items.add', $menu) }}">

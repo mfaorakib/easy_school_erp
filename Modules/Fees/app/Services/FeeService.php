@@ -4,9 +4,13 @@ namespace Modules\Fees\Services;
 
 use App\Core\Support\Context;
 use App\Models\User;
+use App\Notifications\FeePaymentReceived;
+use App\Notifications\PaymentConfirmedForGuardian;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\Access\Enums\Role;
 use Modules\Accounting\Services\AccountingService;
 use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeeCarryForward;
@@ -69,9 +73,14 @@ class FeeService
     {
         $on ??= now();
         $assignment->loadMissing(['master', 'discounts', 'payments']);
-        $master = $assignment->master;
+        // A master soft-deleted before the delete guard existed leaves its
+        // assignments orphaned. Fall back to the trashed row so the amount is
+        // still real — a missing master must never silently read as due = 0,
+        // and must never 500 the collect page either.
+        $master = $assignment->master
+            ?? FeeMaster::withTrashed()->find($assignment->fee_master_id);
 
-        $amount   = (float) $master->amount;
+        $amount   = (float) ($master->amount ?? 0);
         $discount = $assignment->discounts->sum(fn ($d) => $d->resolve($amount));
         $net      = max(0, round($amount - $discount, 2));
 
@@ -91,7 +100,7 @@ class FeeService
         $settled           = round($paid + $payDiscount - $principalRefunded, 2);
         $due               = max(0, round($net - $settled, 2));
 
-        $fineDue = $due > 0 ? $master->fineFor($on) : 0.0;
+        $fineDue = $due > 0 && $master ? $master->fineFor($on) : 0.0;
 
         // Check "fully settled" BEFORE "nothing paid" — a 100% waiver (net 0)
         // owes nothing and must read as paid, not stuck on unpaid.
@@ -131,6 +140,17 @@ class FeeService
     public function collect(FeeAssignment $assignment, array $data): FeePayment
     {
         return DB::transaction(function () use ($assignment, $data) {
+            // Double-submit guard (a double-clicked Save, or a retried POST):
+            // an identical payment — same assignment, amount and date, and the
+            // same non-empty reference — recorded within the last minute is
+            // almost certainly the same collection arriving twice, so return
+            // the original receipt instead of billing the student again.
+            // Mirrors Payroll's isPaid() guard against double salary payment.
+            $duplicate = $this->findRecentDuplicate($assignment, $data);
+            if ($duplicate) {
+                return $duplicate;
+            }
+
             $payment = $assignment->payments()->create([
                 'receipt_no'  => $this->generateReceiptNo(),
                 'amount'      => $data['amount'] ?? 0,
@@ -155,8 +175,43 @@ class FeeService
 
             $assignment->update(['status' => $this->balance($assignment->fresh())['status']]);
 
+            $recipients = User::role([Role::SuperAdmin->value, Role::Admin->value, Role::Accountant->value])->get();
+            Notification::send($recipients, new FeePaymentReceived($payment));
+
+            $student = $assignment->student()->with('guardian.user', 'user')->first();
+            $payerUsers = collect([$student?->user, $student?->guardian?->user])->filter()->unique('id');
+            if ($payerUsers->isNotEmpty()) {
+                Notification::send($payerUsers, new PaymentConfirmedForGuardian($payment));
+            }
+
             return $payment;
         });
+    }
+
+    /**
+     * An identical payment against the same assignment recorded moments ago.
+     * Only treats it as a repeat when the amount, paid-on date and reference
+     * all match, so two genuinely separate instalments of the same size are
+     * still recorded separately as long as they carry different references —
+     * or are more than a minute apart.
+     */
+    private function findRecentDuplicate(FeeAssignment $assignment, array $data): ?FeePayment
+    {
+        $reference = trim((string) ($data['reference'] ?? ''));
+        $amount    = round((float) ($data['amount'] ?? 0), 2);
+        $paidOn    = $data['paid_on'] ?? now()->toDateString();
+
+        return $assignment->payments()
+            ->where('amount', $amount)
+            ->whereDate('paid_on', $paidOn)
+            ->when(
+                $reference !== '',
+                fn ($q) => $q->where('reference', $reference),
+                fn ($q) => $q->where(fn ($w) => $w->whereNull('reference')->orWhere('reference', '')),
+            )
+            ->where('created_at', '>=', now()->subMinute())
+            ->latest('id')
+            ->first();
     }
 
     /**
@@ -168,13 +223,23 @@ class FeeService
      */
     public function refund(FeePayment $payment, float $amount, string $reason): void
     {
-        $refundable = $payment->refundableAmount();
-        if ($amount <= 0 || $amount > $refundable) {
-            throw new \RuntimeException("Refund amount must be between 0.01 and {$refundable}.");
+        if ($amount <= 0) {
+            throw new \RuntimeException('Refund amount must be greater than zero.');
         }
 
         DB::transaction(function () use ($payment, $amount, $reason) {
-            $payment->increment('refunded_amount', $amount);
+            // The refundable check belongs INSIDE the transaction, on a locked
+            // row: read outside it, two concurrent refunds could both see the
+            // full refundable amount and together refund more than was paid.
+            $locked     = FeePayment::lockForUpdate()->findOrFail($payment->getKey());
+            $refundable = $locked->refundableAmount();
+
+            if ($amount > $refundable) {
+                throw new \RuntimeException("Refund amount must be between 0.01 and {$refundable}.");
+            }
+
+            $locked->increment('refunded_amount', $amount);
+            $payment->refresh();
 
             $original = $this->accounting->transactionFor('fees', $payment->id);
             if ($original) {
@@ -232,10 +297,44 @@ class FeeService
     /** All fee assignments for a student in the active year, with balances. */
     public function studentLedger(int $studentId): array
     {
-        return FeeAssignment::where('student_id', $studentId)
+        return $this->ledgersFor([$studentId])[$studentId] ?? [];
+    }
+
+    /**
+     * Same ledger as studentLedger(), for many students in ONE query instead
+     * of one query per student — used by the fee-collect search results
+     * "due" worklist column, which previously called studentLedger() per
+     * row (N+1: a 50-student class search meant 50+ queries). Reuses the
+     * exact same balance() math per assignment so the totals can never
+     * drift from what the single-student ledger view shows.
+     *
+     * @param  array<int>  $studentIds
+     * @return array<int, array<int, array{assignment: FeeAssignment, balance: array}>> keyed by student_id
+     */
+    public function ledgersFor(array $studentIds): array
+    {
+        if (empty($studentIds)) {
+            return [];
+        }
+
+        return FeeAssignment::whereIn('student_id', $studentIds)
             ->with(['master.group', 'master.type', 'discounts', 'payments'])
             ->get()
-            ->map(fn ($a) => ['assignment' => $a, 'balance' => $this->balance($a)])
+            ->groupBy('student_id')
+            ->map(fn ($assignments) => $assignments
+                ->map(fn ($a) => ['assignment' => $a, 'balance' => $this->balance($a)])
+                ->all())
             ->all();
+    }
+
+    /** Total outstanding due for many students in ONE query — see ledgersFor(). */
+    public function totalDueFor(array $studentIds): array
+    {
+        $ledgers = $this->ledgersFor($studentIds);
+
+        return array_map(
+            fn ($ledger) => collect($ledger)->sum(fn ($row) => $row['balance']['due']),
+            $ledgers,
+        );
     }
 }

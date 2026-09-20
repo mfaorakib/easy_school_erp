@@ -9,8 +9,12 @@ use Modules\Fees\Http\Controllers\FeeGroupController;
 use Modules\Fees\Http\Controllers\FeeMasterController;
 use Modules\Fees\Http\Controllers\FeePaymentIntentController;
 use Modules\Fees\Http\Controllers\FeePaymentReceiptController;
+use Modules\Fees\Http\Controllers\FeeReceiptTemplateController;
 use Modules\Fees\Http\Controllers\FeeRefundController;
 use Modules\Fees\Http\Controllers\FeeTypeController;
+use Modules\Fees\Http\Controllers\StipendAwardController;
+use Modules\Fees\Http\Controllers\StipendProgramController;
+use Modules\Fees\Http\Controllers\StipendReportController;
 use Modules\Fees\Http\Controllers\StudentFineController;
 
 Route::middleware('auth')->prefix('fees')->name('fees.')->group(function () {
@@ -29,6 +33,30 @@ Route::middleware('auth')->prefix('fees')->name('fees.')->group(function () {
     Route::post('assignments/{assignment}/discounts', [FeeAdjustmentController::class, 'attach'])->name('assignments.discounts.attach');
     Route::delete('assignments/{assignment}/discounts/{discount}', [FeeAdjustmentController::class, 'detach'])->name('assignments.discounts.detach');
 
+    /*
+     * Stipends / scholarships — money PAID OUT to students (the government
+     * upobritti, trust funds, school awards), as opposed to fee discounts which
+     * only reduce what a student owes. Kept inside the Fees module because it is
+     * the same staff and the same ledger, but with its own permissions.
+     */
+    Route::prefix('stipends')->name('stipends.')->group(function () {
+        Route::resource('programs', StipendProgramController::class)
+            ->except('show')
+            ->parameters(['programs' => 'program']);
+
+        Route::get('awards', [StipendAwardController::class, 'index'])->name('awards.index');
+        Route::post('awards', [StipendAwardController::class, 'store'])->name('awards.store');
+        Route::post('awards/class', [StipendAwardController::class, 'awardClass'])->name('awards.class');
+        Route::get('awards/students', [StipendAwardController::class, 'students'])->name('awards.students');
+        Route::get('awards/{award}', [StipendAwardController::class, 'show'])->name('awards.show');
+        Route::put('awards/{award}', [StipendAwardController::class, 'update'])->name('awards.update');
+        Route::delete('awards/{award}', [StipendAwardController::class, 'destroy'])->name('awards.destroy');
+        Route::post('awards/{award}/disburse', [StipendAwardController::class, 'disburse'])->name('awards.disburse');
+
+        Route::get('report', [StipendReportController::class, 'index'])->name('report');
+        Route::get('report/export/{format}', [StipendReportController::class, 'export'])->name('report.export');
+    });
+
     // Online-payment intents awaiting manual (cash/bank/unintegrated mobile banking) confirmation (Agent 5)
     Route::get('intents', [FeePaymentIntentController::class, 'index'])->name('intents.index');
     Route::post('intents/{intent}/confirm', [FeePaymentIntentController::class, 'confirm'])->name('intents.confirm');
@@ -36,6 +64,11 @@ Route::middleware('auth')->prefix('fees')->name('fees.')->group(function () {
 
     // Printable receipt for any payment (Agent 5)
     Route::get('payments/{payment}/receipt', [FeePaymentReceiptController::class, 'show'])->name('payments.receipt');
+
+    // Receipt look-and-feel: logo, accent color, font, footer note, signature line.
+    Route::get('receipt-template', [FeeReceiptTemplateController::class, 'edit'])->name('receiptTemplate.edit');
+    Route::put('receipt-template', [FeeReceiptTemplateController::class, 'update'])->name('receiptTemplate.update');
+    Route::match(['post', 'put'], 'receipt-template/preview', [FeeReceiptTemplateController::class, 'preview'])->name('receiptTemplate.preview');
 
     // Refund part or all of an already-collected payment — posts a linked accounting adjustment, never edits the payment itself.
     Route::post('payments/{payment}/refund', [FeeRefundController::class, 'store'])->name('payments.refund');

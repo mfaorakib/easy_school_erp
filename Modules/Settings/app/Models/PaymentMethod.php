@@ -2,6 +2,7 @@
 
 namespace Modules\Settings\Models;
 
+use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class PaymentMethod extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     public const DRIVER_MANUAL = 'manual';
 
@@ -46,5 +47,11 @@ class PaymentMethod extends Model
     public function configValue(string $key, mixed $default = null): mixed
     {
         return data_get($this->config, $key, $default);
+    }
+
+    /** Never record gateway credentials in the activity log's change diff. */
+    public function activityLoggableFillable(): array
+    {
+        return array_diff($this->getFillable(), ['config']);
     }
 }

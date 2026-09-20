@@ -4,6 +4,8 @@ namespace Modules\Timetable\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
@@ -11,8 +13,16 @@ use Modules\HumanResource\Models\Staff;
 use Modules\Timetable\Models\Classroom;
 use Modules\Timetable\Services\TimetableService;
 
-class TimetableBuilderController extends Controller
+class TimetableBuilderController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:timetable.view', only: ['edit']),
+            new Middleware('permission:timetable.edit', only: ['update']),
+        ];
+    }
+
     public function edit(Request $request, TimetableService $timetable)
     {
         $classId = $request->integer('class_id') ?: null;

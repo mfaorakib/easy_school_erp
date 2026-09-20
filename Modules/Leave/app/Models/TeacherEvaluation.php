@@ -3,6 +3,7 @@
 namespace Modules\Leave\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Modules\HumanResource\Models\Staff;
 /** A teacher evaluation with JSON criteria + average score. Year-scoped. */
 class TeacherEvaluation extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes;
+    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'staff_id', 'term', 'evaluation_date', 'criteria', 'total_score',
@@ -33,5 +34,10 @@ class TeacherEvaluation extends Model
     public function evaluator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'evaluated_by');
+    }
+
+    public function activityLabel(): string
+    {
+        return ($this->staff?->full_name ?? '#'.$this->staff_id).' — '.$this->term;
     }
 }
