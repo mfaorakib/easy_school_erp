@@ -21,6 +21,95 @@ class SidebarNav
     /** Locales whose labels are folded into each link's search keywords. */
     private const SEARCH_LOCALES = ['en', 'bn', 'ar'];
 
+    /**
+     * Extra words a link should be found by, beyond its own labels.
+     *
+     * The translated label is one wording of a thing that staff call several
+     * names: the menu says "উপস্থিতি" but people type "হাজিরা", it says
+     * "বেতন" but they type "স্যালারি". Without these the search is only as
+     * good as whichever synonym the translator happened to pick.
+     *
+     * Keyed by link slug. Keep these to words a school would actually type --
+     * every entry widens what a query matches, so padding the list with loose
+     * associations makes the results worse, not better.
+     */
+    private const SEARCH_SYNONYMS = [
+        // Attendance -- "হাজিরা" is the everyday word; the labels say "উপস্থিতি".
+        'student_attendance' => 'হাজিরা ছাত্র হাজিরা attendance roll call',
+        'staff_attendance'   => 'হাজিরা শিক্ষক হাজিরা কর্মচারী attendance',
+        'attendance_report'  => 'হাজিরা রিপোর্ট attendance',
+        'biometric_logs'     => 'হাজিরা ফিঙ্গারপ্রিন্ট আঙুলের ছাপ fingerprint punch',
+        'biometric_devices'  => 'ফিঙ্গারপ্রিন্ট আঙুলের ছাপ মেশিন fingerprint device',
+
+        // Payroll -- "বেতন" is in the labels, but staff also say "স্যালারি"/"মাইনে".
+        'staff_salaries'   => 'স্যালারি মাইনে বেতন salary',
+        'salary_templates' => 'স্যালারি মাইনে বেতন কাঠামো salary structure',
+        'generate_payroll' => 'স্যালারি মাইনে বেতন তৈরি payroll',
+        'payslips'         => 'স্যালারি স্লিপ বেতন পত্র payslip',
+        'salary_advances'  => 'অগ্রিম আগাম স্যালারি advance',
+
+        // Fees -- "ফি" is the label; parents and clerks say "টাকা"/"বকেয়া".
+        'fee_collect'        => 'টাকা আদায় কালেকশন collect payment',
+        'fees_due_report'    => 'বকেয়া বাকি পাওনা due outstanding arrear',
+        'student_fines'      => 'জরিমানা ফাইন penalty',
+        'fee_discounts'      => 'ছাড় মওকুফ ডিসকাউন্ট waiver',
+        'stipend_awards'     => 'উপবৃত্তি বৃত্তি stipend scholarship',
+        'stipend_programs'   => 'উপবৃত্তি বৃত্তি stipend scholarship',
+        'stipend_report'     => 'উপবৃত্তি বৃত্তি stipend scholarship',
+
+        // Exams -- "রেজাল্ট" and "পরীক্ষা" are typed far more than the labels.
+        'results'           => 'রেজাল্ট ফল result',
+        'exam_result_report' => 'রেজাল্ট ফল result',
+        'marks_entry'       => 'নম্বর মার্কস নাম্বার marks',
+        'exam_schedule'     => 'রুটিন সময়সূচি routine',
+        'grades'            => 'গ্রেড জিপিএ gpa grade point',
+        'board_exam'        => 'বোর্ড এসএসসি জেএসসি রেজিস্ট্রেশন ssc jsc board',
+        'seat_plan'         => 'সিট আসন বিন্যাস seat',
+        'class_routine'     => 'রুটিন ক্লাস রুটিন routine',
+        'teacher_timetable' => 'রুটিন শিক্ষক রুটিন routine',
+
+        // Students / staff -- the two words most often typed first.
+        'all_students' => 'ছাত্র ছাত্রী শিক্ষার্থী student',
+        'admission'    => 'ভর্তি নতুন ছাত্র admission enroll',
+        'applications' => 'ভর্তি আবেদন admission application',
+        'promotion'    => 'ক্লাস উন্নীত প্রমোশন promote',
+        'staff'        => 'শিক্ষক কর্মচারী টিচার teacher employee',
+        'designations' => 'পদবি পদ designation',
+
+        // Money -- "খরচ"/"আয়" are the words used, not the accounting labels.
+        'income'        => 'আয় জমা income',
+        'expense'       => 'খরচ ব্যয় expense cost',
+        'bank_accounts' => 'ব্যাংক হিসাব account',
+
+        // Documents and printing.
+        'id_cards'     => 'আইডি কার্ড পরিচয়পত্র id card',
+        'certificates' => 'সার্টিফিকেট সনদ প্রশংসাপত্র certificate',
+        'marksheet'    => 'মার্কশিট নম্বরপত্র marksheet',
+        'fee_statement' => 'বিল রসিদ statement invoice',
+
+        // Communication.
+        'notices'  => 'নোটিশ বিজ্ঞপ্তি ঘোষণা notice announcement',
+        'messages' => 'মেসেজ বার্তা চ্যাট message chat',
+        'sms_settings' => 'এসএমএস মোবাইল বার্তা sms',
+        'email_settings' => 'ইমেইল মেইল email',
+
+        // Library / transport / dormitory.
+        'books'           => 'বই পুস্তক লাইব্রেরি book library',
+        'issue_return'    => 'বই ইস্যু ফেরত issue return',
+        'transport_routes' => 'গাড়ি বাস রুট transport bus',
+        'vehicles'        => 'গাড়ি বাস যানবাহন vehicle bus',
+        'rooms'           => 'রুম কক্ষ হোস্টেল room hostel',
+        'dormitories'     => 'হোস্টেল ছাত্রাবাস dormitory hostel',
+
+        // System.
+        'users'            => 'ইউজার ব্যবহারকারী user account',
+        'roles'            => 'রোল ভূমিকা অনুমতি role permission',
+        'activity_log'     => 'লগ ইতিহাস অডিট log audit history',
+        'general_settings' => 'সেটিংস সেটিং settings config',
+        'holidays'         => 'ছুটি বন্ধ holiday',
+        'board_settings'   => 'বোর্ড ইআইআইএন eiin board',
+    ];
+
     public function __construct(
         private readonly SidebarPositionService $positions,
         private readonly SidebarVisibilityService $visibility,
@@ -458,11 +547,12 @@ class SidebarNav
      * A link's slug is the same string as its ui.* translation key for all but
      * a handful of links, so the slug is looked up first; where there is no
      * such key the rendered label is used on its own. The slug itself is
-     * included too, so "qb_papers" matches as readily as the words.
+     * included too, so "qb_papers" matches as readily as the words, and
+     * SEARCH_SYNONYMS adds the words staff type that no label uses.
      */
     private function searchKeywords(string $slug, string $label): string
     {
-        $parts = [$label, str_replace('_', ' ', $slug)];
+        $parts = [$label, str_replace('_', ' ', $slug), self::SEARCH_SYNONYMS[$slug] ?? ''];
 
         foreach (self::SEARCH_LOCALES as $locale) {
             $line = __('ui.'.$slug, [], $locale);
