@@ -16,6 +16,7 @@ return [
     'overview'   => 'نظرة عامة',
     'academic'   => 'الشؤون الأكاديمية',
     'academic_years' => 'السنوات الدراسية',
+    'academic_year' => 'العام الدراسي',
     'from'                         => 'من',
     'to'                           => 'إلى',
     'filter'                       => 'تصفية',

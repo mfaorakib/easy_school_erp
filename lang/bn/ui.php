@@ -16,6 +16,7 @@ return [
     'overview'  => 'সারসংক্ষেপ',
     'academic'  => 'একাডেমিক',
     'academic_years' => 'শিক্ষাবর্ষ',
+    'academic_year' => 'শিক্ষাবর্ষ',
     'from'                         => 'হতে',
     'to'                           => 'পর্যন্ত',
     'filter'                       => 'ফিল্টার',

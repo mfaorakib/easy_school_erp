@@ -16,6 +16,7 @@ return [
     'overview'  => 'Overview',
     'academic'  => 'Academic',
     'academic_years' => 'Academic Years',
+    'academic_year' => 'Academic Year',
     'from'                         => 'From',
     'to'                           => 'To',
     'filter'                       => 'Filter',
