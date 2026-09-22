@@ -7,6 +7,7 @@ use App\Support\TableExporter;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
@@ -27,24 +28,42 @@ class StudentController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:students.view', only: ['index', 'show', 'export']),
             new Middleware('permission:students.create', only: ['create', 'store']),
+            new Middleware('permission:students.edit', only: ['edit', 'update']),
         ];
     }
 
     public function __construct(private readonly StudentAdmissionService $admission) {}
 
-    public function index()
+    public function index(Request $request)
     {
+        $classId   = $request->integer('class_id') ?: null;
+        $sectionId = $request->integer('section_id') ?: null;
+
         $students = Student::with(['liveRecord.schoolClass', 'liveRecord.section', 'guardian'])
             ->where('is_active', true)
+            ->when($classId || $sectionId, fn ($q) => $q->whereHas('liveRecord', function ($r) use ($classId, $sectionId) {
+                $r->when($classId, fn ($rr) => $rr->where('class_id', $classId))
+                    ->when($sectionId, fn ($rr) => $rr->where('section_id', $sectionId));
+            }))
             ->orderByDesc('id')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('academiccore::students.index', compact('students'));
+        return view('academiccore::students.index', [
+            'students'  => $students,
+            'classes'   => SchoolClass::active()->orderBy('name')->get(),
+            'sections'  => Section::active()->orderBy('name')->get(),
+            'classId'   => $classId,
+            'sectionId' => $sectionId,
+        ]);
     }
 
-    /** Same query as index(), minus pagination — every active student, not just the current page. */
-    public function export(string $format, TableExporter $exporter)
+    /** Same query (incl. class/section filter) as index(), minus pagination — every matching active student, not just the current page. */
+    public function export(string $format, TableExporter $exporter, Request $request)
     {
+        $classId   = $request->integer('class_id') ?: null;
+        $sectionId = $request->integer('section_id') ?: null;
+
         // cursor() streams rows from the DB one at a time instead of
         // hydrating every active student into memory at once before
         // mapping — TableExporter itself still needs the full array (its
@@ -52,6 +71,10 @@ class StudentController extends Controller implements HasMiddleware
         // so this only trims the peak memory of the query+map step.
         $rows = Student::with(['liveRecord.schoolClass', 'liveRecord.section', 'guardian'])
             ->where('is_active', true)
+            ->when($classId || $sectionId, fn ($q) => $q->whereHas('liveRecord', function ($r) use ($classId, $sectionId) {
+                $r->when($classId, fn ($rr) => $rr->where('class_id', $classId))
+                    ->when($sectionId, fn ($rr) => $rr->where('section_id', $sectionId));
+            }))
             ->orderByDesc('id')
             ->cursor()
             ->map(function ($student) {
@@ -156,11 +179,16 @@ class StudentController extends Controller implements HasMiddleware
             'section_id'      => ['required', 'integer', 'exists:sections,id'],
             'student_category_id' => ['nullable', 'integer', 'exists:student_categories,id'],
             'student_group_id'    => ['nullable', 'integer', 'exists:student_groups,id'],
+            'photo'           => ['nullable', 'image', 'max:2048'],
             'guardian_name'   => ['nullable', 'string', 'max:120'],
             'guardian_mobile' => ['nullable', 'string', 'max:30'],
             'guardian_email'  => ['nullable', 'email', 'max:120'],
             'guardian_relation' => ['nullable', 'string', 'max:50'],
         ]);
+
+        if ($request->hasFile('photo')) {
+            $data['photo'] = $request->file('photo')->store('students', 'public');
+        }
 
         $student = $this->admission->admit($data);
 
@@ -168,15 +196,55 @@ class StudentController extends Controller implements HasMiddleware
             ->with('status', "Student {$student->full_name} admitted (Admission #{$student->admission_no}).");
     }
 
+    public function edit(Student $student)
+    {
+        $student->load('guardian');
+
+        return view('academiccore::students.edit', $this->formData() + ['student' => $student]);
+    }
+
+    public function update(Request $request, Student $student)
+    {
+        $data = $request->validate([
+            'first_name'      => ['required', 'string', 'max:70'],
+            'last_name'       => ['nullable', 'string', 'max:70'],
+            'gender_id'       => ['nullable', 'integer', 'exists:base_setups,id'],
+            'date_of_birth'   => ['nullable', 'date', 'before_or_equal:today'],
+            'email'           => ['nullable', 'email', 'max:120',
+                Rule::unique('users', 'username')->ignore($student->user_id),
+                Rule::unique('users', 'email')->ignore($student->user_id),
+            ],
+            'mobile'          => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($student->user_id)],
+            'student_category_id' => ['nullable', 'integer', 'exists:student_categories,id'],
+            'student_group_id'    => ['nullable', 'integer', 'exists:student_groups,id'],
+            'roll_no'         => ['nullable', 'integer', 'min:1'],
+            'photo'           => ['nullable', 'image', 'max:2048'],
+            'guardian_name'   => ['nullable', 'string', 'max:120'],
+            'guardian_mobile' => ['nullable', 'string', 'max:30'],
+            'guardian_email'  => ['nullable', 'email', 'max:120'],
+            'guardian_relation' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        if ($request->hasFile('photo')) {
+            $data['photo'] = $request->file('photo')->store('students', 'public');
+        }
+
+        $this->admission->update($student, $data);
+
+        return redirect()->route('academic.students.show', $student)
+            ->with('status', "Student {$student->full_name} updated.");
+    }
+
     private function formData(): array
     {
+        $genderGroup = BaseGroup::where('slug', 'gender')->first();
+
         return [
             'classes'    => SchoolClass::active()->orderBy('name')->get(),
             'sections'   => Section::active()->orderBy('name')->get(),
             'categories' => StudentCategory::orderBy('name')->get(),
             'groups'     => StudentGroup::orderBy('name')->get(),
-            'genders'    => optional(BaseGroup::where('slug', 'gender')->first())
-                                ->setups()->where('is_active', true)->get() ?? collect(),
+            'genders'    => $genderGroup ? $genderGroup->setups()->where('is_active', true)->get() : collect(),
             'nextAdmission' => (int) Student::max('admission_no') + 1,
         ];
     }

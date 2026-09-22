@@ -34,8 +34,21 @@ class StudentExamController extends Controller implements HasMiddleware
 
         $rec = $student->liveRecord()->first();
 
+        // No live enrolment => no class to match, so no exams. when($rec, ...)
+        // dropped the filter instead and listed EVERY published exam in the
+        // school to such a student (after promotion that is nearly all of
+        // them) — ExamRoutineService, on the same condition, returns nothing.
+        if (! $rec) {
+            return view('onlineexam::student.index', [
+                'student'  => $student,
+                'exams'    => collect(),
+                'attempts' => collect(),
+            ]);
+        }
+
         $exams = OnlineExam::published()
-            ->when($rec, fn ($q) => $q->where('class_id', $rec->class_id)->where('section_id', $rec->section_id))
+            ->where('class_id', $rec->class_id)
+            ->where('section_id', $rec->section_id)
             ->with(['subject'])
             ->latest()
             ->get();
@@ -55,6 +68,11 @@ class StudentExamController extends Controller implements HasMiddleware
             return redirect()->route('onlineexam.student.index')->with('status', 'No student account.');
         }
 
+        if (! $this->isEnrolledFor($student, $exam)) {
+            return redirect()->route('onlineexam.student.index')
+                ->with('status', 'This exam is not for your class.');
+        }
+
         $attempt = $service->startAttempt($exam, $student);
 
         if ($attempt->isSubmitted()) {
@@ -72,6 +90,11 @@ class StudentExamController extends Controller implements HasMiddleware
 
         if (! $student) {
             return redirect()->route('onlineexam.student.index')->with('status', 'No student account.');
+        }
+
+        if (! $this->isEnrolledFor($student, $exam)) {
+            return redirect()->route('onlineexam.student.index')
+                ->with('status', 'This exam is not for your class.');
         }
 
         $attempt = $service->startAttempt($exam, $student);
@@ -112,5 +135,22 @@ class StudentExamController extends Controller implements HasMiddleware
     private function currentStudent(): ?Student
     {
         return Student::where('user_id', auth()->id())->first();
+    }
+
+    /**
+     * Is this exam actually this student's to sit?
+     *
+     * take()/submit() are reachable by URL without ever going through the
+     * list, so the filter there is not a guard on its own: a student could
+     * open any exam id and be handed the question paper, and the attempt they
+     * submitted then showed up in that class's results.
+     */
+    private function isEnrolledFor(Student $student, OnlineExam $exam): bool
+    {
+        $rec = $student->liveRecord()->first();
+
+        return $rec
+            && (int) $rec->class_id === (int) $exam->class_id
+            && (int) $rec->section_id === (int) $exam->section_id;
     }
 }
