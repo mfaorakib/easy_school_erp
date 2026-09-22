@@ -126,7 +126,9 @@ class IdCardController extends Controller implements HasMiddleware
         // best, and its "Save as PDF" is free. ?format=pdf is for what a browser
         // cannot do -- emailing a batch, or archiving what was issued.
         if ($request->get('format') === 'pdf') {
-            return BanglaPdf::stream($rendered->render(), 'id-cards.pdf');
+            $orientation = $template->orientation === 'landscape' ? 'L' : 'P';
+
+            return BanglaPdf::stream($rendered->render(), 'id-cards.pdf', 'A4', $orientation);
         }
 
         return $rendered;
@@ -154,7 +156,9 @@ class IdCardController extends Controller implements HasMiddleware
         // best, and its "Save as PDF" is free. ?format=pdf is for what a browser
         // cannot do -- emailing a batch, or archiving what was issued.
         if ($request->get('format') === 'pdf') {
-            return BanglaPdf::stream($rendered->render(), 'id-cards.pdf');
+            $orientation = $template->orientation === 'landscape' ? 'L' : 'P';
+
+            return BanglaPdf::stream($rendered->render(), 'id-cards.pdf', 'A4', $orientation);
         }
 
         return $rendered;

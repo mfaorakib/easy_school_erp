@@ -2,7 +2,7 @@
 
 namespace Modules\Accounting\Models;
 
-use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\StampsAcademicYear;
 use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -10,10 +10,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A single income or expense entry. Year-scoped. */
+/**
+ * A single income or expense entry.
+ *
+ * Visible in every year (see StampsAcademicYear); reports narrow by
+ * transaction_date, not by the active session.
+ */
 class AccountTransaction extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use StampsAcademicYear, SoftDeletes, LogsActivity;
 
     public const TYPE_INCOME = 'income';
     public const TYPE_EXPENSE = 'expense';

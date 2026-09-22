@@ -64,7 +64,16 @@ class BanglaPdf
         // stylesheet only styles decorative icons, so stripping remote <link>
         // and @font-face sources costs nothing in the PDF (mPDF picks its own
         // Bengali-capable font via autoLangToFont anyway).
-        $mpdf->WriteHTML(self::stripRemoteAssets($html));
+        $html = self::stripRemoteAssets($html);
+
+        // Photos, logos and signatures on ID cards/certificates are plain
+        // <img src="http://HOST/storage/..."> tags (DocumentService::media()),
+        // which is the same self-fetch trap as the stylesheet links above —
+        // a bulk batch means dozens of these in one document. Route them to
+        // the file directly instead of back through HTTP.
+        $html = self::localizeStorageImages($html);
+
+        $mpdf->WriteHTML($html);
 
         return $mpdf;
     }
@@ -108,6 +117,42 @@ class BanglaPdf
 
         // Both the CSS property and any inline style="font-family:...".
         return preg_replace('#font-family\s*:[^;}"\']*(;|(?=[}"\']))#i', '', $html) ?? $html;
+    }
+
+    /**
+     * Rewrites <img src="http(s)://ANY-HOST/storage/xyz.jpg"> (this app's own
+     * public-disk URLs, e.g. from DocumentService::media()) to the file's real
+     * path on disk, so mPDF reads it directly instead of over HTTP — the same
+     * self-fetch deadlock stripRemoteAssets() already avoids for stylesheets/
+     * fonts, but this one can't just be dropped: a missing photo/logo/
+     * signature is a visible gap on a printed ID card, not a decorative loss.
+     *
+     * Matches on the `/storage/` path segment rather than a specific host:
+     * asset()/Storage::url() build the URL from the ACTUAL incoming request's
+     * host (e.g. http://127.0.0.1:8000 under `php artisan serve`), which does
+     * not necessarily match config('app.url') (e.g. http://localhost from
+     * .env) — matching only the configured host missed the real URL entirely
+     * and let the self-fetch deadlock straight through.
+     *
+     * A file that no longer exists on disk is left as its original URL — mPDF
+     * will simply fail to fetch it (same as today), rather than being pointed
+     * at a path guaranteed not to exist.
+     */
+    private static function localizeStorageImages(string $html): string
+    {
+        $publicRoot = storage_path('app/public/');
+
+        return preg_replace_callback(
+            '#(<img\b[^>]*\bsrc=["\'])https?://[^/"\']+/storage/([^"\']*)(["\'])#i',
+            function ($m) use ($publicRoot) {
+                $relative = urldecode($m[2]);
+                $path = $publicRoot.$relative;
+                $real = realpath($path);
+
+                return $real ? $m[1].'file://'.str_replace('\\', '/', $real).$m[3] : $m[0];
+            },
+            $html,
+        ) ?? $html;
     }
 
     /** Keeps a Bengali document title from producing an unusable filename. */

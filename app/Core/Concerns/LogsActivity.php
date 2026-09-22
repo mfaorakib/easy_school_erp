@@ -84,12 +84,39 @@ trait LogsActivity
     public function activityLabel(): string
     {
         foreach (['full_name', 'name', 'title', 'label', 'receipt_no'] as $field) {
-            if (! empty($this->{$field})) {
-                return (string) $this->{$field};
+            $value = $this->activityLabelCandidate($field);
+
+            if ($value !== null && $value !== '') {
+                return $value;
             }
         }
 
         return '#'.$this->getKey();
+    }
+
+    /**
+     * One candidate label field, or null if this model has nothing usable there.
+     *
+     * Read from the loaded attributes rather than through __get: a model may
+     * legitimately define a plain method of the same name (BankAccount::label()
+     * builds a string for <select> options). Eloquent's magic accessor treats an
+     * unknown method as a relationship and throws when it doesn't return a
+     * Relation, which turned every save of such a model into a 500 — the write
+     * had already happened, so the user saw a crash page and retried into
+     * duplicates. Only scalars qualify; a cast to array/object is not a label.
+     */
+    private function activityLabelCandidate(string $field): ?string
+    {
+        $value = $this->attributes[$field] ?? null;
+
+        // An accessor-defined label (either Eloquent style) is still legitimate,
+        // and going through getAttributeValue() for it never reaches the
+        // relationship path that throws.
+        if ($value === null && ($this->hasGetMutator($field) || $this->hasAttributeMutator($field))) {
+            $value = $this->getAttributeValue($field);
+        }
+
+        return is_scalar($value) ? (string) $value : null;
     }
 
     public function activityLogs()

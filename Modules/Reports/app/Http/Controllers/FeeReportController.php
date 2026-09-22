@@ -9,6 +9,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
+use Modules\Foundation\Models\AcademicYear;
 use Modules\Reports\Services\ReportService;
 
 class FeeReportController extends Controller implements HasMiddleware
@@ -33,17 +34,30 @@ class FeeReportController extends Controller implements HasMiddleware
         return view('reports::fees_collection', compact('data', 'from', 'to', 'classId', 'classes'));
     }
 
+    /**
+     * Outstanding dues. Defaults to the live roster's current debt; choosing a
+     * past session answers "what is that session still owed", which survives
+     * the students having been promoted out of it since.
+     */
     public function due(Request $request, ReportService $service)
     {
         $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
-        $data = $service->feesDue($classId, $sectionId);
+        $years = AcademicYear::orderByDesc('start_date')->get();
+        // Absent means the live roster (no year filter), which is the default view.
+        $yearId = $request->filled('academic_year_id')
+            ? ((int) $request->input('academic_year_id') ?: null)
+            : null;
+        $year = $years->firstWhere('id', $yearId);
+
+        $data = $service->feesDue($classId, $sectionId, $year?->id);
 
         $classes = SchoolClass::active()->orderBy('name')->get();
         $sections = Section::active()->orderBy('name')->get();
 
-        return view('reports::fees_due', compact('data', 'classId', 'sectionId', 'classes', 'sections'));
+        return view('reports::fees_due', compact('data', 'classId', 'sectionId', 'classes', 'sections', 'years', 'year')
+            + ['yearId' => $year?->id]);
     }
 
     /** Same filters as collection(), formatted for download instead of an HTML table. */
@@ -80,8 +94,12 @@ class FeeReportController extends Controller implements HasMiddleware
     {
         $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
+        // Same session filter as due(), so the download matches the screen.
+        $yearId = $request->filled('academic_year_id')
+            ? ((int) $request->input('academic_year_id') ?: null)
+            : null;
 
-        $data = $service->feesDue($classId, $sectionId);
+        $data = $service->feesDue($classId, $sectionId, $yearId);
 
         $headers = ['Roll', 'Student', 'Admission No', 'Net', 'Paid/Settled', 'Due'];
         $rows = collect($data['rows'])->map(fn ($r) => [

@@ -4,9 +4,28 @@
 @section('content')
 <div class="page-head"><h1>Students</h1>
     <div class="actions">
-        @include('partials.export-menu', ['route' => 'academic.students.export'])
+        @include('partials.export-menu', ['route' => 'academic.students.export', 'params' => ['class_id' => $classId, 'section_id' => $sectionId]])
         <a href="{{ route('academic.students.create') }}" class="btn">+ New Admission</a>
     </div>
+</div>
+
+<div class="card" style="margin-bottom:1rem">
+    <form method="GET" action="{{ route('academic.students.index') }}">
+        <div class="grid">
+            <div><label>{{ __('ui.classes') }}</label>
+                <select name="class_id"><option value="">—</option>
+                    @foreach($classes as $c)<option value="{{ $c->id }}" {{ $classId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>@endforeach
+                </select></div>
+            <div><label>{{ __('ui.sections') }}</label>
+                <select name="section_id"><option value="">—</option>
+                    @foreach($sections as $s)<option value="{{ $s->id }}" {{ $sectionId == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>@endforeach
+                </select></div>
+            <div style="display:flex;align-items:flex-end;gap:.5rem">
+                <button class="btn">{{ __('ui.load') }}</button>
+                @if($classId || $sectionId)<a href="{{ route('academic.students.index') }}" class="btn btn-ghost">{{ __('ui.clear') }}</a>@endif
+            </div>
+        </div>
+    </form>
 </div>
 
 <div class="card">

@@ -22,7 +22,7 @@ class SupplierController extends Controller implements HasMiddleware
 
     public function index()
     {
-        return view('inventory::suppliers.index', ['suppliers' => Supplier::orderBy('name')->get()]);
+        return view('inventory::suppliers.index', ['suppliers' => Supplier::orderBy('name')->paginate(20)]);
     }
 
     public function create()

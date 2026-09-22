@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AcademicCore\Models\SchoolClass;
+use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
 use Modules\Foundation\Models\BaseSetup;
 
@@ -24,7 +25,7 @@ class AdmissionApplication extends Model
     public const STATUS_REJECTED = 'rejected';
 
     protected $fillable = [
-        'reference_no', 'first_name', 'last_name', 'gender_id', 'date_of_birth', 'desired_class_id',
+        'reference_no', 'first_name', 'last_name', 'gender_id', 'date_of_birth', 'desired_class_id', 'desired_section_id',
         'guardian_name', 'guardian_relation', 'guardian_mobile', 'guardian_email',
         'present_address', 'previous_school', 'photo_path',
         'status', 'rejection_reason', 'reviewed_by', 'reviewed_at',
@@ -39,6 +40,11 @@ class AdmissionApplication extends Model
     public function desiredClass(): BelongsTo
     {
         return $this->belongsTo(SchoolClass::class, 'desired_class_id');
+    }
+
+    public function desiredSection(): BelongsTo
+    {
+        return $this->belongsTo(Section::class, 'desired_section_id');
     }
 
     public function gender(): BelongsTo

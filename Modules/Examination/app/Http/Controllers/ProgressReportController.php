@@ -5,6 +5,7 @@ namespace Modules\Examination\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamResult;
 use Modules\Examination\Services\ExamResultService;
@@ -33,11 +34,23 @@ class ProgressReportController extends Controller implements HasMiddleware
         $report = $this->service->progressReport($exam->id, $result->student_id);
         abort_if(! $report, 404);
 
-        $student = $result->student()->with('liveRecord.schoolClass', 'liveRecord.section')->first();
+        $student = $result->student;
+        abort_if(! $student, 404);
+
+        // The roll is only on the enrollment, so look up the one for this
+        // exam's own class/section/year. withTrashed() keeps reprints working
+        // after an enrollment is archived; null simply prints as '—'.
+        $record = StudentRecord::withTrashed()
+            ->where('student_id', $result->student_id)
+            ->where('class_id', $result->class_id)
+            ->where('section_id', $result->section_id)
+            ->where('academic_year_id', $result->academic_year_id)
+            ->first();
 
         return view('examination::progress-report.show', [
             'exam'      => $exam,
             'student'   => $student,
+            'record'    => $record,
             'report'    => $report,
         ]);
     }

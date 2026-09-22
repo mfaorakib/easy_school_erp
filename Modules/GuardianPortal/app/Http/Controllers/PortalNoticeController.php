@@ -16,7 +16,7 @@ class PortalNoticeController extends Controller
         $notices = Notice::published()
             ->forRole($role)
             ->latest('notice_date')
-            ->get();
+            ->paginate(20);
 
         $events = Event::upcoming()->get();
 

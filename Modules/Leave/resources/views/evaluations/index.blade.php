@@ -28,6 +28,7 @@
         </tbody>
     </table>
     </div>
+    {{ $evaluations->links() }}
     @endif
 </div>
 @endsection

@@ -28,7 +28,7 @@ class EnquiryController extends Controller implements HasMiddleware
         $enquiries = AdmissionEnquiry::with(['schoolClass', 'assignee'])
             ->latest('enquiry_date')
             ->latest('id')
-            ->get();
+            ->paginate(20);
 
         return view('frontoffice::enquiries.index', compact('enquiries'));
     }

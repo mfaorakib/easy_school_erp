@@ -41,7 +41,8 @@ class StipendAwardController extends Controller implements HasMiddleware
                 fn ($r) => $r->where('class_id', $classId)
             ))
             ->orderByDesc('id')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return view('fees::stipends.awards.index', [
             'awards'    => $awards,

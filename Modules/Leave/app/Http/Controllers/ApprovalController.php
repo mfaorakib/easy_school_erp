@@ -24,7 +24,7 @@ class ApprovalController extends Controller implements HasMiddleware
         $pending = LeaveApplication::status('pending')
             ->with(['staff', 'type'])
             ->latest('id')
-            ->get();
+            ->paginate(20);
 
         return view('leave::approvals.index', compact('pending'));
     }

@@ -53,7 +53,19 @@ class ResultController extends Controller implements HasMiddleware
             'exam_id'    => ['required', 'integer', 'exists:exams,id'],
             'class_id'   => ['required', 'integer', 'exists:classes,id'],
             'section_id' => ['required', 'integer', 'exists:sections,id'],
+            'force'      => ['sometimes', 'boolean'],
         ]);
+
+        if (! $request->boolean('force')) {
+            $missing = $this->service->missingMarks($data['exam_id'], $data['class_id'], $data['section_id']);
+            if ($missing->isNotEmpty()) {
+                $summary = $missing->map(fn ($m) => $m['name'].' ('.$m['subjects']->implode(', ').')')->implode('; ');
+
+                return redirect()->route('exam.results.index', $data)
+                    ->with('error', "Marks are missing for {$missing->count()} student(s), which would be scored as absent: {$summary}. Enter the missing marks, or tick \"Compute anyway\" to proceed regardless.")
+                    ->with('missing_marks', true);
+            }
+        }
 
         $n = $this->service->computeResults($data['exam_id'], $data['class_id'], $data['section_id']);
 

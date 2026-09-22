@@ -29,6 +29,7 @@ Route::middleware('auth')->prefix('admission-admin')->name('admission.admin.')->
     // Applications list + detail (Agent C)
     Route::get('applications', [AdminApplicationController::class, 'index'])->name('applications.index');
     Route::get('applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
+    Route::get('applications/{application}/print', [AdminApplicationController::class, 'print'])->name('applications.print');
 
     // Confirm / reject actions (Agent D) — posted from Agent C's show page
     Route::post('applications/{application}/confirm', [AdmissionReviewController::class, 'confirm'])->name('applications.confirm');

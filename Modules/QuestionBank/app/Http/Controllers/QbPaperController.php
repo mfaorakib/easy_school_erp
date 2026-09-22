@@ -64,6 +64,15 @@ class QbPaperController extends Controller implements HasMiddleware
             'mode'              => ['required', 'in:manual,auto'],
         ]);
 
+        $chapterIds = $request->input('chapter_ids', []);
+
+        // Checked BEFORE the paper row exists: aborting afterwards left an
+        // empty, unusable paper behind in the list every time someone
+        // submitted auto-generation without picking a chapter.
+        if ($data['mode'] !== 'manual') {
+            abort_if(empty($chapterIds), 422, 'Pick at least one chapter for auto-generation.');
+        }
+
         $paper = QbPaper::create([
             ...collect($data)->except('mode')->all(),
             'created_by' => auth()->id(),
@@ -75,10 +84,7 @@ class QbPaperController extends Controller implements HasMiddleware
                 $paper->questions()->attach($questionId, ['position' => $position]);
             }
         } else {
-            $chapterIds = $request->input('chapter_ids', []);
-            $difficulty = $request->input('auto_difficulty', 'mixed');
-            abort_if(empty($chapterIds), 422, 'Pick at least one chapter for auto-generation.');
-            $builder->autoGenerate($paper, $chapterIds, $difficulty);
+            $builder->autoGenerate($paper, $chapterIds, $request->input('auto_difficulty', 'mixed'));
         }
 
         return redirect()->route('qb.papers.show', $paper)->with('status', 'Paper created.');

@@ -66,6 +66,7 @@
                 </tbody>
             </table>
             </div>
+            {{ $payslips->links() }}
         @endif
     </div>
 @endsection

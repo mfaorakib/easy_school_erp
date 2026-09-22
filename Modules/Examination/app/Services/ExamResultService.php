@@ -6,6 +6,7 @@ use App\Core\Support\Context;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Examination\Models\ExamResult;
 use Modules\Examination\Models\ExamSchedule;
 use Modules\Examination\Models\GradeScale;
@@ -24,12 +25,27 @@ use Modules\Examination\Models\Mark;
  */
 class ExamResultService
 {
-    /** Live students of a class/section with their mark for one subject. */
+    /**
+     * Live students of a class/section with their mark for one subject.
+     * If the subject's assignment for this class+section is restricted to a
+     * stream (student_group_id set — e.g. Physics for Science only), the
+     * roster only lists students in that group; a subject with no group
+     * restriction still lists everyone, exactly as before groups existed.
+     */
     public function marksRoster(int $examId, int $classId, int $sectionId, int $subjectId): array
     {
         $students = StudentRecord::live()
             ->where('class_id', $classId)->where('section_id', $sectionId)
             ->with('student')->orderBy('roll_no')->get();
+
+        $requiredGroupId = SubjectAssignment::where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->where('subject_id', $subjectId)
+            ->value('student_group_id');
+
+        if ($requiredGroupId) {
+            $students = $students->filter(fn ($r) => optional($r->student)->student_group_id === $requiredGroupId)->values();
+        }
 
         $marks = Mark::where('exam_id', $examId)->where('subject_id', $subjectId)
             ->whereIn('student_id', $students->pluck('student_id'))
@@ -50,14 +66,25 @@ class ExamResultService
         $yearId = Context::academicYearId();
 
         // Marks are posted as student_id => mark, so a hand-crafted POST could
-        // file a mark for a student who isn't in this class/section at all.
-        // Keep only the students actually enrolled in the slot being marked
-        // (same guard the attendance roster uses).
-        $enrolled = StudentRecord::live()
+        // file a mark for a student who isn't in this class/section at all —
+        // or, for a stream-restricted subject, a student outside that group.
+        // Keep only students actually enrolled (and, if the subject is
+        // group-restricted, actually in that group) — same guard the
+        // attendance roster uses, extended for streams.
+        $enrolledQuery = StudentRecord::live()
             ->where('class_id', $classId)
+            ->where('section_id', $sectionId);
+
+        $requiredGroupId = SubjectAssignment::where('class_id', $classId)
             ->where('section_id', $sectionId)
-            ->pluck('student_id')
-            ->all();
+            ->where('subject_id', $subjectId)
+            ->value('student_group_id');
+
+        if ($requiredGroupId) {
+            $enrolledQuery->whereHas('student', fn ($q) => $q->where('student_group_id', $requiredGroupId));
+        }
+
+        $enrolled = $enrolledQuery->pluck('student_id')->all();
 
         $rows = array_intersect_key($rows, array_flip($enrolled));
 
@@ -87,6 +114,74 @@ class ExamResultService
         });
     }
 
+    /**
+     * Students missing a Mark row for at least one of the exam's scheduled
+     * subjects, keyed by student_id => [subject names]. A subject with no
+     * Mark row at all reads as "absent" once results are computed (see
+     * resultFor()), silently failing an otherwise-passing student — so
+     * compute callers should surface this instead of computing over it.
+     */
+    public function missingMarks(int $examId, int $classId, int $sectionId): Collection
+    {
+        $schedules = ExamSchedule::with('subject:id,name')
+            ->where('exam_id', $examId)
+            ->where('class_id', $classId)->where('section_id', $sectionId)
+            ->get()->keyBy('subject_id');
+
+        if ($schedules->isEmpty()) {
+            return collect();
+        }
+
+        // Same roster compute() uses (not live()), so this pre-check and the
+        // computation it guards can never disagree about who is in the class.
+        $students = StudentRecord::query()
+            ->where('class_id', $classId)->where('section_id', $sectionId)
+            ->with('student:id,full_name,student_group_id')
+            ->get()->keyBy('student_id');
+
+        $subjectGroups = $this->subjectGroupsFor($classId, $sectionId);
+
+        $marked = Mark::where('exam_id', $examId)
+            ->whereIn('student_id', $students->keys())
+            ->get()->groupBy('student_id')
+            ->map(fn ($rows) => $rows->pluck('subject_id')->all());
+
+        $missing = collect();
+        foreach ($students as $studentId => $record) {
+            $applicable = $this->schedulesFor($schedules->keys(), $subjectGroups, optional($record->student)->student_group_id);
+            $have       = $marked->get($studentId, []);
+            $absent     = $applicable->diff($have);
+            if ($absent->isEmpty()) {
+                continue;
+            }
+            $missing->put($studentId, [
+                'name'     => optional($record->student)->full_name ?? "#{$studentId}",
+                'subjects' => $absent->map(fn ($subjectId) => optional($schedules->get($subjectId)->subject)->name ?? "#{$subjectId}")->values(),
+            ]);
+        }
+
+        return $missing;
+    }
+
+    /** subject_id => student_group_id for every group-restricted assignment in a class+section (unset subjects apply to everyone). */
+    private function subjectGroupsFor(int $classId, int $sectionId): Collection
+    {
+        return SubjectAssignment::where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->whereNotNull('student_group_id')
+            ->pluck('student_group_id', 'subject_id');
+    }
+
+    /** Of the given scheduled subject ids, the ones that actually apply to a student in $studentGroupId (null-safe: ungrouped students/subjects always match). */
+    private function schedulesFor(Collection $subjectIds, Collection $subjectGroups, ?int $studentGroupId): Collection
+    {
+        return $subjectIds->filter(function ($subjectId) use ($subjectGroups, $studentGroupId) {
+            $requiredGroupId = $subjectGroups->get($subjectId);
+
+            return $requiredGroupId === null || $requiredGroupId === $studentGroupId;
+        })->values();
+    }
+
     /** Recompute and store results for every live student of a class/section. */
     public function computeResults(int $examId, int $classId, int $sectionId): int
     {
@@ -99,12 +194,19 @@ class ExamResultService
             return 0;
         }
 
-        $students = StudentRecord::live()
+        // Not live(): results belong to the roll that sat the exam. Once that
+        // class is promoted, live() finds nobody and a recompute would quietly
+        // do nothing at all. The global academic-year scope still keeps this to
+        // a single year's roll for this class/section.
+        $students = StudentRecord::query()
             ->where('class_id', $classId)->where('section_id', $sectionId)
-            ->pluck('student_id')->unique();
+            ->with('student:id,student_group_id')
+            ->get()->keyBy('student_id');
+
+        $subjectGroups = $this->subjectGroupsFor($classId, $sectionId);
 
         $marks = Mark::where('exam_id', $examId)
-            ->whereIn('student_id', $students)
+            ->whereIn('student_id', $students->keys())
             ->get()->groupBy('student_id');
 
         // Loaded once for the whole batch rather than once per student per
@@ -115,12 +217,31 @@ class ExamResultService
         $gradeScales = GradeScale::orderByDesc('mark_from')->get();
 
         $computed = collect();
-        foreach ($students as $studentId) {
-            $computed->push($this->resultFor($studentId, $schedules, $marks->get($studentId) ?? collect(), $gradeScales));
+        foreach ($students as $studentId => $record) {
+            // A student outside a subject's stream never had marks scheduled
+            // for it — leaving it in would count it as a missed/failed
+            // subject (and inflate total_full_mark) for someone who was
+            // never meant to sit it.
+            $applicableIds = $this->schedulesFor($schedules->keys(), $subjectGroups, optional($record->student)->student_group_id);
+            // Collection::only() is Eloquent's — it filters by each model's
+            // primary key, not the keyBy('subject_id') key, so it silently
+            // drops/mismatches rows whenever a schedule's own id differs from
+            // its subject_id. filter() respects the keyBy key instead.
+            $studentSchedules = $schedules->filter(fn ($schedule, $subjectId) => $applicableIds->contains($subjectId));
+            $computed->push($this->resultFor($studentId, $studentSchedules, $marks->get($studentId) ?? collect(), $gradeScales));
         }
 
-        // Rank by total marks desc (reference default merit-list ordering).
-        $ranked = $computed->sortByDesc('total_marks')->values();
+        // Merit order: passers ranked before failers, then by total marks desc
+        // within each group — a failed subject shouldn't let a higher raw total
+        // outrank a student who actually passed the exam.
+        // An explicit comparator, not sortBy()'s array form: that form expects
+        // [column, direction] pairs, so a list of bare closures silently
+        // applied only the first one — every passer kept insertion order and
+        // the printed merit position was meaningless.
+        $ranked = $computed
+            ->sort(fn ($a, $b) => [$a['is_pass'] ? 0 : 1, -$a['total_marks']]
+                              <=> [$b['is_pass'] ? 0 : 1, -$b['total_marks']])
+            ->values();
 
         return DB::transaction(function () use ($ranked, $examId, $classId, $sectionId, $yearId) {
             $position = 0;
@@ -229,7 +350,12 @@ class ExamResultService
      */
     public function progressReport(int $examId, int $studentId): ?array
     {
-        $result = ExamResult::where('exam_id', $examId)->where('student_id', $studentId)->first();
+        // The placement is eager-loaded here because the report card prints
+        // the class/section this exam was sat in. Reading it off the student's
+        // current enrollment instead breaks after promotion, when that
+        // enrollment is no longer "live".
+        $result = ExamResult::with(['schoolClass', 'section'])
+            ->where('exam_id', $examId)->where('student_id', $studentId)->first();
         if (! $result) {
             return null;
         }
@@ -293,7 +419,7 @@ class ExamResultService
     }
 
     /**
-     * The tabulation sheet: every live student of a class/section as one
+     * The tabulation sheet: every student enrolled in a class/section as one
      * row, every scheduled subject as a column, for an already-computed
      * exam — the class-wide grid teachers submit/keep on record, as
      * opposed to progressReport()'s one-student-at-a-time report card.
@@ -306,7 +432,13 @@ class ExamResultService
             ->where('class_id', $classId)->where('section_id', $sectionId)
             ->with('subject')->orderBy('subject_id')->get();
 
-        $students = StudentRecord::live()
+        // Deliberately NOT live(): a tabulation sheet is the record of who sat
+        // this exam, so it must keep printing after those students are promoted
+        // (promotion flips is_promote, which live() filters out and which used
+        // to empty this sheet at exactly the time of year it gets printed).
+        // The global academic-year scope still confines this to one year, so
+        // the same class/section cannot pull in another year's roll.
+        $students = StudentRecord::query()
             ->where('class_id', $classId)->where('section_id', $sectionId)
             ->with('student')->orderBy('roll_no')->get();
 
@@ -324,8 +456,16 @@ class ExamResultService
             $marksBySubject = $schedules->mapWithKeys(function ($schedule) use ($studentMarks) {
                 $mark = $studentMarks->get($schedule->subject_id);
 
+                // Theory + practical, the same combination rule resultFor() and
+                // progressReport() use. Printing theory alone made a practical
+                // subject's cell disagree with the row's own total.
+                $theory    = $mark ? (float) $mark->marks_obtained : null;
+                $practical = $mark && $mark->practical_marks !== null ? (float) $mark->practical_marks : null;
+
                 return [$schedule->subject_id => [
-                    'obtained' => $mark ? (float) $mark->marks_obtained : null,
+                    'obtained' => $theory === null
+                        ? null
+                        : $theory + ($schedule->hasPractical() ? (float) ($practical ?? 0) : 0.0),
                     'absent'   => $mark ? (bool) $mark->is_absent : true,
                 ]];
             })->all();

@@ -425,6 +425,22 @@
         @media (prefers-reduced-motion: reduce){ .toast{ transition:none; } .toast-bar i{ animation:none; } }
         @media (max-width:480px){ .toast-stack{ inset-inline:12px; top:12px; width:auto; } }
 
+        /* Turbo Drive navigation progress bar — themed to the app's primary
+           colour instead of Turbo's default blue, and given a glow so it
+           reads clearly against both the light and dark topbar background.
+           Without this it is barely visible against --surface, so a click
+           looked unresponsive until the whole page swapped in. */
+        .turbo-progress-bar{ height:2.5px; background-color:var(--primary); box-shadow:0 0 6px var(--primary); }
+
+        /* Main content fade: gives the swapped-in page a soft entrance
+           instead of popping in instantly, so a Turbo navigation reads as a
+           transition rather than a jarring content swap. Kept short enough
+           to never feel like a delay, and skipped entirely for users who
+           asked for reduced motion. */
+        .content{ animation:esContentIn .16s ease-out; }
+        @keyframes esContentIn{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+        @media (prefers-reduced-motion: reduce){ .content{ animation:none; } }
+
         /* Mobile menu controls (hidden on desktop) */
         .hamburger{ display:none; background:none; border:0; color:var(--text); font-size:1.5rem;
                     line-height:1; cursor:pointer; padding:.25rem .5rem; margin-inline-end:.5rem; }
@@ -1377,5 +1393,15 @@
         .es-picker-item:hover small, .es-picker-item.is-active small{ color:inherit; opacity:.75; }
         .es-picker-empty{ padding:.6rem; font-size:.82rem; color:var(--muted); text-align:center; }
     </style>
+    {{--
+        Per-page scripts (e.g. dashboard-charts.js, only needed on the
+        dashboard). Pushed here rather than loaded globally in esChrome, since
+        this file's contents run ONCE on first load and never again — a
+        pushed script tag is naturally page-scoped instead. `type="module"`
+        already loads deferred, and Chart.js's own dashboard-charts.js wires
+        itself to turbo:load, so this stays a plain @vite() call with no
+        extra defer/async needed.
+    --}}
+    @stack('scripts')
 </body>
 </html>

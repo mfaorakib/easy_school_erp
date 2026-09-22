@@ -9,11 +9,28 @@
     <form method="GET" action="{{ route('accounting.transactions.index') }}">
         <input type="hidden" name="type" value="{{ $type }}">
         <div class="grid">
+            <div>
+                {{-- Filters on academic_year_id, not on the dates beside it: a
+                     session is not a calendar slice, so last session's fees
+                     collected in January still belong to last session. --}}
+                <label>Academic Year</label>
+                <select name="academic_year_id">
+                    <option value="all" {{ $yearId === null ? 'selected' : '' }}>{{ __('ui.all') }}</option>
+                    @foreach($years as $ay)
+                        <option value="{{ $ay->id }}" {{ $yearId == $ay->id ? 'selected' : '' }}>
+                            {{ $ay->title }}{{ $ay->is_active ? ' — '.__('ui.active') : '' }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
             <div><label>From</label><input type="date" name="from" value="{{ $from }}"></div>
             <div><label>To</label><input type="date" name="to" value="{{ $to }}"></div>
             <div style="align-self:end"><button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button></div>
         </div>
     </form>
+    <p style="color:var(--muted);font-size:.8rem;margin:.6rem 0 0">
+        Showing {!! $year ? '<strong>'.e($year->title).'</strong>' : '<strong>every session</strong>' !!}{{ $from || $to ? ', narrowed to the dates above' : '' }}.
+    </p>
 </div>
 
 <div class="card">

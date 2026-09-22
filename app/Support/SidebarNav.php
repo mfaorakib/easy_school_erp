@@ -200,6 +200,7 @@ class SidebarNav
     {
         return [
             'academic' => ['label' => __('ui.academic'), 'links' => [
+                ['academic_years', __('ui.academic_years'), route('foundation.academic-years.index'), request()->routeIs('foundation.academic-years.*'), 'settings.view'],
                 ['classes', __('ui.classes'), route('academic.classes.index'), request()->routeIs('academic.classes.*'), 'academic.view'],
                 ['sections', __('ui.sections'), route('academic.sections.index'), request()->routeIs('academic.sections.*'), 'academic.view'],
                 ['subjects', __('ui.subjects'), route('academic.subjects.index'), request()->routeIs('academic.subjects.*'), 'academic.view'],

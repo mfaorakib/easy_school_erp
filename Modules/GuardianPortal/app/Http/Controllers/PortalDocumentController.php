@@ -22,7 +22,7 @@ class PortalDocumentController extends Controller
     public function index(Request $request)
     {
         $student = $this->portal->assertOwnsChild($request->user(), (int) $request->route('student'));
-        $documents = $student->documents()->with('type')->latest()->get();
+        $documents = $student->documents()->with('type')->latest()->paginate(20);
 
         return view('guardianportal::documents', compact('student', 'documents'));
     }

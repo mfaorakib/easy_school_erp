@@ -12,6 +12,7 @@ use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\AcademicCore\Services\PromotionService;
+use Modules\Examination\Models\ExamResult;
 use Modules\Foundation\Models\AcademicYear;
 
 class PromotionController extends Controller implements HasMiddleware
@@ -61,11 +62,13 @@ class PromotionController extends Controller implements HasMiddleware
             'student_ids.*' => ['integer', 'exists:students,id'],
         ]);
 
+        $failedStudentIds = $this->studentsWhoFailedThisYear($data['student_ids']);
+
         $items = array_map(fn ($id) => [
             'student_id' => (int) $id,
             'class_id'   => (int) $data['to_class_id'],
             'section_id' => (int) $data['to_section_id'],
-            'result'     => 'P',
+            'result'     => $failedStudentIds->contains((int) $id) ? 'F' : 'P',
         ], $data['student_ids']);
 
         $result = $this->service->promote(
@@ -77,6 +80,53 @@ class PromotionController extends Controller implements HasMiddleware
         return redirect()->route('academic.students.index')->with(
             'status',
             "Promotion done — promoted: {$result['promoted']}, skipped: {$result['skipped']}."
+        );
+    }
+
+    /**
+     * Student ids (from the given list) with at least one failed ExamResult
+     * in the currently-active academic year — the promotion batch itself
+     * doesn't decide pass/fail, it just records what Examination already
+     * computed, so the audit trail (student_promotions.result_status) can
+     * tell a genuine promotion apart from a repeat instead of always saying
+     * "P" regardless of how the student actually did.
+     */
+    private function studentsWhoFailedThisYear(array $studentIds): \Illuminate\Support\Collection
+    {
+        return ExamResult::whereIn('student_id', $studentIds)
+            ->where('is_pass', false)
+            ->pluck('student_id')
+            ->unique();
+    }
+
+    /**
+     * Terminal-class finishers (e.g. Class 10 / SSC) leave the roll instead
+     * of moving to a next class — no to_year/to_class/to_section is asked
+     * for, since graduate() intentionally creates no new enrollment.
+     */
+    public function graduate(Request $request)
+    {
+        $data = $request->validate([
+            'student_ids'   => ['required', 'array', 'min:1'],
+            'student_ids.*' => ['integer', 'exists:students,id'],
+        ]);
+
+        $items = array_map(fn ($id) => [
+            'student_id' => (int) $id,
+            'class_id'   => null,
+            'section_id' => null,
+        ], $data['student_ids']);
+
+        $result = $this->service->promote(
+            Context::academicYearId(),
+            Context::academicYearId(),
+            $items,
+            graduateAll: true,
+        );
+
+        return redirect()->route('academic.students.index')->with(
+            'status',
+            "Graduation done — graduated: {$result['graduated']}, skipped: {$result['skipped']}."
         );
     }
 }

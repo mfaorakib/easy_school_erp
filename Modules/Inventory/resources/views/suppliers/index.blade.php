@@ -27,6 +27,7 @@
         </tbody>
     </table>
     </div>
+    {{ $suppliers->links() }}
     @endif
 </div>
 @endsection

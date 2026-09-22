@@ -30,7 +30,7 @@
 </div>
 
 <div class="card">
-    <h3 style="margin-top:0">Recent transactions</h3>
+    <h3 style="margin-top:0">Transactions</h3>
     @if($recent->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
     <div class="overflow-x-auto">
     <table>
@@ -54,6 +54,7 @@
         </tbody>
     </table>
     </div>
+    {{ $recent->links() }}
     @endif
 </div>
 @endsection

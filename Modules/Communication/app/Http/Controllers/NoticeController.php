@@ -19,7 +19,7 @@ class NoticeController extends Controller implements HasMiddleware
 
     public function index()
     {
-        return view('communication::notices.index', ['notices' => Notice::latest('notice_date')->get()]);
+        return view('communication::notices.index', ['notices' => Notice::latest('notice_date')->paginate(20)]);
     }
 
     public function create()

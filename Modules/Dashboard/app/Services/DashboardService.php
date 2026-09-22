@@ -11,11 +11,19 @@ use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
+use Modules\AcademicCore\Models\ClassTeacherAssignment;
+use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Attendance\Enums\AttendanceStatus;
+use Modules\Attendance\Models\StaffAttendance;
 use Modules\Attendance\Models\StudentAttendance;
 use Modules\Communication\Models\Event;
 use Modules\Communication\Models\Notice;
+use Modules\Examination\Models\Exam;
+use Modules\Examination\Models\ExamResult;
+use Modules\Examination\Models\GradeScale;
+use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeePayment;
+use Modules\Fees\Services\FeeService;
 use Modules\HumanResource\Models\Staff;
 
 /**
@@ -32,7 +40,10 @@ class DashboardService
      */
     private const CACHE_TTL = 120;
 
-    public function __construct(private AccountingService $accounting) {}
+    public function __construct(
+        private AccountingService $accounting,
+        private FeeService $fees,
+    ) {}
 
     /** @return array{students:int,teachers:int,staff:int,guardians:int,classes:int} */
     public function kpis(): array
@@ -50,31 +61,68 @@ class DashboardService
      * @return array{series:array<int,array{label:string,income:float,expense:float}>,
      *   income_month:float, expense_month:float, fees_month:float, bank_balance:float}
      */
-    public function finance(): array
+    public function finance(int $months = 6): array
     {
-        $series = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $month = Carbon::now()->startOfMonth()->subMonths($i);
-            $series[] = [
-                'label'   => $month->format('M'),
-                'income'  => $this->sum('income', $month),
-                'expense' => $this->sum('expense', $month),
+        $months = in_array($months, [6, 12], true) ? $months : 6;
+
+        return Cache::remember("dashboard:finance:{$months}", self::CACHE_TTL, function () use ($months) {
+            $series = [];
+            for ($i = $months - 1; $i >= 0; $i--) {
+                $month = Carbon::now()->startOfMonth()->subMonths($i);
+                $series[] = [
+                    'label'   => $month->format('M'),
+                    'income'  => $this->sum('income', $month),
+                    'expense' => $this->sum('expense', $month),
+                ];
+            }
+
+            $thisMonth = Carbon::now();
+            $feesMonth = (float) FeePayment::whereYear('paid_on', $thisMonth->year)
+                ->whereMonth('paid_on', $thisMonth->month)->sum('amount');
+
+            $bank = (float) BankAccount::all()->sum(fn ($a) => $this->accounting->bankBalance($a));
+
+            return [
+                'series'        => $series,
+                'income_month'  => $this->sum('income', $thisMonth),
+                'expense_month' => $this->sum('expense', $thisMonth),
+                'fees_month'    => round($feesMonth, 2),
+                'bank_balance'  => round($bank, 2),
             ];
-        }
+        });
+    }
 
-        $thisMonth = Carbon::now();
-        $feesMonth = (float) FeePayment::whereYear('paid_on', $thisMonth->year)
-            ->whereMonth('paid_on', $thisMonth->month)->sum('amount');
+    /** @return array<int,array{label:string,amount:float}> fee collection total per day, oldest first. */
+    public function feeCollectionTrend(int $days = 14): array
+    {
+        $days = in_array($days, [14, 30], true) ? $days : 14;
 
-        $bank = (float) BankAccount::all()->sum(fn ($a) => $this->accounting->bankBalance($a));
+        return Cache::remember("dashboard:feeTrend:{$days}:".Carbon::today()->toDateString(), self::CACHE_TTL, function () use ($days) {
+            $start = Carbon::today()->subDays($days - 1);
 
-        return [
-            'series'        => $series,
-            'income_month'  => $this->sum('income', $thisMonth),
-            'expense_month' => $this->sum('expense', $thisMonth),
-            'fees_month'    => round($feesMonth, 2),
-            'bank_balance'  => round($bank, 2),
-        ];
+            $byDay = FeePayment::where('paid_on', '>=', $start->toDateString())
+                ->selectRaw('paid_on, SUM(amount) as total')
+                ->groupBy('paid_on')
+                ->get()
+                ->keyBy(fn ($r) => Carbon::parse($r->paid_on)->toDateString());
+
+            $out = [];
+            for ($i = $days - 1; $i >= 0; $i--) {
+                $day = Carbon::today()->subDays($i);
+                $row = $byDay->get($day->toDateString());
+                $out[] = ['label' => $day->format('d M'), 'amount' => $row ? (float) $row->total : 0.0];
+            }
+
+            return $out;
+        });
+    }
+
+    /** @return array{present:int,late:int,absent:int,half:int,total:int,rate:float} today's staff attendance. */
+    public function staffAttendanceToday(): array
+    {
+        return Cache::remember('dashboard:staffAttendance:'.Carbon::today()->toDateString(), self::CACHE_TTL, fn () => $this->attendanceCounts(
+            StaffAttendance::whereDate('date', Carbon::today())
+        ));
     }
 
     private function sum(string $type, Carbon $month): float
@@ -86,10 +134,13 @@ class DashboardService
     }
 
     /** @return array{present:int,late:int,absent:int,half:int,total:int,rate:float} */
-    public function attendanceToday(): array
+    public function attendanceToday(array $classIds = []): array
     {
-        return Cache::remember('dashboard:attendance:'.Carbon::today()->toDateString(), self::CACHE_TTL, fn () => $this->attendanceCounts(
+        $cacheKey = 'dashboard:attendance:'.Carbon::today()->toDateString().':'.(empty($classIds) ? 'all' : implode('-', $classIds));
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, fn () => $this->attendanceCounts(
             StudentAttendance::whereDate('date', Carbon::today())
+                ->when($classIds, fn ($q) => $q->whereIn('class_id', $classIds))
         ));
     }
 
@@ -120,9 +171,12 @@ class DashboardService
     }
 
     /** @return array<int,array{label:string,total:int}> live student count per class, in class position order. */
-    public function studentsByClass(): array
+    public function studentsByClass(array $classIds = []): array
     {
-        return Cache::remember('dashboard:studentsByClass', self::CACHE_TTL, fn () => StudentRecord::live()
+        $cacheKey = 'dashboard:studentsByClass:'.(empty($classIds) ? 'all' : implode('-', $classIds));
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, fn () => StudentRecord::live()
+            ->when($classIds, fn ($q) => $q->whereIn('class_id', $classIds))
             ->selectRaw('class_id, COUNT(DISTINCT student_id) as total')
             ->groupBy('class_id')
             ->with('schoolClass:id,name,position')
@@ -134,16 +188,19 @@ class DashboardService
     }
 
     /** @return array<int,array{label:string,rate:float}> today's attendance rate, oldest first. */
-    public function attendanceTrend(int $days = 7): array
+    public function attendanceTrend(int $days = 7, array $classIds = []): array
     {
-        return Cache::remember("dashboard:attendanceTrend:{$days}:".Carbon::today()->toDateString(), self::CACHE_TTL, fn () => $this->attendanceTrendUncached($days));
+        $cacheKey = "dashboard:attendanceTrend:{$days}:".Carbon::today()->toDateString().':'.(empty($classIds) ? 'all' : implode('-', $classIds));
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, fn () => $this->attendanceTrendUncached($days, $classIds));
     }
 
-    private function attendanceTrendUncached(int $days): array
+    private function attendanceTrendUncached(int $days, array $classIds = []): array
     {
         $start = Carbon::today()->subDays($days - 1);
 
         $byDay = StudentAttendance::where('date', '>=', $start)
+            ->when($classIds, fn ($q) => $q->whereIn('class_id', $classIds))
             ->selectRaw('date, status, COUNT(*) as total')
             ->groupBy('date', 'status')
             ->get()
@@ -164,6 +221,120 @@ class DashboardService
         }
 
         return $out;
+    }
+
+    /** The exam to default the result-distribution widget to: the newest active one, else the newest overall. */
+    public function latestExam(): ?Exam
+    {
+        return Exam::active()->latest('id')->first() ?? Exam::latest('id')->first();
+    }
+
+    /**
+     * Grade-wise result counts for one exam, best grade first (matches this
+     * app's existing GradeScale::orderByDesc('mark_from') convention), plus
+     * an overall pass rate. $classIds narrows to a teacher's own classes;
+     * empty means school-wide.
+     * @return array{exam:?Exam, labels:array<int,string>, counts:array<int,int>, pass:int, fail:int, total:int, pass_rate:float}
+     */
+    public function examResultDistribution(?int $examId = null, array $classIds = []): array
+    {
+        $exam = $examId ? Exam::find($examId) : $this->latestExam();
+        if (! $exam) {
+            return ['exam' => null, 'labels' => [], 'counts' => [], 'pass' => 0, 'fail' => 0, 'total' => 0, 'pass_rate' => 0.0];
+        }
+
+        $cacheKey = 'dashboard:examResults:'.$exam->id.':'.(empty($classIds) ? 'all' : implode('-', $classIds));
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($exam, $classIds) {
+            $byGrade = ExamResult::where('exam_id', $exam->id)
+                ->when($classIds, fn ($q) => $q->whereIn('class_id', $classIds))
+                ->selectRaw('grade, COUNT(*) as total')
+                ->groupBy('grade')
+                ->pluck('total', 'grade');
+
+            $scales = GradeScale::orderByDesc('mark_from')->pluck('name');
+            // A result graded outside the current GradeScale rows (an academic
+            // year's scale changed after results were computed) must not
+            // silently vanish from the chart — append any such grades too.
+            $labels = $scales->concat($byGrade->keys()->diff($scales))->unique()->values();
+
+            $pass = (int) ExamResult::where('exam_id', $exam->id)
+                ->when($classIds, fn ($q) => $q->whereIn('class_id', $classIds))
+                ->where('is_pass', true)->count();
+            $total = (int) $byGrade->sum();
+
+            return [
+                'exam'      => $exam,
+                'labels'    => $labels->all(),
+                'counts'    => $labels->map(fn ($g) => (int) ($byGrade[$g] ?? 0))->all(),
+                'pass'      => $pass,
+                'fail'      => $total - $pass,
+                'total'     => $total,
+                'pass_rate' => $total > 0 ? round($pass / $total * 100, 1) : 0.0,
+            ];
+        });
+    }
+
+    /**
+     * Fee status breakdown (paid/partial/unpaid) across a set of students —
+     * school-wide when $classIds is empty, else scoped to those classes'
+     * live roster. Built on FeeService::ledgersFor(), the same per-assignment
+     * balance() used by the guardian portal and fee-collect screens.
+     * @return array{paid:int, partial:int, unpaid:int, total_due:float, students_with_due:int}
+     */
+    public function feeDueStatus(array $classIds = []): array
+    {
+        $cacheKey = 'dashboard:feeDue:'.(empty($classIds) ? 'all' : implode('-', $classIds));
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($classIds) {
+            $studentIds = StudentRecord::live()
+                ->when($classIds, fn ($q) => $q->whereIn('class_id', $classIds))
+                ->pluck('student_id')
+                ->unique()
+                ->all();
+
+            if (empty($studentIds)) {
+                return ['paid' => 0, 'partial' => 0, 'unpaid' => 0, 'total_due' => 0.0, 'students_with_due' => 0];
+            }
+
+            $ledgers = $this->fees->ledgersFor($studentIds);
+            $rows = collect($ledgers)->flatten(1)->pluck('balance');
+
+            $totalDue = (float) $rows->sum('due');
+            $studentsWithDue = collect($ledgers)
+                ->filter(fn ($rows) => collect($rows)->sum(fn ($r) => $r['balance']['due']) > 0)
+                ->count();
+
+            return [
+                'paid'              => $rows->where('status', 'paid')->count(),
+                'partial'           => $rows->where('status', 'partial')->count(),
+                'unpaid'            => $rows->where('status', 'unpaid')->count(),
+                'total_due'         => round($totalDue, 2),
+                'students_with_due' => $studentsWithDue,
+            ];
+        });
+    }
+
+    /**
+     * Class ids a teacher is scoped to for dashboard purposes: every class
+     * they hold a subject assignment in, plus any class they are the class
+     * teacher of. Empty for a non-teacher or a teacher with no assignments
+     * yet, which callers treat as "show nothing" rather than "show everything".
+     */
+    public function teacherClassIds(Staff $staff): array
+    {
+        return Cache::remember("dashboard:teacherClasses:{$staff->id}", self::CACHE_TTL, function () use ($staff) {
+            $subjectClasses = SubjectAssignment::where('teacher_id', $staff->id)
+                ->where('is_active', true)
+                ->pluck('class_id');
+
+            $classTeacherClasses = ClassTeacherAssignment::whereHas(
+                'teachers',
+                fn ($q) => $q->where('staff.id', $staff->id)
+            )->pluck('class_id');
+
+            return $subjectClasses->concat($classTeacherClasses)->unique()->values()->all();
+        });
     }
 
     public function notices(int $limit = 5): Collection

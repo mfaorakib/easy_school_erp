@@ -45,6 +45,7 @@
         </tbody>
     </table>
     </div>
+    {{ $applications->links() }}
     @endif
 </div>
 @endsection

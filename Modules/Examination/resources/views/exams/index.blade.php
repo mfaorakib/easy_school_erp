@@ -25,6 +25,7 @@
         </tbody>
     </table>
     </div>
+    {{ $exams->links() }}
     @endif
 </div>
 @endsection

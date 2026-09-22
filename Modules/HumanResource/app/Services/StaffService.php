@@ -36,7 +36,9 @@ class StaffService
             ]);
             $user->syncRoles([$this->role($data)]);
 
-            $staff = Staff::create($this->attributes($data, $fullName, $user->id));
+            $staff = Staff::create(
+                $this->attributes($data, $fullName, $user->id) + ['staff_no' => $this->nextStaffNo()]
+            );
 
             // Auto-issue a numbered Appointment Letter the moment a staff
             // member is created (mirrors the lazy TC/EXP "Generate" flow,
@@ -48,6 +50,26 @@ class StaffService
 
             return $staff;
         });
+    }
+
+    /**
+     * The next free staff number, mirroring how students get an admission_no —
+     * without it every printed staff ID card and payroll bank advice showed a
+     * blank ID column, because nothing ever populated this field.
+     *
+     * The column is a varchar (schools may carry legacy alphanumeric codes), so
+     * the sequence is taken over numeric-looking values only and existing codes
+     * in any other format are left untouched. Trashed rows count too: a deleted
+     * staff member's number stays spent rather than being handed to someone
+     * else and colliding with an already-printed card.
+     */
+    private function nextStaffNo(): string
+    {
+        $max = (int) Staff::withTrashed()
+            ->whereRaw("staff_no REGEXP '^[0-9]+$'")
+            ->max(DB::raw('CAST(staff_no AS UNSIGNED)'));
+
+        return (string) ($max + 1);
     }
 
     /**
@@ -109,7 +131,6 @@ class StaffService
     {
         return [
             'user_id'         => $userId,
-            'staff_no'        => $data['staff_no'] ?? null,
             'first_name'      => $data['first_name'] ?? null,
             'last_name'       => $data['last_name'] ?? null,
             'full_name'       => $fullName,

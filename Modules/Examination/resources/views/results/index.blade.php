@@ -30,6 +30,11 @@
             <input type="hidden" name="exam_id" value="{{ $examId }}">
             <input type="hidden" name="class_id" value="{{ $classId }}">
             <input type="hidden" name="section_id" value="{{ $sectionId }}">
+            @if(session('missing_marks'))
+                <label style="display:block;margin-bottom:.5rem;color:var(--danger)">
+                    <input type="checkbox" name="force" value="1"> {{ __('ui.compute_anyway') }}
+                </label>
+            @endif
             <button class="btn">{{ __('ui.compute') }}</button>
         </form>
     @endif

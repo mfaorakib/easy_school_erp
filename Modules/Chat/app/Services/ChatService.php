@@ -200,12 +200,56 @@ class ChatService
 
     public function removeMember(ChatGroup $group, int $userId): void
     {
+        $this->guardLastAdmin($group, $userId, 'remove the last admin');
+
         ChatGroupMember::where('group_id', $group->id)->where('user_id', $userId)->delete();
     }
 
     public function setRole(ChatGroup $group, int $userId, string $role): void
     {
+        if ($role !== ChatGroupMember::ROLE_ADMIN) {
+            $this->guardLastAdmin($group, $userId, 'demote the last admin');
+        }
+
         ChatGroupMember::where('group_id', $group->id)->where('user_id', $userId)->update(['role' => $role]);
+    }
+
+    /**
+     * Refuse to leave a group with members but no admin.
+     *
+     * Only an admin may add members, change roles or (in an admin_only group)
+     * post, so a group that loses its last one is permanently dead: the
+     * remaining members get 403 on every management route, and the departed
+     * admin is no longer a member, so even they cannot get back in. Guarded
+     * here rather than in the controller so both ways of losing the last
+     * admin — removal and demotion — are covered.
+     */
+    private function guardLastAdmin(ChatGroup $group, int $userId, string $action): void
+    {
+        $member = $this->membership($group, $userId);
+
+        if (! $member || ! $member->isAdmin()) {
+            return;
+        }
+
+        $otherAdmins = ChatGroupMember::where('group_id', $group->id)
+            ->where('user_id', '!=', $userId)
+            ->where('role', ChatGroupMember::ROLE_ADMIN)
+            ->exists();
+
+        if ($otherAdmins) {
+            return;
+        }
+
+        $othersRemain = ChatGroupMember::where('group_id', $group->id)
+            ->where('user_id', '!=', $userId)
+            ->exists();
+
+        if ($othersRemain) {
+            throw ValidationException::withMessages([
+                'group' => "You cannot {$action} while other members remain. Promote another member to admin first.",
+            ]);
+        }
     }
 
     public function membership(ChatGroup $group, int $userId): ?ChatGroupMember

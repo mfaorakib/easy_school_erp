@@ -70,7 +70,7 @@ class PromotionService
                 $isGraduation = $graduateAll || empty($item['section_id']);
 
                 if ($isGraduation) {
-                    $this->graduate((int) $item['student_id'], $fromYearId)
+                    $this->graduate((int) $item['student_id'], $fromYearId, $students->get((int) $item['student_id']))
                         ? $result['graduated']++
                         : $result['skipped']++;
                     continue;
@@ -167,7 +167,7 @@ class PromotionService
     }
 
     /** Graduation branch: flag the live record, no new enrolment. */
-    private function graduate(int $studentId, int $fromYearId): bool
+    private function graduate(int $studentId, int $fromYearId, ?Student $student = null): bool
     {
         $record = StudentRecord::allYears()
             ->where('student_id', $studentId)
@@ -180,6 +180,24 @@ class PromotionService
         }
 
         $record->update(['is_graduate' => true, 'is_promote' => true]);
+
+        // Same audit trail a promotion gets — otherwise a school has no
+        // record of who graduated or when, only a flag on student_records.
+        StudentPromotion::create([
+            'student_id'          => $studentId,
+            'previous_class_id'   => $record->class_id,
+            'current_class_id'    => null,
+            'previous_section_id' => $record->section_id,
+            'current_section_id'  => null,
+            'previous_year_id'    => $fromYearId,
+            'current_year_id'     => $fromYearId,
+            'admission_no'        => $student?->admission_no,
+            'previous_roll_no'    => $record->roll_no,
+            'current_roll_no'     => null,
+            'student_info'        => $student?->only(['id', 'full_name', 'admission_no']),
+            'result_status'       => 'G',
+            'academic_year_id'    => $fromYearId,
+        ]);
 
         return true;
     }

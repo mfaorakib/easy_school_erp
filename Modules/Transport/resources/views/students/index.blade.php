@@ -73,6 +73,7 @@
         </tbody>
     </table>
     </div>
+    {{ $assignments->links() }}
     @endif
 </div>
 @endsection

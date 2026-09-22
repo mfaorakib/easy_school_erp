@@ -26,7 +26,7 @@ class ContentController extends Controller implements HasMiddleware
     public function index()
     {
         return view('downloadcenter::contents.index', [
-            'contents' => DownloadContent::with(['type', 'schoolClass', 'section'])->latest()->get(),
+            'contents' => DownloadContent::with(['type', 'schoolClass', 'section'])->latest()->paginate(20),
         ]);
     }
 

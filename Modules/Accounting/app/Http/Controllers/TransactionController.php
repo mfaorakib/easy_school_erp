@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\Accounting\Http\Controllers\Concerns\ResolvesAcademicYear;
 use Modules\Accounting\Models\AccountHead;
 use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Models\BankAccount;
@@ -13,6 +14,8 @@ use Modules\Accounting\Services\AccountingService;
 
 class TransactionController extends Controller implements HasMiddleware
 {
+    use ResolvesAcademicYear;
+
     public static function middleware(): array
     {
         return [
@@ -29,7 +32,12 @@ class TransactionController extends Controller implements HasMiddleware
         $from = $request->input('from');
         $to = $request->input('to');
 
+        // Defaults to every session, not the active one: this is the ledger,
+        // and an accountant opening it expects the full history to be there.
+        $filter = $this->academicYearFilter($request, defaultToActive: false);
+
         $query = AccountTransaction::type($type)
+            ->when($filter['yearId'], fn ($q) => $q->where('academic_year_id', $filter['yearId']))
             ->when($from, fn ($q) => $q->whereDate('transaction_date', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('transaction_date', '<=', $to));
 
@@ -44,7 +52,7 @@ class TransactionController extends Controller implements HasMiddleware
             ->paginate(20)
             ->withQueryString();
 
-        return view('accounting::transactions.index', compact('type', 'transactions', 'total', 'from', 'to'));
+        return view('accounting::transactions.index', $filter + compact('type', 'transactions', 'total', 'from', 'to'));
     }
 
     public function create(Request $request)

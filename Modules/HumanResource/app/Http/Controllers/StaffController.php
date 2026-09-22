@@ -152,11 +152,13 @@ class StaffController extends Controller implements HasMiddleware
 
     private function formData(Staff $staff): array
     {
+        $genderGroup = BaseGroup::where('slug', 'gender')->first();
+
         return [
             'staff'        => $staff,
             'designations' => Designation::where('is_active', true)->orderBy('title')->get(),
             'departments'  => Department::where('is_active', true)->orderBy('name')->get(),
-            'genders'      => optional(BaseGroup::where('slug', 'gender')->first())?->setups()->get() ?? collect(),
+            'genders'      => $genderGroup ? $genderGroup->setups()->get() : collect(),
             'roles'        => self::STAFF_ROLES,
             'currentRole'  => $staff->user?->getRoleNames()->first(),
         ];
@@ -182,7 +184,7 @@ class StaffController extends Controller implements HasMiddleware
             'email'           => ['nullable', 'email', 'max:120', Rule::unique('users', 'email')->ignore($ownUserId)],
             'mobile'          => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($ownUserId)],
             'date_of_birth'   => ['nullable', 'date', 'before_or_equal:today'],
-            'date_of_joining' => ['nullable', 'date'],
+            'date_of_joining' => ['nullable', 'date', 'before_or_equal:today'],
             'leaving_date'    => ['nullable', 'date'],
             'qualification'   => ['nullable', 'string', 'max:200'],
             'current_address' => ['nullable', 'string', 'max:500'],

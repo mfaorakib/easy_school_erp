@@ -27,7 +27,7 @@ class PortalPayslipController extends Controller
         $payslips = Payslip::where('staff_id', $staff->id)
             ->orderByDesc('period')
             ->orderByDesc('id')
-            ->get();
+            ->paginate(20);
 
         return view('staffportal::payslips.index', compact('staff', 'payslips'));
     }

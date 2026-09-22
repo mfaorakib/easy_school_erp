@@ -29,7 +29,7 @@ class StudentDormitoryController extends Controller implements HasMiddleware
         return view('dormitory::students.index', [
             'hasStudents' => Student::where('is_active', true)->exists(),
             'rooms'       => DormitoryRoom::where('is_active', true)->with('dormitory')->get(),
-            'allocations' => StudentDormitory::with(['student', 'room.dormitory'])->get(),
+            'allocations' => StudentDormitory::with(['student', 'room.dormitory'])->paginate(20),
         ]);
     }
 

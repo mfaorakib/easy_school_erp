@@ -69,7 +69,9 @@ class DocumentService
 
     private function studentCard(IdCardTemplate $template, Student $student): array
     {
-        $record = $student->liveRecord()->with(['schoolClass', 'section'])->first();
+        // currentRecord(), not liveRecord(): a reprinted card for a promoted or
+        // graduated student must still name a class and roll, not go blank.
+        $record = $student->currentRecord();
         $class = $record ? trim(optional($record->schoolClass)->name.' · '.optional($record->section)->name, ' ·') : '';
 
         $rows = $this->pickRows($template, [
@@ -198,14 +200,29 @@ class DocumentService
     /** Fill {{placeholders}} in the template body for a holder (student or staff, or null). */
     public function resolveCertificate(CertificateTemplate $template, ?Model $holder): string
     {
-        $data = $this->placeholderValues($template, $holder);
-        $body = (string) $template->body;
+        return $this->fillPlaceholders(
+            (string) $template->body,
+            $this->placeholderValues($template, $holder)
+        );
+    }
 
+    /**
+     * Substitute {{key}} / {{ key }} from $data, then blank anything left over.
+     *
+     * The clean-up matters: a placeholder that is merely mis-typed, or one from
+     * an older template whose field no longer exists, used to be printed to the
+     * certificate verbatim — "{{student_id}}" on a document handed to a parent.
+     * Blanking it degrades the same way a known-but-empty field already does.
+     * Only well-formed {{identifier}} tokens are cleared, so ordinary braces in
+     * the body text survive untouched.
+     */
+    private function fillPlaceholders(string $body, array $data): string
+    {
         foreach ($data as $key => $value) {
             $body = str_replace(['{{'.$key.'}}', '{{ '.$key.' }}'], $value, $body);
         }
 
-        return $body;
+        return (string) preg_replace('/\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}/', '', $body);
     }
 
     public function holderName(?Model $holder): string
@@ -273,12 +290,9 @@ class DocumentService
             'school_name'  => $this->schoolName(),
         ];
 
-        $body = (string) $template->body;
-        foreach ($sample as $key => $value) {
-            $body = str_replace(['{{'.$key.'}}', '{{ '.$key.' }}'], $value, $body);
-        }
-
-        return $body;
+        // Same rules as the real thing, so the preview shows the operator
+        // exactly what will print — including a mis-typed placeholder vanishing.
+        return $this->fillPlaceholders((string) $template->body, $sample);
     }
 
     /** A human "X years Y months" span between two dates (or up to today if $to is null). */
@@ -315,7 +329,9 @@ class DocumentService
         ];
 
         if ($holder instanceof Student) {
-            $record = $holder->liveRecord()->with(['schoolClass', 'section'])->first();
+            // See studentCard(): a leaving certificate is printed precisely
+            // when the student no longer has a live enrollment.
+            $record = $holder->currentRecord();
             $base['class'] = (string) optional(optional($record)->schoolClass)->name;
             $base['section'] = (string) optional(optional($record)->section)->name;
             $base['roll'] = (string) optional($record)->roll_no;

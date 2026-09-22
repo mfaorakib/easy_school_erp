@@ -6,6 +6,13 @@
     <a href="{{ route('accounting.transfers.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
 
 <div class="card">
+    @include('accounting::partials.year-filter', ['route' => 'accounting.transfers.index'])
+    <p style="color:var(--muted);font-size:.8rem;margin:.6rem 0 0">
+        Showing {!! $year ? '<strong>'.e($year->title).'</strong>' : '<strong>every session</strong>' !!}.
+    </p>
+</div>
+
+<div class="card">
     @if($transfers->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
     <div class="overflow-x-auto">
     <table>
@@ -29,6 +36,7 @@
         </tbody>
     </table>
     </div>
+    {{ $transfers->links() }}
     @endif
 </div>
 @endsection

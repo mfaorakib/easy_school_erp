@@ -59,6 +59,21 @@ class Student extends Model
         return $this->records()->where('is_promote', false);
     }
 
+    /**
+     * The enrollment to print on this student's documents: their live one, or
+     * — once they have been promoted or have graduated, and so have none — the
+     * most recent one they did hold.
+     *
+     * Documents (ID cards, certificates) must keep naming a class and roll
+     * after promotion; reading liveRecord() alone left them blank for exactly
+     * the students whose leaving certificate is being printed.
+     */
+    public function currentRecord(): ?StudentRecord
+    {
+        return $this->liveRecord()->with(['schoolClass', 'section'])->first()
+            ?? $this->records()->with(['schoolClass', 'section'])->latest('id')->first();
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(StudentDocument::class);

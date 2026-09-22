@@ -21,7 +21,7 @@ class EvaluationController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $evaluations = TeacherEvaluation::with('staff')->latest('evaluation_date')->latest('id')->get();
+        $evaluations = TeacherEvaluation::with('staff')->latest('evaluation_date')->latest('id')->paginate(20);
 
         return view('leave::evaluations.index', compact('evaluations'));
     }

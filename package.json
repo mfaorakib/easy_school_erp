@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "@fortawesome/fontawesome-free": "^7.3.1",
-        "@hotwired/turbo": "^8.0.23"
+        "@hotwired/turbo": "^8.0.23",
+        "chart.js": "^4.5.1"
     }
 }

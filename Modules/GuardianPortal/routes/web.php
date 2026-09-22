@@ -8,6 +8,7 @@ use Modules\GuardianPortal\Http\Controllers\PortalExamController;
 use Modules\GuardianPortal\Http\Controllers\PortalLeaveController;
 use Modules\GuardianPortal\Http\Controllers\PortalNoticeController;
 use Modules\GuardianPortal\Http\Controllers\PortalPaymentController;
+use Modules\GuardianPortal\Http\Controllers\PortalResultController;
 
 /*
  * Guardian + student portal. role:parent|student means a staff/admin account
@@ -40,6 +41,9 @@ Route::middleware(['auth', 'role:parent|student'])->prefix('portal')->name('port
 
     // Exam routine (dates, times, duration, practical) for one child
     Route::get('children/{student}/exams', [PortalExamController::class, 'index'])->name('children.exams');
+
+    // Published exam results (GPA, grade, pass/fail per exam) for one child
+    Route::get('children/{student}/results', [PortalResultController::class, 'index'])->name('children.results');
 
     // Notices relevant to this session's role (parent/student), portal-themed
     Route::get('notices', [PortalNoticeController::class, 'index'])->name('notices.index');

@@ -30,7 +30,7 @@ class IssueController extends Controller implements HasMiddleware
             'stores' => ItemStore::orderBy('name')->get(),
             'users'  => User::where('is_active', true)->orderBy('name')->get(),
             'open'   => ItemIssue::with(['item', 'issuedTo'])
-                ->where('is_returned', false)->latest()->get(),
+                ->where('is_returned', false)->latest()->paginate(20),
             'today'  => now()->toDateString(),
         ]);
     }

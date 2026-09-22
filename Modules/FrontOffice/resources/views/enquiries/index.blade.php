@@ -47,6 +47,7 @@
         </tbody>
     </table>
     </div>
+    {{ $enquiries->links() }}
     @endif
 </div>
 @endsection

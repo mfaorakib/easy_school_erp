@@ -29,6 +29,7 @@
         </tbody>
     </table>
     </div>
+    {{ $lessons->links() }}
     @endif
 </div>
 @endsection

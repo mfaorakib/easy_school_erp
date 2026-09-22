@@ -24,8 +24,14 @@ class ContactController extends Controller implements HasMiddleware
 
         $users = User::where('id', '!=', auth()->id())
             ->where('is_active', true)
-            ->when($search, fn ($q) => $q->where('name', 'like', '%' . $search . '%')
-                ->orWhere('email', 'like', '%' . $search . '%'))
+            // The name/email alternatives must be grouped: an ungrouped orWhere
+            // binds looser than the guards above it, so the query became
+            // "(id != me AND is_active AND name LIKE ?) OR email LIKE ?" and a
+            // search matching an email returned deactivated accounts, and the
+            // searcher themselves, as contacts they could open a thread with.
+            ->when($search, fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', '%' . $search . '%')
+                ->orWhere('email', 'like', '%' . $search . '%')))
             ->orderBy('name')
             ->get();
 

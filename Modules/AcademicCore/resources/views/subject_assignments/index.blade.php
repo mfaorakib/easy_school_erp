@@ -35,9 +35,10 @@
         @csrf
         <input type="hidden" name="class_id" value="{{ $classId }}">
         <input type="hidden" name="section_id" value="{{ $sectionId }}">
+        <p class="l" style="color:var(--muted);font-size:.82rem">Group: leave as "Every student" unless this subject is a stream elective (e.g. Physics for Science only) — students outside the picked group won't see it on their marks roster or report card.</p>
         <div class="overflow-x-auto">
         <table>
-            <thead><tr><th></th><th>Subject</th><th>Teacher</th></tr></thead>
+            <thead><tr><th></th><th>Subject</th><th>Teacher</th><th>Group</th></tr></thead>
             <tbody>
             @foreach($subjects as $subject)
                 <tr>
@@ -48,6 +49,14 @@
                             <option value="">— {{ $teachers->isEmpty() ? 'no teachers yet' : 'unassigned' }} —</option>
                             @foreach($teachers as $t)
                                 <option value="{{ $t->id }}">{{ $t->full_name ?? $t->user->name }}</option>
+                            @endforeach
+                        </select>
+                    </td>
+                    <td>
+                        <select name="groups[{{ $subject->id }}]">
+                            <option value="">Every student</option>
+                            @foreach($groups as $g)
+                                <option value="{{ $g->id }}">{{ $g->name }}</option>
                             @endforeach
                         </select>
                     </td>
@@ -67,13 +76,14 @@
     @else
     <div class="overflow-x-auto">
     <table>
-        <thead><tr><th>Section</th><th>Subject</th><th>Teacher</th></tr></thead>
+        <thead><tr><th>Section</th><th>Subject</th><th>Teacher</th><th>Group</th></tr></thead>
         <tbody>
         @foreach($existing as $a)
             <tr>
                 <td>{{ optional($a->section)->name }}</td>
                 <td>{{ optional($a->subject)->name }}</td>
                 <td>{{ optional($a->teacher)->full_name ?? '—' }}</td>
+                <td>{{ optional($a->studentGroup)->name ?? 'Every student' }}</td>
             </tr>
         @endforeach
         </tbody>

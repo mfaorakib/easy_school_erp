@@ -2,16 +2,16 @@
 
 namespace Modules\Accounting\Models;
 
-use App\Core\Concerns\BelongsToAcademicYear;
+use App\Core\Concerns\StampsAcademicYear;
 use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** An income or expense category. Year-scoped. */
+/** An income or expense category. Visible in every year — see StampsAcademicYear. */
 class AccountHead extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use StampsAcademicYear, SoftDeletes, LogsActivity;
 
     public const TYPE_INCOME = 'income';
     public const TYPE_EXPENSE = 'expense';

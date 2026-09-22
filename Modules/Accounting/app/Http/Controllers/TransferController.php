@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\Accounting\Http\Controllers\Concerns\ResolvesAcademicYear;
 use Modules\Accounting\Models\AccountTransfer;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
 
 class TransferController extends Controller implements HasMiddleware
 {
+    use ResolvesAcademicYear;
+
     public static function middleware(): array
     {
         return [
@@ -20,14 +23,19 @@ class TransferController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        // Every session by default — like the ledger, this is a history.
+        $filter = $this->academicYearFilter($request, defaultToActive: false);
+
         $transfers = AccountTransfer::with(['fromAccount', 'toAccount'])
+            ->when($filter['yearId'], fn ($q) => $q->where('academic_year_id', $filter['yearId']))
             ->orderByDesc('transfer_date')
             ->orderByDesc('id')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('accounting::transfers.index', compact('transfers'));
+        return view('accounting::transfers.index', $filter + compact('transfers'));
     }
 
     public function create()

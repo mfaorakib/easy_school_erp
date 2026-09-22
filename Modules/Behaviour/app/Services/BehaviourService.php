@@ -2,7 +2,10 @@
 
 namespace Modules\Behaviour\Services;
 
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Request;
 use Modules\AcademicCore\Models\Student;
 use Modules\Behaviour\Models\BehaviourRecord;
 use Modules\Behaviour\Models\BehaviourType;
@@ -29,10 +32,9 @@ class BehaviourService
     }
 
     /**
-     * Per-student point totals for the active year (only students with records).
-     * @return array<int,array{student:Student, total:float, count:int}>
+     * Per-student point totals for the active year (only students with records), paginated.
      */
-    public function studentTotals(): array
+    public function studentTotals(int $perPage = 20): LengthAwarePaginator
     {
         $grouped = BehaviourRecord::query()
             ->selectRaw('student_id, SUM(points) as total, COUNT(*) as cnt')
@@ -41,11 +43,21 @@ class BehaviourService
 
         $students = Student::whereIn('id', $grouped->pluck('student_id'))->get()->keyBy('id');
 
-        return $grouped->map(fn ($row) => [
+        $rows = $grouped->map(fn ($row) => [
             'student' => $students->get($row->student_id),
             'total'   => (float) $row->total,
             'count'   => (int) $row->cnt,
         ])->filter(fn ($x) => $x['student'])
-          ->sortByDesc('total')->values()->all();
+          ->sortByDesc('total')->values();
+
+        $page = Paginator::resolveCurrentPage() ?: 1;
+
+        return new LengthAwarePaginator(
+            $rows->forPage($page, $perPage)->values(),
+            $rows->count(),
+            $perPage,
+            $page,
+            ['path' => Request::url(), 'query' => Request::query()],
+        );
     }
 }

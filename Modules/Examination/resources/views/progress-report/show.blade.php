@@ -31,14 +31,18 @@
 @php
     $schoolName = \Modules\Builder\Models\SiteSetting::current()->site_name;
     $photoUrl = \Modules\Documents\Services\DocumentService::media($student->photo);
-    $record = $student->liveRecord->first();
     $result = $report['result'];
+    // Placement comes from the result row (where this exam was sat), not the
+    // student's current enrollment: after promotion the old enrollment is no
+    // longer "live", which used to leave this page with a null record.
+    $className   = optional($result->schoolClass)->name;
+    $sectionName = optional($result->section)->name;
 @endphp
 <div class="report-card">
     <div class="top">
         <h2>{{ $schoolName }}</h2>
         <div class="sub">{{ __('ui.progress_report') }}</div>
-        <div class="meta">{{ $exam->name }} @if(optional($record->schoolClass)->name) — {{ $record->schoolClass->name }} @endif @if(optional($record->section)->name) ({{ $record->section->name }}) @endif</div>
+        <div class="meta">{{ $exam->name }} @if($className) — {{ $className }} @endif @if($sectionName) ({{ $sectionName }}) @endif</div>
     </div>
 
     <div class="studentbar">
@@ -50,8 +54,8 @@
         <div class="info">
             <div>{{ __('ui.name') }}: <b>{{ $student->full_name }}</b></div>
             <div>{{ __('ui.admission_no') }}: <b>{{ $student->admission_no }}</b></div>
-            <div>{{ __('ui.roll') }}: <b>{{ $record->roll_no ?? '—' }}</b></div>
-            <div>{{ __('ui.class') }}: <b>{{ optional($record->schoolClass)->name ?? '—' }} @if(optional($record->section)->name) — {{ $record->section->name }} @endif</b></div>
+            <div>{{ __('ui.roll') }}: <b>{{ optional($record)->roll_no ?? '—' }}</b></div>
+            <div>{{ __('ui.class') }}: <b>{{ $className ?? '—' }} @if($sectionName) — {{ $sectionName }} @endif</b></div>
         </div>
     </div>
 

@@ -25,7 +25,7 @@ class QuestionBankController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $questions = QuestionBank::with(['group', 'schoolClass', 'section'])->latest()->get();
+        $questions = QuestionBank::with(['group', 'schoolClass', 'section'])->latest()->paginate(25);
 
         return view('onlineexam::questions.index', compact('questions'));
     }

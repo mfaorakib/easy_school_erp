@@ -17,7 +17,12 @@
 
 <div class="page-head">
     <h1>{{ $student->full_name }}</h1>
-    <a href="{{ route('academic.students.index') }}" class="btn btn-ghost">&larr; {{ __('ui.back') }}</a>
+    <div style="display:flex;gap:.5rem">
+        @can('students.edit')
+            <a href="{{ route('academic.students.edit', $student) }}" class="btn">{{ __('ui.edit') }}</a>
+        @endcan
+        <a href="{{ route('academic.students.index') }}" class="btn btn-ghost">&larr; {{ __('ui.back') }}</a>
+    </div>
 </div>
 
 {{-- Header card --}}

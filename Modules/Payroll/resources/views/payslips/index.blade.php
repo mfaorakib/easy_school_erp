@@ -105,6 +105,8 @@
         </div>
     </form>
 
+    {{ $payslips->links() }}
+
     <form method="POST" action="{{ route('payroll.payslips.index') }}" id="delete-payslip-form" style="display:none">
         @csrf @method('DELETE')
     </form>

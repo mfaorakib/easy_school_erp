@@ -11,7 +11,7 @@ class SubjectAssignment extends Model
 {
     use BelongsToAcademicYear;
 
-    protected $fillable = ['class_id', 'section_id', 'subject_id', 'teacher_id', 'is_active', 'academic_year_id'];
+    protected $fillable = ['class_id', 'section_id', 'subject_id', 'student_group_id', 'teacher_id', 'is_active', 'academic_year_id'];
 
     protected $casts = ['is_active' => 'boolean'];
 
@@ -28,6 +28,12 @@ class SubjectAssignment extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
+    }
+
+    /** Null means the subject applies to every student in the class+section, not one stream. */
+    public function studentGroup(): BelongsTo
+    {
+        return $this->belongsTo(StudentGroup::class);
     }
 
     public function teacher(): BelongsTo

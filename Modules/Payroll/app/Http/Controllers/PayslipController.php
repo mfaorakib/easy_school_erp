@@ -30,7 +30,8 @@ class PayslipController extends Controller implements HasMiddleware
             ->when($status, fn ($q) => $q->where('status', $status))
             ->orderByDesc('period')
             ->orderBy('id')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         $periods = Payslip::select('period')->distinct()->orderByDesc('period')->pluck('period');
 

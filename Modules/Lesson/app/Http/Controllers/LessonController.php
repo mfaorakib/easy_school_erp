@@ -26,7 +26,7 @@ class LessonController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $lessons = Lesson::with(['schoolClass', 'section', 'subject'])->latest()->get();
+        $lessons = Lesson::with(['schoolClass', 'section', 'subject'])->latest()->paginate(20);
 
         return view('lesson::lessons.index', compact('lessons'));
     }

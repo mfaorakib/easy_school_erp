@@ -27,6 +27,7 @@
         </tbody>
     </table>
     </div>
+    {{ $events->links() }}
     @endif
 </div>
 @endsection

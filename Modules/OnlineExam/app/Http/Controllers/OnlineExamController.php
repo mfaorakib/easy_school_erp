@@ -30,7 +30,7 @@ class OnlineExamController extends Controller implements HasMiddleware
         $exams = OnlineExam::with(['schoolClass', 'section', 'subject'])
             ->withCount('questions')
             ->latest()
-            ->get();
+            ->paginate(20);
 
         return view('onlineexam::exams.index', compact('exams'));
     }

@@ -1,6 +1,14 @@
 @extends('layouts.admin')
 @section('title', 'Dashboard')
 
+@push('scripts')
+    <script>
+        window.EasySchool = window.EasySchool || {};
+        window.EasySchool.dashboardWidgetUrl = @json(route('dashboard.widget'));
+    </script>
+    @vite(['resources/js/dashboard-charts.js'])
+@endpush
+
 @section('content')
 <style>
     .dash-hello{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
@@ -33,50 +41,22 @@
     .mini .box{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:.6rem .7rem;text-align:center}
     .mini .box b{display:block;font-size:1.15rem}
     .mini .box small{color:var(--muted);font-size:.72rem}
-    /* --- interactive chart additions (tooltip, legend, bar/donut/line animation) --- */
-    .chart-tooltip{position:fixed;z-index:9999;pointer-events:none;background:var(--text);color:var(--surface);
-        font-size:.74rem;line-height:1.35;padding:.35rem .55rem;border-radius:8px;box-shadow:var(--shadow-md);
-        opacity:0;transform:translateY(2px);transition:opacity .12s ease,transform .12s ease;max-width:220px}
-    .chart-tooltip.show{opacity:1;transform:translateY(0)}
-    .chart-tooltip b{font-weight:700}
+    /* --- Chart.js widget chrome (canvas sizing, period toggle) --- */
+    .chart-canvas-wrap{position:relative;height:220px}
+    .donut-canvas-wrap{position:relative;width:150px;height:150px;margin:0 auto}
+    .donut-canvas-inner{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+    .donut-canvas-inner b{font-size:1.4rem;display:block}
+    .donut-canvas-inner small{color:var(--muted);font-size:.7rem}
 
-    .legend{display:flex;gap:1rem;justify-content:center;margin-top:.5rem;font-size:.75rem;color:var(--muted);flex-wrap:wrap}
-    .legend button{display:inline-flex;align-items:center;gap:.4rem;background:none;border:0;padding:.15rem .4rem;
-        font:inherit;color:inherit;cursor:pointer;border-radius:6px;opacity:1;transition:opacity .15s,background .15s}
-    .legend button.off{opacity:.35}
-    .legend button .sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
-    .legend button:hover{background:var(--surface-2)}
-    .legend button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-
-    svg .bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);opacity:0;
-        transition:transform .6s cubic-bezier(.34,1.56,.64,1),opacity .35s ease}
-    svg.grown .bar{transform:scaleY(1);opacity:1}
-    svg .hbar{transform-box:fill-box;transform-origin:left;transform:scaleX(0);opacity:0;
-        transition:transform .6s cubic-bezier(.34,1.56,.64,1),opacity .35s ease}
-    svg.grown .hbar{transform:scaleX(1);opacity:1}
-    svg .bar:hover,svg .hbar:hover{filter:brightness(1.08)}
-    svg .bar.faded,svg .hbar.faded{opacity:.12}
-    svg .bar:focus-visible,svg .hbar:focus-visible,.donut-seg:focus-visible,.pt:focus-visible{
-        outline:2px solid var(--primary);outline-offset:2px}
-
-    .donut-wrap{position:relative;width:130px;height:130px;margin:0 auto}
-    .donut-seg{transition:stroke-dasharray .8s ease,filter .15s ease;cursor:pointer}
-    .donut-seg:hover{filter:brightness(1.12)}
-    .donut-wrap .inner{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
-    .donut-wrap .inner b{font-size:1.4rem;display:block}
-    .donut-wrap .inner small{color:var(--muted);font-size:.7rem}
-
-    .trend-chart .line{transition:stroke-dashoffset 1s ease}
-    .trend-chart .area{transition:opacity .8s ease .3s}
-    .trend-chart .pt{cursor:pointer;transition:r .12s ease}
-    .trend-chart .pt:hover{filter:brightness(1.15)}
+    .period-toggle{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:2px}
+    .period-toggle button{background:none;border:0;padding:.28rem .6rem;font-size:.72rem;font-weight:600;color:var(--muted);
+        cursor:pointer;border-radius:6px;font-family:inherit;transition:background .15s,color .15s}
+    .period-toggle button:hover{color:var(--text)}
+    .period-toggle button.active{background:var(--primary);color:#fff}
+    .period-toggle button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 
     .mini.mini-4{grid-template-columns:repeat(4,1fr)}
     @media(max-width:480px){.mini.mini-4{grid-template-columns:repeat(2,1fr)}}
-
-    @media (prefers-reduced-motion: reduce){
-        svg .bar,svg .hbar,.donut-seg,.trend-chart .line,.trend-chart .area{transition:none!important}
-    }
     .feed{list-style:none;margin:0;padding:0}
     .feed li{display:flex;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.88rem}
     .feed li:last-child{border-bottom:0}
@@ -105,9 +85,40 @@
 
 @include('dashboard::partials.kpis')
 
-<div class="dash-grid dash-2">
-    @include('dashboard::partials.finance')
-    @include('dashboard::partials.attendance')
+<div id="dashboardCharts">
+    @if($viewMode === 'admin')
+        <div class="dash-grid dash-2">
+            @include('dashboard::partials.finance')
+            @include('dashboard::partials.attendance')
+        </div>
+
+        <div class="dash-grid dash-11">
+            @include('dashboard::partials.students-by-class')
+            @include('dashboard::partials.attendance-trend')
+        </div>
+
+        <div class="dash-grid dash-11">
+            @include('dashboard::partials.fee-trend')
+            @include('dashboard::partials.staff-attendance')
+        </div>
+
+        <div class="dash-grid dash-11">
+            @include('dashboard::partials.exam-results')
+            @include('dashboard::partials.fee-due')
+        </div>
+    @else
+        {{-- Teacher-only view: scoped to their own classes, no school-wide
+             finance/payroll figures they have no reason to see. --}}
+        <div class="dash-grid dash-2">
+            @include('dashboard::partials.attendance')
+            @include('dashboard::partials.exam-results')
+        </div>
+
+        <div class="dash-grid dash-11">
+            @include('dashboard::partials.students-by-class')
+            @include('dashboard::partials.attendance-trend')
+        </div>
+    @endif
 </div>
 
 <div class="dash-grid dash-11">
@@ -118,10 +129,5 @@
 <div class="dash-grid dash-11">
     @include('dashboard::partials.activity')
     @include('dashboard::partials.todos')
-</div>
-
-<div class="dash-grid dash-11">
-    @include('dashboard::partials.students-by-class')
-    @include('dashboard::partials.attendance-trend')
 </div>
 @endsection

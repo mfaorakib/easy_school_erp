@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head">
     <h1>{{ __('ui.fees_due_report') }}</h1>
-    @include('partials.export-menu', ['route' => 'reports.fees.due.export', 'params' => ['class_id' => $classId, 'section_id' => $sectionId]])
+    @include('partials.export-menu', ['route' => 'reports.fees.due.export', 'params' => ['class_id' => $classId, 'section_id' => $sectionId, 'academic_year_id' => $yearId]])
 </div>
 
 <div class="card">
@@ -28,11 +28,29 @@
                     @endforeach
                 </select>
             </div>
+            <div>
+                {{-- A past session's dues survive the students being promoted
+                     out of it; leaving this blank shows the live roster. --}}
+                <label>Academic Year</label>
+                <select name="academic_year_id">
+                    <option value="">Current roster</option>
+                    @foreach($years as $ay)
+                        <option value="{{ $ay->id }}" {{ $yearId == $ay->id ? 'selected' : '' }}>
+                            {{ $ay->title }}{{ $ay->is_active ? ' — ' . __('ui.active') : '' }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
             <div style="align-self:end">
                 <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
             </div>
         </div>
     </form>
+    @if($year)
+        <p style="color:var(--muted);font-size:.8rem;margin:.6rem 0 0">
+            Showing what <strong>{{ $year->title }}</strong> is still owed, including students promoted out of it since.
+        </p>
+    @endif
 </div>
 
 <div class="card">

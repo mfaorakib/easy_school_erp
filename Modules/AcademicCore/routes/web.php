@@ -28,13 +28,16 @@ Route::middleware('auth')->prefix('academic')->name('academic.')->group(function
     Route::post('students', [StudentController::class, 'store'])->name('students.store');
     // Registered BEFORE students/{student}: a literal segment sharing a
     // prefix with a resource's wildcard must come first, or the wildcard
-    // greedily matches "export" as the id and 404s via failed model binding.
+    // greedily matches "export"/"edit" as the id and 404s via failed model binding.
     Route::get('students/export/{format}', [StudentController::class, 'export'])->name('students.export');
+    Route::get('students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
+    Route::put('students/{student}', [StudentController::class, 'update'])->name('students.update');
     Route::get('students/{student}', [StudentController::class, 'show'])
         ->middleware('permission:students.view')->name('students.show');
 
     Route::get('promotion', [PromotionController::class, 'create'])->name('promotion.create');
     Route::post('promotion', [PromotionController::class, 'store'])->name('promotion.store');
+    Route::post('promotion/graduate', [PromotionController::class, 'graduate'])->name('promotion.graduate');
 
     // Admin-configurable document catalog (drives the public admission form's dynamic upload fields)
     Route::resource('document-types', DocumentTypeController::class)->except('show')->parameters(['document-types' => 'documentType']);

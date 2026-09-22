@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\Accounting\Http\Controllers\Concerns\ResolvesAcademicYear;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
 
 class BankAccountController extends Controller implements HasMiddleware
 {
+    use ResolvesAcademicYear;
+
     public static function middleware(): array
     {
         return [
@@ -21,12 +24,29 @@ class BankAccountController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(AccountingService $accounting)
+    /**
+     * Bank accounts, with each one's session activity alongside its balance.
+     *
+     * The balance itself is NEVER filtered by session. What is in the account
+     * is what is in it — there is no such thing as "the 2027 balance" of a
+     * real bank account, and slicing it by year is exactly what once made the
+     * same account read 120,500 in one session and 500,000 in the next (the
+     * lifetime opening balance plus only one year's movements). The session
+     * picker therefore adds columns — money in and out of this account during
+     * that session — and leaves the balance alone.
+     */
+    public function index(Request $request, AccountingService $accounting)
     {
+        $filter = $this->academicYearFilter($request, defaultToActive: false);
+
         $accounts = BankAccount::orderBy('bank_name')->get();
         $balances = $accounts->mapWithKeys(fn ($a) => [$a->id => $accounting->bankBalance($a)]);
 
-        return view('accounting::banks.index', compact('accounts', 'balances'));
+        $activity = $accounts->mapWithKeys(fn ($a) => [
+            $a->id => $accounting->bankActivity($a, $filter['yearId']),
+        ]);
+
+        return view('accounting::banks.index', $filter + compact('accounts', 'balances', 'activity'));
     }
 
     public function create()

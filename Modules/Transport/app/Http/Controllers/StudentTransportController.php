@@ -30,7 +30,7 @@ class StudentTransportController extends Controller implements HasMiddleware
             'hasStudents' => Student::where('is_active', true)->exists(),
             'routes'      => TransportRoute::where('is_active', true)->orderBy('name')->get(),
             'vehicles'    => Vehicle::where('is_active', true)->orderBy('vehicle_no')->get(),
-            'assignments' => StudentTransport::with(['student', 'route', 'vehicle'])->get(),
+            'assignments' => StudentTransport::with(['student', 'route', 'vehicle'])->paginate(20),
         ]);
     }
 

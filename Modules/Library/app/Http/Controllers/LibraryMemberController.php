@@ -26,7 +26,7 @@ class LibraryMemberController extends Controller implements HasMiddleware
         $memberUserIds = LibraryMember::pluck('user_id');
 
         return view('library::members.index', [
-            'members' => LibraryMember::with('user')->latest()->get(),
+            'members' => LibraryMember::with('user')->latest()->paginate(20),
             'users'   => User::where('is_active', true)->whereNotIn('id', $memberUserIds)->orderBy('name')->get(),
         ]);
     }

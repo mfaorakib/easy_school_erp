@@ -7,11 +7,17 @@ use Modules\AcademicCore\Models\ClassSection;
 use Modules\AcademicCore\Models\SubjectAssignment;
 
 /**
- * Assign subjects (+teacher) to a class/section (the reference system assignSubjectStore).
+ * Assign subjects (+teacher, +optional stream) to a class/section (the
+ * reference system assignSubjectStore).
  *  - section given + replace: delete existing for class+section, re-insert
  *  - no section: broadcast one row per section of the class (append)
  *
- * @param array<int,array{subject_id:int, teacher_id:int|null}> $pairs
+ * A pair's student_group_id restricts that subject to one stream (Science/
+ * Commerce/Arts) within the class+section — e.g. Physics only for the
+ * Science group — leaving it null keeps the subject visible to every
+ * student in the class+section, same as before this existed.
+ *
+ * @param array<int,array{subject_id:int, teacher_id:int|null, student_group_id:int|null}> $pairs
  */
 class SubjectAssignmentService
 {
@@ -41,10 +47,11 @@ class SubjectAssignmentService
     {
         foreach ($pairs as $pair) {
             SubjectAssignment::create([
-                'class_id'   => $classId,
-                'section_id' => $sectionId,
-                'subject_id' => $pair['subject_id'],
-                'teacher_id' => $pair['teacher_id'] ?? null,
+                'class_id'         => $classId,
+                'section_id'       => $sectionId,
+                'subject_id'       => $pair['subject_id'],
+                'teacher_id'       => $pair['teacher_id'] ?? null,
+                'student_group_id' => $pair['student_group_id'] ?? null,
             ]);
         }
     }

@@ -55,6 +55,7 @@
         </tbody>
     </table>
     </div>
+    {{ $open->links() }}
     @endif
 </div>
 @endsection

@@ -14,7 +14,10 @@ use Modules\Wallet\Models\WalletTransaction;
  * Read-only cross-module reporting. The Reports module owns NO tables — every
  * method here queries other modules' data and returns plain shaped rows the
  * controllers render. All reads are academic-year scoped via the source models'
- * global scopes; the live roster is always student_records where is_promote = 0.
+ * global scopes. Roster-style reports (who is here now, who owes money now) use
+ * the live roster — student_records where is_promote = 0. Historical reports
+ * over a date range deliberately do not, so a student promoted since the period
+ * still appears in the record of it.
  */
 class ReportService
 {
@@ -63,7 +66,14 @@ class ReportService
      */
     public function attendanceSummary(int $classId, int $sectionId, string $from, string $to): array
     {
-        $records = StudentRecord::live()
+        // NOT live(): this is a historical report over a date range, so it must
+        // still list a student who has since been promoted out of the class.
+        // live() means is_promote = false, so after a promotion run the report
+        // silently dropped almost the whole class — their attendance was
+        // recorded and real, but a school could no longer produce last term's
+        // register for anyone who moved up. The class/section pair already
+        // identifies the right enrolment row.
+        $records = StudentRecord::query()
             ->where('class_id', $classId)->where('section_id', $sectionId)
             ->with('student')->orderBy('roll_no')->get()
             ->filter(fn ($r) => $r->student !== null);
@@ -125,13 +135,25 @@ class ReportService
     }
 
     /**
-     * Outstanding dues for live students (optionally class/section filtered).
-     * Aggregates every assignment's due via FeeService->balance.
+     * Outstanding dues, optionally class/section filtered.
+     *
+     * Pass $academicYearId to ask what a PAST session is still owed. Without
+     * it this is the live roster's current debt, which is the everyday
+     * question. With it, both halves have to move together: the roster comes
+     * from that session's enrolment rows (a student who has since been
+     * promoted is no longer "live", but their unpaid dues did not disappear
+     * with the promotion), and the assignments are read across years and
+     * filtered to the same session. Reading one half year-scoped and the
+     * other not would silently pair this year's students with last year's
+     * bills.
+     *
      * @return array{rows: array<int,array{student:mixed, net:float, settled:float, due:float}>, total_due:float}
      */
-    public function feesDue(?int $classId = null, ?int $sectionId = null): array
+    public function feesDue(?int $classId = null, ?int $sectionId = null, ?int $academicYearId = null): array
     {
-        $records = StudentRecord::live()
+        $records = ($academicYearId
+                ? StudentRecord::allYears()->where('academic_year_id', $academicYearId)
+                : StudentRecord::live())
             ->when($classId, fn ($q) => $q->where('class_id', $classId))
             ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
             ->with('student')->orderBy('roll_no')->get()
@@ -141,7 +163,10 @@ class ReportService
         // query per student — balance() itself stays untouched (its
         // discount/fine/refund math is too load-bearing to re-derive in
         // SQL), it's just fed pre-grouped, pre-eager-loaded assignments now.
-        $assignmentsByStudent = FeeAssignment::whereIn('student_id', $records->pluck('student_id'))
+        $assignmentsByStudent = ($academicYearId
+                ? FeeAssignment::allYears()->where('academic_year_id', $academicYearId)
+                : FeeAssignment::query())
+            ->whereIn('student_id', $records->pluck('student_id'))
             ->with(['master', 'discounts', 'payments'])
             ->get()
             ->groupBy('student_id');

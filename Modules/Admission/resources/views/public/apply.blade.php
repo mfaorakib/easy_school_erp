@@ -63,7 +63,7 @@
                         <input type="date" id="date_of_birth" name="date_of_birth" value="{{ old('date_of_birth') }}">
                     </div>
 
-                    <div class="field full">
+                    <div class="field">
                         <label for="desired_class_id">Desired Class *</label>
                         <select id="desired_class_id" name="desired_class_id" required>
                             <option value="">Select a class</option>
@@ -71,6 +71,13 @@
                                 <option value="{{ $class->id }}" @selected(old('desired_class_id') == $class->id)>{{ $class->name }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div class="field">
+                        <label for="desired_section_id">Preferred Section</label>
+                        <select id="desired_section_id" name="desired_section_id">
+                            <option value="">No preference</option>
+                        </select>
+                        <small>Optional — the school confirms the final section when your application is approved.</small>
                     </div>
 
                     <div class="field">
@@ -123,4 +130,30 @@
         </div>
     </div>
 </section>
+
+<script>
+(function () {
+    var sectionsByClass = @json($sectionsByClass);
+    var oldSectionId = '{{ old('desired_section_id') }}';
+    var classSelect = document.getElementById('desired_class_id');
+    var sectionSelect = document.getElementById('desired_section_id');
+
+    function renderSections() {
+        var sections = sectionsByClass[classSelect.value] || [];
+        sectionSelect.innerHTML = '<option value="">No preference</option>';
+        sections.forEach(function (section) {
+            var opt = document.createElement('option');
+            opt.value = section.id;
+            opt.textContent = section.name;
+            if (String(section.id) === oldSectionId) {
+                opt.selected = true;
+            }
+            sectionSelect.appendChild(opt);
+        });
+    }
+
+    classSelect.addEventListener('change', renderSections);
+    renderSections();
+})();
+</script>
 @endsection

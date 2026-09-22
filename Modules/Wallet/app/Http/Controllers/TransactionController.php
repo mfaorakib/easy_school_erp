@@ -26,7 +26,7 @@ class TransactionController extends Controller implements HasMiddleware
     public function index()
     {
         $wallets = Wallet::with('user')->where('is_active', true)->get();
-        $recent  = WalletTransaction::with('wallet.user')->latest('id')->limit(20)->get();
+        $recent  = WalletTransaction::with('wallet.user')->latest('id')->paginate(20);
 
         return view('wallet::transactions.index', compact('wallets', 'recent'));
     }

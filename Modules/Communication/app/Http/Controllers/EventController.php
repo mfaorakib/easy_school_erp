@@ -19,7 +19,7 @@ class EventController extends Controller implements HasMiddleware
 
     public function index()
     {
-        return view('communication::events.index', ['events' => Event::orderBy('start_date')->get()]);
+        return view('communication::events.index', ['events' => Event::orderBy('start_date')->paginate(20)]);
     }
 
     public function create()

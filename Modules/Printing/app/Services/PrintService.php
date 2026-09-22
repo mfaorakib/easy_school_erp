@@ -39,12 +39,49 @@ class PrintService
         return ['grade' => $g->name ?? '—', 'pass' => (bool) $g];
     }
 
+    /**
+     * The enrollment to print on an exam document: the one matching where this
+     * student's result says the exam was sat, falling back to their current
+     * enrollment if no result was computed.
+     *
+     * Reading liveRecord() instead breaks after promotion, when the enrollment
+     * that sat the exam is no longer the "live" one -- which is exactly when
+     * last year's marksheets get printed.
+     */
+    private function examRecordFor(Student $student, int $examId): ?StudentRecord
+    {
+        $result = ExamResult::where('exam_id', $examId)
+            ->where('student_id', $student->id)
+            ->first();
+
+        if ($result) {
+            $record = StudentRecord::withTrashed()
+                ->where('student_id', $student->id)
+                ->where('class_id', $result->class_id)
+                ->where('section_id', $result->section_id)
+                ->where('academic_year_id', $result->academic_year_id)
+                ->with(['schoolClass', 'section'])
+                ->first();
+
+            if ($record) {
+                return $record;
+            }
+        }
+
+        return $student->currentRecord();
+    }
+
     /** One student's marksheet for one exam. */
     public function marksheet(int $examId, int $studentId): array
     {
         $exam = Exam::with('type')->findOrFail($examId);
         $student = Student::findOrFail($studentId);
-        $record = $student->liveRecord()->with(['schoolClass', 'section'])->first();
+
+        // The placement this exam was sat in, taken from the result row.
+        // liveRecord() alone went blank the moment the student was promoted --
+        // and with no $record the schedule filter below fell away too, so the
+        // marksheet silently listed every class's subjects.
+        $record = $this->examRecordFor($student, $examId);
 
         $schedules = ExamSchedule::where('exam_id', $examId)
             ->when($record, fn ($q) => $q->where('class_id', $record->class_id)->where('section_id', $record->section_id))
@@ -103,7 +140,10 @@ class PrintService
         $subjects = ExamSchedule::where('exam_id', $examId)->where('class_id', $classId)->where('section_id', $sectionId)
             ->with('subject')->get();
 
-        $records = StudentRecord::live()->where('class_id', $classId)->where('section_id', $sectionId)
+        // Not live(): this sheet is the record of who sat the exam, so it must
+        // keep printing after that class is promoted. The global academic-year
+        // scope still confines it to a single year's roll.
+        $records = StudentRecord::query()->where('class_id', $classId)->where('section_id', $sectionId)
             ->with(['student', 'schoolClass', 'section'])->orderBy('roll_no')->get()
             ->filter(fn ($r) => $r->student !== null);
 
@@ -153,7 +193,9 @@ class PrintService
     public function progressCard(int $studentId): array
     {
         $student = Student::findOrFail($studentId);
-        $record = $student->liveRecord()->with(['schoolClass', 'section'])->first();
+        // currentRecord(): falls back to the most recent enrollment, so a
+        // promoted or graduated student's document still names a class and roll.
+        $record = $student->currentRecord();
 
         $results = ExamResult::where('student_id', $studentId)->with('exam.type')->get();
         $terms = $results->map(fn ($r) => [
@@ -174,7 +216,9 @@ class PrintService
     public function invoice(int $studentId): array
     {
         $student = Student::findOrFail($studentId);
-        $record = $student->liveRecord()->with(['schoolClass', 'section'])->first();
+        // currentRecord(): falls back to the most recent enrollment, so a
+        // promoted or graduated student's document still names a class and roll.
+        $record = $student->currentRecord();
         $ledger = $this->fees->studentLedger($studentId);
 
         $net = 0.0; $paid = 0.0; $due = 0.0;

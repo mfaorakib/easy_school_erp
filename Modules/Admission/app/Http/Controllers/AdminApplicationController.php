@@ -33,10 +33,20 @@ class AdminApplicationController extends Controller implements HasMiddleware
 
     public function show(AdmissionApplication $application)
     {
-        $application->load(['desiredClass', 'gender', 'reviewer', 'student', 'documents.type']);
+        $application->load(['desiredClass', 'desiredSection', 'gender', 'reviewer', 'student', 'documents.type']);
         $classes = SchoolClass::active()->orderBy('name')->get();
         $sections = Section::active()->orderBy('name')->get();
 
         return view('admission::applications.show', compact('application', 'classes', 'sections'));
+    }
+
+    public function print(AdmissionApplication $application)
+    {
+        abort_unless($application->status === AdmissionApplication::STATUS_CONFIRMED, 404);
+
+        $application->load(['gender', 'reviewer', 'student.liveRecord.schoolClass', 'student.liveRecord.section']);
+        $record = optional($application->student?->liveRecord)->first();
+
+        return view('admission::print.confirmation', compact('application', 'record'));
     }
 }

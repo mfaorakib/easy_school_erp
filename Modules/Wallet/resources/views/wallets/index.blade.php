@@ -36,6 +36,7 @@
         </tbody>
     </table>
     </div>
+    {{ $wallets->links() }}
     @endif
 </div>
 @endsection

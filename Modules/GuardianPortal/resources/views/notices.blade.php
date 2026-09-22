@@ -24,6 +24,7 @@
                     </div>
                 @endforeach
             </div>
+            {{ $notices->links() }}
         @endif
     </div>
 

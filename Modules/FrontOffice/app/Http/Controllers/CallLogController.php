@@ -22,7 +22,7 @@ class CallLogController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $logs = PhoneCallLog::latest('call_date')->latest('id')->get();
+        $logs = PhoneCallLog::latest('call_date')->latest('id')->paginate(20);
 
         return view('frontoffice::call-logs.index', compact('logs'));
     }

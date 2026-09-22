@@ -24,7 +24,7 @@ class WalletController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $wallets = Wallet::with('user')->get();
+        $wallets = Wallet::with('user')->paginate(20);
         $usersWithout = User::where('is_active', true)
             ->whereNotIn('id', Wallet::pluck('user_id'))
             ->orderBy('name')

@@ -41,9 +41,18 @@ class DownloadContent extends Model
         return $this->belongsTo(Section::class);
     }
 
+    /**
+     * Content the audience may actually see now. "Publish Date" is offered on
+     * the form as a date picker, so staff post-date a paper to release it on
+     * the day of an exam; without the date check the flag alone decided
+     * visibility and the file appeared in the Download Centre the moment it was
+     * saved. A blank date means "as soon as published", so it stays visible.
+     */
     public function scopePublished($q)
     {
-        return $q->where('is_published', true);
+        return $q->where('is_published', true)
+            ->where(fn ($w) => $w->whereNull('publish_date')
+                ->orWhere('publish_date', '<=', now()->toDateString()));
     }
 
     /** Content visible to a given role slug (audiences contains 'all' or the role). */

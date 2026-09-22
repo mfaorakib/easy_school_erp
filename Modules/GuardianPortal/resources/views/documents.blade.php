@@ -32,6 +32,7 @@
                 </tbody>
             </table>
             </div>
+            {{ $documents->links() }}
         @endif
     </div>
 @endsection

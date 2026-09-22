@@ -49,11 +49,10 @@ class AccountingService
      * do) — most source modules still don't capture which bank a payment
      * landed in, so cash stays the default rather than a hard requirement.
      *
-     * The named head is auto-created (once, then reused) under the CURRENT
-     * academic year if it doesn't already exist — AccountHead is
-     * year-scoped, so a school starting a new year gets its own fresh set
-     * the first time each hook fires, exactly like every other year-scoped
-     * catalog in this app.
+     * The named head is auto-created once and then reused for good. Heads are
+     * a permanent chart of accounts, not a per-session catalog, so "Tuition
+     * Fees" keeps meaning the same line across every year — which is what
+     * makes a year-on-year comparison possible at all.
      */
     public function postFromSource(
         string $sourceModule,
@@ -199,7 +198,37 @@ class AccountingService
         });
     }
 
-    /** Derived current balance of a bank account. */
+    /**
+     * What moved through an account during one session (or over all time when
+     * $academicYearId is null).
+     *
+     * This is the answer to "how much did we take in and pay out of this
+     * account this session", which is a real question — unlike "this session's
+     * balance", which is not one: the balance is a running total of everything
+     * that ever happened, so it cannot be sliced by year without inventing
+     * money. bankBalance() therefore stays unfiltered and this sits beside it.
+     *
+     * @return array{in:float, out:float, net:float}
+     */
+    public function bankActivity(BankAccount $account, ?int $academicYearId = null): array
+    {
+        $scoped = fn ($q) => $q->when($academicYearId, fn ($w) => $w->where('academic_year_id', $academicYearId));
+
+        $income   = (float) $scoped($account->transactions()->type(AccountTransaction::TYPE_INCOME))->sum('amount');
+        $expense  = (float) $scoped($account->transactions()->type(AccountTransaction::TYPE_EXPENSE))->sum('amount');
+        $transfIn = (float) $scoped(AccountTransfer::where('to_bank_account_id', $account->id))->sum('amount');
+        $transfOut = (float) $scoped(AccountTransfer::where('from_bank_account_id', $account->id))->sum('amount');
+
+        $in  = $income + $transfIn;
+        $out = $expense + $transfOut;
+
+        return ['in' => round($in, 2), 'out' => round($out, 2), 'net' => round($in - $out, 2)];
+    }
+
+    /**
+     * Derived current balance of a bank account — always the full lifetime of
+     * the account, never one session's slice. See bankActivity().
+     */
     public function bankBalance(BankAccount $account): float
     {
         $income  = (float) $account->transactions()->type(AccountTransaction::TYPE_INCOME)->sum('amount');
@@ -211,13 +240,25 @@ class AccountingService
     }
 
     /**
-     * Income/expense summary for a date range.
+     * Income/expense summary.
+     *
+     * Narrowed EITHER by academic year or by a date range, never silently by
+     * both. A session is not a slice of the calendar: last session's tuition
+     * collected in January belongs to that session's profit, so summing "1 Jan
+     * to 31 Dec" would post it to the wrong year. academic_year_id is stamped
+     * on every transaction when it is created, so asking by year answers
+     * "what did this session earn" exactly, however the dates fall.
+     *
+     * Pass $academicYearId for a session's figures, or $from/$to for an
+     * arbitrary window (a month, a term). Passing neither covers everything.
+     *
      * @return array{income:float, expense:float, net:float, income_by_head:array, expense_by_head:array}
      */
-    public function summary(string $from, string $to): array
+    public function summary(?string $from = null, ?string $to = null, ?int $academicYearId = null): array
     {
         $rows = AccountTransaction::with('head')
-            ->whereBetween('transaction_date', [$from, $to])
+            ->when($academicYearId, fn ($q) => $q->where('academic_year_id', $academicYearId))
+            ->when($from && $to, fn ($q) => $q->whereBetween('transaction_date', [$from, $to]))
             ->get();
 
         $income  = (float) $rows->where('type', 'income')->sum('amount');

@@ -30,7 +30,8 @@
                 <th>{{ __('ui.roll') }}</th>
                 <th>{{ __('ui.name') }}</th>
                 @foreach($sheet['subjects'] as $schedule)
-                    <th>{{ optional($schedule->subject)->name ?? '—' }}<br><small>({{ (int) $schedule->full_mark }})</small></th>
+                    {{-- Combined full mark: the cells below carry theory + practical, so the header has to be measured the same way. --}}
+                    <th>{{ optional($schedule->subject)->name ?? '—' }}<br><small>({{ (int) $schedule->combinedFullMark() }})</small></th>
                 @endforeach
                 <th>{{ __('ui.total_marks') }}</th>
                 <th>{{ __('ui.gpa') }}</th>

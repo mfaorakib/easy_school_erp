@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\AcademicCore\Models\DocumentType;
 use Modules\AcademicCore\Models\SchoolClass;
+use Modules\AcademicCore\Models\Section;
 use Modules\Admission\Models\AdmissionApplication;
 use Modules\Admission\Models\AdmissionApplicationDocument;
 use Modules\Admission\Services\AdmissionService;
@@ -18,11 +19,18 @@ class PublicApplyController extends Controller
 {
     public function create(): View
     {
-        $classes = SchoolClass::active()->orderBy('name')->get();
-        $genders = optional(BaseGroup::where('slug', 'gender')->first())->setups()->where('is_active', true)->get() ?? collect();
+        $classes = SchoolClass::active()->with(['sections' => fn ($q) => $q->active()])->orderBy('name')->get();
+        $genderGroup = BaseGroup::where('slug', 'gender')->first();
+        $genders = $genderGroup ? $genderGroup->setups()->where('is_active', true)->get() : collect();
         $documentTypes = DocumentType::active()->get();
 
-        return view('admission::public.apply', compact('classes', 'genders', 'documentTypes'));
+        // Sections per class, keyed for the class->section cascading select —
+        // there's no AJAX endpoint for this, so the full map ships with the page.
+        $sectionsByClass = $classes->mapWithKeys(fn ($class) => [
+            $class->id => $class->sections->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values(),
+        ]);
+
+        return view('admission::public.apply', compact('classes', 'genders', 'documentTypes', 'sectionsByClass'));
     }
 
     public function store(Request $request, AdmissionService $svc): RedirectResponse
@@ -30,18 +38,19 @@ class PublicApplyController extends Controller
         $documentTypes = DocumentType::active()->get();
 
         $rules = [
-            'first_name'        => 'required|string|max:70',
-            'last_name'         => 'nullable|string|max:70',
-            'gender_id'         => 'nullable|integer|exists:base_setups,id',
-            'date_of_birth'     => 'nullable|date',
-            'desired_class_id'  => 'required|integer|exists:classes,id',
-            'guardian_name'     => 'nullable|string|max:120',
-            'guardian_relation' => 'nullable|string|max:50',
-            'guardian_mobile'   => 'nullable|string|max:30',
-            'guardian_email'    => 'nullable|email|max:120',
-            'present_address'   => 'nullable|string|max:500',
-            'previous_school'   => 'nullable|string|max:150',
-            'photo'             => 'nullable|image|max:2048',
+            'first_name'         => 'required|string|max:70',
+            'last_name'          => 'nullable|string|max:70',
+            'gender_id'          => 'nullable|integer|exists:base_setups,id',
+            'date_of_birth'      => 'nullable|date|before_or_equal:today',
+            'desired_class_id'   => 'required|integer|exists:classes,id',
+            'desired_section_id' => 'nullable|integer|exists:sections,id',
+            'guardian_name'      => 'nullable|string|max:120',
+            'guardian_relation'  => 'nullable|string|max:50',
+            'guardian_mobile'    => 'nullable|string|max:30',
+            'guardian_email'     => 'nullable|email|max:120',
+            'present_address'    => 'nullable|string|max:500',
+            'previous_school'    => 'nullable|string|max:150',
+            'photo'              => 'nullable|image|max:2048',
         ];
 
         // Every active document type gets its own file field — required ones

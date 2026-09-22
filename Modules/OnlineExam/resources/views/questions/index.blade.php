@@ -35,6 +35,7 @@
         </tbody>
     </table>
     </div>
+    {{ $questions->links() }}
     @endif
 </div>
 @endsection

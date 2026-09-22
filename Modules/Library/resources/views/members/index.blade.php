@@ -41,6 +41,7 @@
         </tbody>
     </table>
     </div>
+    {{ $members->links() }}
     @endif
 </div>
 @endsection

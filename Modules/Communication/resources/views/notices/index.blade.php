@@ -31,6 +31,7 @@
         </tbody>
     </table>
     </div>
+    {{ $notices->links() }}
     @endif
 </div>
 @endsection

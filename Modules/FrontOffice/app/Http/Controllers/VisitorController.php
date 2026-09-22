@@ -23,7 +23,7 @@ class VisitorController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $visitors = Visitor::latest('visit_date')->latest('id')->get();
+        $visitors = Visitor::latest('visit_date')->latest('id')->paginate(20);
 
         return view('frontoffice::visitors.index', compact('visitors'));
     }

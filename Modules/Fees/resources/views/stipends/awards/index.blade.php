@@ -101,6 +101,7 @@
         </tbody>
     </table>
     </div>
+    {{ $awards->links() }}
     @endif
 </div>
 @endif

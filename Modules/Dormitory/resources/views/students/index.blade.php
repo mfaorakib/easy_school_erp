@@ -58,6 +58,7 @@
         </tbody>
     </table>
     </div>
+    {{ $allocations->links() }}
     @endif
 </div>
 @endsection

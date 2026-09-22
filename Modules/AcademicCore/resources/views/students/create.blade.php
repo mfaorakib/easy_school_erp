@@ -5,7 +5,7 @@
 <div class="page-head"><h1>New Admission</h1>
     <a href="{{ route('academic.students.index') }}" class="btn btn-ghost">Back</a></div>
 
-<form method="POST" action="{{ route('academic.students.store') }}">
+<form method="POST" action="{{ route('academic.students.store') }}" enctype="multipart/form-data">
     @csrf
 
     <div class="card">
@@ -26,6 +26,7 @@
             <div><label>Mobile</label><input name="mobile" value="{{ old('mobile') }}"></div>
             <div><label>Admission #</label><input name="admission_no" type="number" value="{{ old('admission_no', $nextAdmission) }}"></div>
             <div><label>Roll #</label><input name="roll_no" type="number" value="{{ old('roll_no') }}"></div>
+            <div><label>Photo</label><input name="photo" type="file" accept="image/*"></div>
         </div>
     </div>
 

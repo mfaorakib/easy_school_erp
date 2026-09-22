@@ -46,6 +46,7 @@
         </tbody>
     </table>
     </div>
+    {{ $visitors->links() }}
     @endif
 </div>
 @endsection

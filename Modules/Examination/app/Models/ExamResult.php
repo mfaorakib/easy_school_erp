@@ -7,6 +7,8 @@ use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\AcademicCore\Models\SchoolClass;
+use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
 
 class ExamResult extends Model
@@ -33,6 +35,23 @@ class ExamResult extends Model
     public function exam(): BelongsTo
     {
         return $this->belongsTo(Exam::class);
+    }
+
+    /*
+     * The class/section the student sat THIS exam in, captured on the result
+     * row itself. A report card must keep showing that placement for good:
+     * reading it back off the student's current enrollment breaks the moment
+     * they are promoted (their old enrollment stops being "live"), which is
+     * precisely when last year's report cards get printed.
+     */
+    public function schoolClass(): BelongsTo
+    {
+        return $this->belongsTo(SchoolClass::class, 'class_id');
+    }
+
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(Section::class);
     }
 
     public function activityLabel(): string

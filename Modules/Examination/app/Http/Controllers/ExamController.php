@@ -23,7 +23,7 @@ class ExamController extends Controller implements HasMiddleware
 
     public function index()
     {
-        return view('examination::exams.index', ['exams' => Exam::with('type')->latest()->get()]);
+        return view('examination::exams.index', ['exams' => Exam::with('type')->latest()->paginate(20)]);
     }
 
     public function create()

@@ -21,6 +21,7 @@
         <div><label>{{ __('ui.reference_no') }}</label><p><code>{{ $application->reference_no }}</code></p></div>
         <div><label>{{ __('ui.name') }}</label><p>{{ $application->first_name }} {{ $application->last_name }}</p></div>
         <div><label>{{ __('ui.desired_class') }}</label><p>{{ $application->desiredClass->name ?? '—' }}</p></div>
+        <div><label>{{ __('ui.desired_section') }}</label><p>{{ $application->desiredSection->name ?? '—' }}</p></div>
         <div><label>Gender</label><p>{{ $application->gender->name ?? '—' }}</p></div>
         <div><label>Date of Birth</label><p>{{ optional($application->date_of_birth)->format('d M Y') ?? '—' }}</p></div>
         <div><label>{{ __('ui.guardian') }} — {{ __('ui.name') }}</label><p>{{ $application->guardian_name ?? '—' }}</p></div>
@@ -86,7 +87,7 @@
                 <select name="section_id" required>
                     <option value="">—</option>
                     @foreach($sections as $s)
-                        <option value="{{ $s->id }}">{{ $s->name }}</option>
+                        <option value="{{ $s->id }}" {{ $s->id == $application->desired_section_id ? 'selected' : '' }}>{{ $s->name }}</option>
                     @endforeach
                 </select>
                 @error('section_id')<div class="badge btn-danger">{{ $message }}</div>@enderror
@@ -118,6 +119,9 @@
         <div><label>Enrolled Student</label><p>{{ $application->student->full_name ?? '—' }}</p></div>
         <div><label>{{ __('ui.reviewed_by') }}</label><p>{{ $application->reviewer->name ?? '—' }}</p></div>
         <div><label>{{ __('ui.reviewed_at') }}</label><p>{{ optional($application->reviewed_at)->format('d M Y, h:i A') }}</p></div>
+    </div>
+    <div style="margin-top:1rem">
+        <a href="{{ route('admission.admin.applications.print', $application) }}" target="_blank" class="btn">{{ __('ui.print') }}</a>
     </div>
 </div>
 @else

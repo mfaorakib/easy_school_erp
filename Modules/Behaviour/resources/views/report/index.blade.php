@@ -5,7 +5,7 @@
 <div class="page-head"><h1>Behaviour Report</h1></div>
 
 <div class="card">
-    @if(empty($totals))
+    @if($totals->isEmpty())
         <div class="empty">{{ __('ui.no_records') }}</div>
     @else
     <div class="overflow-x-auto">
@@ -16,7 +16,7 @@
         <tbody>
         @foreach($totals as $i => $row)
             <tr>
-                <td>{{ $i + 1 }}</td>
+                <td>{{ $totals->firstItem() + $i }}</td>
                 <td>
                     {{ optional($row['student'])->full_name }}
                     <small style="color:var(--muted)">{{ optional($row['student'])->admission_no }}</small>
@@ -28,6 +28,7 @@
         </tbody>
     </table>
     </div>
+    {{ $totals->links() }}
     @endif
 </div>
 @endsection

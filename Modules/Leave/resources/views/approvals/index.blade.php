@@ -46,6 +46,7 @@
         </tbody>
     </table>
     </div>
+    {{ $pending->links() }}
     @endif
 </div>
 @endsection
