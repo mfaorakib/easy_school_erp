@@ -7,12 +7,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Subject;
 
 class QbPaper extends Model
 {
-    use LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['name', 'exam_date', 'class_id', 'subject_id', 'total_marks', 'duration_minutes', 'instructions', 'created_by'];
 

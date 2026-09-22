@@ -2,6 +2,7 @@
 
 namespace Modules\Builder\Services;
 
+use App\Support\RichTextSanitizer;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Modules\Builder\Models\CmsBlock;
@@ -86,7 +87,7 @@ class BuilderService
 
     public function updateBlock(CmsBlock $block, array $data, bool $isVisible = true, ?array $settings = null): CmsBlock
     {
-        $attrs = ['data' => $data, 'is_visible' => $isVisible];
+        $attrs = ['data' => $this->sanitizeRichText($block->type, $data), 'is_visible' => $isVisible];
 
         if ($settings !== null) {
             $attrs['settings'] = $settings;
@@ -95,6 +96,54 @@ class BuilderService
         $block->update($attrs);
 
         return $block;
+    }
+
+    /**
+     * Clean the rich-text fields of a block before it is stored.
+     *
+     * The public site renders these bodies unescaped, so a page editor could
+     * otherwise leave a <script> on the school's homepage that runs for every
+     * visitor. Driven off the block's own field definitions: only fields the
+     * type declares as 'richtext' are cleaned, which deliberately leaves the
+     * Custom HTML block (a 'textarea' field, whose entire purpose is arbitrary
+     * markup) untouched. Repeater fields are walked one level down, which is
+     * where the tabs block keeps its per-tab content.
+     */
+    private function sanitizeRichText(string $type, array $data): array
+    {
+        foreach (BlockType::fields($type) as $field) {
+            $key = $field['key'] ?? null;
+
+            if ($key === null || ! array_key_exists($key, $data)) {
+                continue;
+            }
+
+            if (($field['type'] ?? null) === 'richtext' && is_string($data[$key])) {
+                $data[$key] = RichTextSanitizer::clean($data[$key]);
+
+                continue;
+            }
+
+            if (($field['type'] ?? null) === 'repeater' && is_array($data[$key])) {
+                $inner = $field['fields'] ?? [];
+
+                foreach ($data[$key] as $i => $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+
+                    foreach ($inner as $sub) {
+                        $subKey = $sub['key'] ?? null;
+
+                        if ($subKey !== null && ($sub['type'] ?? null) === 'richtext' && isset($row[$subKey]) && is_string($row[$subKey])) {
+                            $data[$key][$i][$subKey] = RichTextSanitizer::clean($row[$subKey]);
+                        }
+                    }
+                }
+            }
+        }
+
+        return $data;
     }
 
     /** Clone a block (content + style) and drop it right after the original. */

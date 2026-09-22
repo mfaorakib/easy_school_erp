@@ -2,15 +2,19 @@
 
 namespace Modules\QuestionBank\Models;
 
+use App\Core\Concerns\LogsActivity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Subject;
 
 class QbQuestion extends Model
 {
+    use LogsActivity, SoftDeletes;
+
     public const TYPE_MCQ = 'mcq';
 
     public const TYPE_TRUE_FALSE = 'true_false';

@@ -2,11 +2,11 @@
 
 namespace Modules\Accounting\Http\Controllers;
 
+use App\Core\Concerns\ResolvesAcademicYear;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Modules\Accounting\Http\Controllers\Concerns\ResolvesAcademicYear;
 use Modules\Accounting\Models\AccountTransfer;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;

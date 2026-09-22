@@ -1,15 +1,18 @@
 <?php
 
-namespace Modules\Accounting\Http\Controllers\Concerns;
+namespace App\Core\Concerns;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Modules\Foundation\Models\AcademicYear;
 
 /**
- * One reading of ?academic_year_id= for every accounting page, so the session
- * picker means the same thing on the summary, the ledger, the transfers and
- * the bank list.
+ * One reading of ?academic_year_id= for every page that offers a session
+ * picker, so the control means the same thing wherever it appears.
+ *
+ * Lives in app/Core rather than inside a module: it started in Accounting,
+ * which put every other module in the position of either depending on
+ * Accounting or hand-rolling the same eight input cases again.
  *
  * Deliberately never touches Context::academicYearId(): picking a session here
  * changes only what THIS page shows, so an accountant reviewing last session
