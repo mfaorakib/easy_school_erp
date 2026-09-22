@@ -11,7 +11,7 @@ use Modules\AcademicCore\Models\Student;
 
 class FeeCarryForward extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['student_id', 'amount', 'paid', 'from_year_id', 'academic_year_id', 'note'];
 

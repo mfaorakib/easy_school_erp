@@ -71,8 +71,8 @@ class AccountHeadController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:200'],
-            'type'        => ['required', 'in:income,expense'],
+            'name' => ['required', 'string', 'max:200'],
+            'type' => ['required', 'in:income,expense'],
             'description' => ['nullable', 'string'],
         ]);
     }

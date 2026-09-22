@@ -49,10 +49,10 @@ class TransferController extends Controller implements HasMiddleware
     {
         $request->validate([
             'from_bank_account_id' => ['required', 'exists:bank_accounts,id'],
-            'to_bank_account_id'   => ['required', 'exists:bank_accounts,id', 'different:from_bank_account_id'],
-            'amount'               => ['required', 'numeric', 'min:0.01'],
-            'purpose'              => ['nullable', 'string', 'max:255'],
-            'transfer_date'        => ['required', 'date'],
+            'to_bank_account_id' => ['required', 'exists:bank_accounts,id', 'different:from_bank_account_id'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'purpose' => ['nullable', 'string', 'max:255'],
+            'transfer_date' => ['required', 'date'],
         ]);
 
         $accounting->transfer(

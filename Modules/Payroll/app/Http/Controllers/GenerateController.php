@@ -36,6 +36,6 @@ class GenerateController extends Controller implements HasMiddleware
         $n = $payroll->generateBatch($request->period);
 
         return redirect()->route('payroll.payslips.index', ['period' => $request->period])
-            ->with('status', $n . ' payslip(s) generated for ' . $request->period . '.');
+            ->with('status', $n.' payslip(s) generated for '.$request->period.'.');
     }
 }

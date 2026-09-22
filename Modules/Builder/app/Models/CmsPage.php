@@ -10,12 +10,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A public website page composed of ordered blocks. */
 class CmsPage extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['title', 'slug', 'is_home', 'is_published', 'meta_description'];
 
     protected $casts = [
-        'is_home'      => 'boolean',
+        'is_home' => 'boolean',
         'is_published' => 'boolean',
     ];
 

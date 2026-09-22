@@ -13,7 +13,7 @@ use Modules\AcademicCore\Models\Student;
 
 class ExamResult extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'exam_id', 'student_id', 'class_id', 'section_id',
@@ -21,10 +21,10 @@ class ExamResult extends Model
     ];
 
     protected $casts = [
-        'total_marks'     => 'decimal:2',
+        'total_marks' => 'decimal:2',
         'total_full_mark' => 'decimal:2',
-        'gpa'             => 'decimal:2',
-        'is_pass'         => 'boolean',
+        'gpa' => 'decimal:2',
+        'is_pass' => 'boolean',
     ];
 
     public function student(): BelongsTo

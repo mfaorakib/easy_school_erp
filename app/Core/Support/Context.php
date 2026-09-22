@@ -34,6 +34,7 @@ class Context
                 return null;
             }
             $id = AcademicYear::query()->where('is_active', true)->value('id');
+
             return static::$academicYearId = ($id ? (int) $id : null);
         } catch (\Throwable $e) {
             return null;

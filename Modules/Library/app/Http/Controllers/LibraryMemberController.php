@@ -27,7 +27,7 @@ class LibraryMemberController extends Controller implements HasMiddleware
 
         return view('library::members.index', [
             'members' => LibraryMember::with('user')->latest()->paginate(20),
-            'users'   => User::where('is_active', true)->whereNotIn('id', $memberUserIds)->orderBy('name')->get(),
+            'users' => User::where('is_active', true)->whereNotIn('id', $memberUserIds)->orderBy('name')->get(),
         ]);
     }
 
@@ -41,8 +41,8 @@ class LibraryMemberController extends Controller implements HasMiddleware
         $type = $user->hasRole(Role::Student->value) ? 'student' : 'staff';
 
         $member = LibraryMember::create([
-            'user_id'   => $user->id,
-            'type'      => $type,
+            'user_id' => $user->id,
+            'type' => $type,
             'joined_on' => now()->toDateString(),
             'is_active' => true,
         ]);

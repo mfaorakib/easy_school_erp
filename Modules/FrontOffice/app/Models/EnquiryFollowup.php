@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A follow-up on an admission enquiry. */
 class EnquiryFollowup extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'admission_enquiry_id', 'follow_up_date', 'next_follow_up_date',
@@ -19,7 +19,7 @@ class EnquiryFollowup extends Model
     ];
 
     protected $casts = [
-        'follow_up_date'      => 'date',
+        'follow_up_date' => 'date',
         'next_follow_up_date' => 'date',
     ];
 

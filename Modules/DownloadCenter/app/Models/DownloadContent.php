@@ -12,7 +12,7 @@ use Modules\AcademicCore\Models\Section;
 
 class DownloadContent extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'content_type_id', 'title', 'description', 'class_id', 'section_id',
@@ -21,7 +21,7 @@ class DownloadContent extends Model
     ];
 
     protected $casts = [
-        'audiences'    => 'array',
+        'audiences' => 'array',
         'publish_date' => 'date',
         'is_published' => 'boolean',
     ];
@@ -60,8 +60,8 @@ class DownloadContent extends Model
     {
         return $q->where(function ($w) use ($role) {
             $w->whereJsonContains('audiences', 'all')
-              ->orWhereJsonContains('audiences', $role)
-              ->orWhereNull('audiences');
+                ->orWhereJsonContains('audiences', $role)
+                ->orWhereNull('audiences');
         });
     }
 

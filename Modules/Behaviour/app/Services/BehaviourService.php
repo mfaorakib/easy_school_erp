@@ -22,12 +22,12 @@ class BehaviourService
         $type = BehaviourType::findOrFail($typeId);
 
         return BehaviourRecord::create([
-            'student_id'        => $studentId,
+            'student_id' => $studentId,
             'behaviour_type_id' => $type->id,
-            'incident_date'     => $date,
-            'comment'           => $comment,
-            'points'            => $type->point,
-            'created_by'        => Auth::id(),
+            'incident_date' => $date,
+            'comment' => $comment,
+            'points' => $type->point,
+            'created_by' => Auth::id(),
         ]);
     }
 
@@ -45,10 +45,10 @@ class BehaviourService
 
         $rows = $grouped->map(fn ($row) => [
             'student' => $students->get($row->student_id),
-            'total'   => (float) $row->total,
-            'count'   => (int) $row->cnt,
+            'total' => (float) $row->total,
+            'count' => (int) $row->cnt,
         ])->filter(fn ($x) => $x['student'])
-          ->sortByDesc('total')->values();
+            ->sortByDesc('total')->values();
 
         $page = Paginator::resolveCurrentPage() ?: 1;
 

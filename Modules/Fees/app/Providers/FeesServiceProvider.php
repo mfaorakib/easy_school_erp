@@ -2,9 +2,9 @@
 
 namespace Modules\Fees\Providers;
 
-use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Fees\Console\Commands\SendFeeDueReminders;
+use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class FeesServiceProvider extends ModuleServiceProvider
 {

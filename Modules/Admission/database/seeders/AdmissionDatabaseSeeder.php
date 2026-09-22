@@ -36,11 +36,11 @@ class AdmissionDatabaseSeeder extends Seeder
             }
 
             AdmissionApplication::create($row + [
-                'reference_no'     => 'APP-'.strtoupper(Str::random(8)),
+                'reference_no' => 'APP-'.strtoupper(Str::random(8)),
                 'guardian_relation' => 'Father',
-                'present_address'  => 'Dhaka, Bangladesh',
+                'present_address' => 'Dhaka, Bangladesh',
                 'desired_class_id' => $class->id,
-                'status'           => AdmissionApplication::STATUS_PENDING,
+                'status' => AdmissionApplication::STATUS_PENDING,
                 'academic_year_id' => Context::academicYearId(),
             ]);
         }

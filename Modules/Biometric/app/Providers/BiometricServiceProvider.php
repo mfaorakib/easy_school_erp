@@ -2,9 +2,9 @@
 
 namespace Modules\Biometric\Providers;
 
-use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Biometric\Console\Commands\SyncBiometricDevices;
+use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class BiometricServiceProvider extends ModuleServiceProvider
 {

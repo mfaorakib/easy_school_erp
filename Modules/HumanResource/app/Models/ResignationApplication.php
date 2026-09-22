@@ -24,7 +24,7 @@ class ResignationApplication extends Model
 
     protected $casts = [
         'intended_last_day' => 'date',
-        'reviewed_at'        => 'datetime',
+        'reviewed_at' => 'datetime',
     ];
 
     public function staff(): BelongsTo

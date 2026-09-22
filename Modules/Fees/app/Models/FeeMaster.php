@@ -12,7 +12,7 @@ use Modules\AcademicCore\Models\SchoolClass;
 
 class FeeMaster extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'fee_group_id', 'fee_type_id', 'class_id', 'amount', 'due_date',
@@ -20,9 +20,9 @@ class FeeMaster extends Model
     ];
 
     protected $casts = [
-        'amount'     => 'decimal:2',
+        'amount' => 'decimal:2',
         'fine_value' => 'decimal:2',
-        'due_date'   => 'date',
+        'due_date' => 'date',
     ];
 
     public function group(): BelongsTo

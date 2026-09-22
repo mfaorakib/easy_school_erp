@@ -21,9 +21,9 @@ class ClassService
     {
         return DB::transaction(function () use ($data, $sectionIds) {
             $class = SchoolClass::create([
-                'name'      => $data['name'],
+                'name' => $data['name'],
                 'pass_mark' => $data['pass_mark'] ?? null,
-                'position'  => $data['position'] ?? 0,
+                'position' => $data['position'] ?? 0,
                 'is_active' => $data['is_active'] ?? true,
             ]);
 
@@ -38,9 +38,9 @@ class ClassService
     {
         return DB::transaction(function () use ($class, $data, $sectionIds) {
             $class->update([
-                'name'      => $data['name'] ?? $class->name,
+                'name' => $data['name'] ?? $class->name,
                 'pass_mark' => $data['pass_mark'] ?? $class->pass_mark,
-                'position'  => $data['position'] ?? $class->position,
+                'position' => $data['position'] ?? $class->position,
                 'is_active' => $data['is_active'] ?? $class->is_active,
             ]);
 
@@ -69,7 +69,7 @@ class ClassService
     {
         foreach (array_unique($sectionIds) as $sectionId) {
             ClassSection::create([
-                'class_id'   => $class->id,
+                'class_id' => $class->id,
                 'section_id' => $sectionId,
             ]);
         }

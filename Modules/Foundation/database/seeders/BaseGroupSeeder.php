@@ -10,8 +10,8 @@ class BaseGroupSeeder extends Seeder
     public function run(): void
     {
         $groups = [
-            'gender'      => ['Gender', ['Male', 'Female', 'Others']],
-            'religion'    => ['Religion', ['Islam', 'Hinduism', 'Christianity', 'Buddhism', 'Others']],
+            'gender' => ['Gender', ['Male', 'Female', 'Others']],
+            'religion' => ['Religion', ['Islam', 'Hinduism', 'Christianity', 'Buddhism', 'Others']],
             'blood_group' => ['Blood Group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']],
         ];
 

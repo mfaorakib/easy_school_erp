@@ -61,7 +61,7 @@ class SectionController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'     => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'capacity' => ['nullable', 'integer', 'min:1'],
         ]);
     }

@@ -13,7 +13,7 @@ use Modules\HumanResource\Models\Staff;
 /** A teacher evaluation with JSON criteria + average score. Year-scoped. */
 class TeacherEvaluation extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'staff_id', 'term', 'evaluation_date', 'criteria', 'total_score',
@@ -21,9 +21,9 @@ class TeacherEvaluation extends Model
     ];
 
     protected $casts = [
-        'criteria'        => 'array',
+        'criteria' => 'array',
         'evaluation_date' => 'date',
-        'total_score'     => 'decimal:2',
+        'total_score' => 'decimal:2',
     ];
 
     public function staff(): BelongsTo

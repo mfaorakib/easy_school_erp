@@ -24,11 +24,11 @@ class LeaveDatabaseSeeder extends Seeder
         if ($staff) {
             $svc->assignShift($staff->id, $morning->id);
             $svc->apply([
-                'staff_id'      => $staff->id,
+                'staff_id' => $staff->id,
                 'leave_type_id' => LeaveType::where('name', 'Casual Leave')->value('id'),
-                'from_date'     => now()->addDays(5)->toDateString(),
-                'to_date'       => now()->addDays(6)->toDateString(),
-                'reason'        => 'Family event.',
+                'from_date' => now()->addDays(5)->toDateString(),
+                'to_date' => now()->addDays(6)->toDateString(),
+                'reason' => 'Family event.',
             ]);
         }
     }

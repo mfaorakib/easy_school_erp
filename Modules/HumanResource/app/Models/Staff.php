@@ -17,7 +17,7 @@ use Modules\Foundation\Models\Designation;
  */
 class Staff extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $table = 'staff';
 
@@ -30,11 +30,11 @@ class Staff extends Model
     ];
 
     protected $casts = [
-        'is_active'       => 'boolean',
-        'date_of_birth'   => 'date',
+        'is_active' => 'boolean',
+        'date_of_birth' => 'date',
         'date_of_joining' => 'date',
-        'leaving_date'    => 'date',
-        'basic_salary'    => 'decimal:2',
+        'leaving_date' => 'date',
+        'basic_salary' => 'decimal:2',
     ];
 
     public function user(): BelongsTo

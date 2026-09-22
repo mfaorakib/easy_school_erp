@@ -31,9 +31,9 @@ class ExamReportController extends Controller implements HasMiddleware
             : null;
 
         return view('reports::exam_results', compact('results', 'examId', 'classId', 'sectionId') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
-            'exams'    => Exam::with('type')->latest()->get(),
+            'exams' => Exam::with('type')->latest()->get(),
         ]);
     }
 
@@ -49,9 +49,9 @@ class ExamReportController extends Controller implements HasMiddleware
             : null;
 
         return view('reports::merit_list', compact('results', 'examId', 'classId', 'sectionId', 'limit') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
-            'exams'    => Exam::with('type')->latest()->get(),
+            'exams' => Exam::with('type')->latest()->get(),
         ]);
     }
 }

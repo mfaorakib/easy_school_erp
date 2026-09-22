@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A home hero/carousel slide. */
 class Slider extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'title', 'subtitle', 'image_path', 'link_url', 'link_label', 'position', 'is_active',

@@ -24,28 +24,28 @@ class LocalizationController extends Controller implements HasMiddleware
         $weekend = $settings->getArray('weekend_days');
 
         return view('settings::localization', compact('s', 'weekend') + [
-            'timezones'   => $settings->timezones(),
+            'timezones' => $settings->timezones(),
             'dateFormats' => $settings->dateFormats(),
-            'weekDays'    => $settings->weekDays(),
-            'locales'     => config('locales.available'),
+            'weekDays' => $settings->weekDays(),
+            'locales' => config('locales.available'),
         ]);
     }
 
     public function update(Request $request, SettingsService $settings)
     {
         $request->validate([
-            'timezone'         => ['required', 'string', 'timezone'],
-            'date_format'      => ['required', 'string', 'max:20'],
+            'timezone' => ['required', 'string', 'timezone'],
+            'date_format' => ['required', 'string', 'max:20'],
             'default_language' => ['required', 'string', 'max:5'],
-            'weekend_days'     => ['array'],
-            'weekend_days.*'   => ['string'],
+            'weekend_days' => ['array'],
+            'weekend_days.*' => ['string'],
         ]);
 
         $settings->setMany([
-            'timezone'         => $request->timezone,
-            'date_format'      => $request->date_format,
+            'timezone' => $request->timezone,
+            'date_format' => $request->date_format,
             'default_language' => $request->default_language,
-            'weekend_days'     => $request->input('weekend_days', []),
+            'weekend_days' => $request->input('weekend_days', []),
         ], 'localization');
 
         return redirect()->route('settings.localization')->with('status', 'Settings saved.');

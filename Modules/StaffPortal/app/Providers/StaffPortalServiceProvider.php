@@ -2,8 +2,8 @@
 
 namespace Modules\StaffPortal\Providers;
 
-use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class StaffPortalServiceProvider extends ModuleServiceProvider
 {
@@ -36,8 +36,8 @@ class StaffPortalServiceProvider extends ModuleServiceProvider
 
     /**
      * Define module schedules.
-     * 
-     * @param $schedule
+     *
+     * @param  $schedule
      */
     // protected function configureSchedules(Schedule $schedule): void
     // {

@@ -2,8 +2,8 @@
 
 namespace Modules\Accounting\Models;
 
-use App\Core\Concerns\StampsAcademicYear;
 use App\Core\Concerns\LogsActivity;
+use App\Core\Concerns\StampsAcademicYear;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,9 +18,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class AccountTransaction extends Model
 {
-    use StampsAcademicYear, SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes, StampsAcademicYear;
 
     public const TYPE_INCOME = 'income';
+
     public const TYPE_EXPENSE = 'expense';
 
     protected $fillable = [
@@ -32,9 +33,9 @@ class AccountTransaction extends Model
     ];
 
     protected $casts = [
-        'amount'           => 'decimal:2',
+        'amount' => 'decimal:2',
         'transaction_date' => 'date',
-        'is_adjustment'    => 'boolean',
+        'is_adjustment' => 'boolean',
     ];
 
     public function head(): BelongsTo

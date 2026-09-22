@@ -13,7 +13,7 @@ class PushSubscriptionController extends Controller
         $data = $request->validate([
             'endpoint' => ['required', 'string'],
             'keys.p256dh' => ['required', 'string'],
-            'keys.auth'   => ['required', 'string'],
+            'keys.auth' => ['required', 'string'],
         ]);
 
         $request->user()->updatePushSubscription(

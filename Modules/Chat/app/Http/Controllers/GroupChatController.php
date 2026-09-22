@@ -54,12 +54,12 @@ class GroupChatController extends Controller implements HasMiddleware
     public function send(Request $request, ChatGroup $group, ChatService $chat)
     {
         $request->validate([
-            'body'       => ['required_without:attachment', 'nullable', 'string'],
+            'body' => ['required_without:attachment', 'nullable', 'string'],
             'attachment' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip'],
         ]);
 
         $data = [
-            'body'         => $request->input('body'),
+            'body' => $request->input('body'),
             'message_type' => 'text',
         ];
 

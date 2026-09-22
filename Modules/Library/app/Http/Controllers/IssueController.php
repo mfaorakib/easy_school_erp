@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\AcademicCore\Models\SchoolClass;
+use Modules\AcademicCore\Models\Section;
 use Modules\Library\Models\Book;
 use Modules\Library\Models\BookIssue;
 use Modules\Library\Models\LibraryMember;
@@ -37,15 +39,15 @@ class IssueController extends Controller implements HasMiddleware
         $members = $this->service->filterMembers($memberType, $classId, $sectionId, $staffSearch);
 
         return view('library::issue.index', [
-            'open'        => $open,
-            'books'       => Book::available()->orderBy('title')->get(),
-            'members'     => $members,
-            'dueHint'     => now()->addDays($this->service->loanDays())->toDateString(),
-            'classes'     => \Modules\AcademicCore\Models\SchoolClass::active()->orderBy('name')->get(),
-            'sections'    => \Modules\AcademicCore\Models\Section::active()->orderBy('name')->get(),
-            'memberType'  => $memberType,
-            'classId'     => $classId,
-            'sectionId'   => $sectionId,
+            'open' => $open,
+            'books' => Book::available()->orderBy('title')->get(),
+            'members' => $members,
+            'dueHint' => now()->addDays($this->service->loanDays())->toDateString(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'memberType' => $memberType,
+            'classId' => $classId,
+            'sectionId' => $sectionId,
             'staffSearch' => $staffSearch,
         ]);
     }
@@ -53,9 +55,9 @@ class IssueController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'book_id'           => ['required', 'integer', 'exists:books,id'],
+            'book_id' => ['required', 'integer', 'exists:books,id'],
             'library_member_id' => ['required', 'integer', 'exists:library_members,id'],
-            'due_date'          => ['nullable', 'date', 'after_or_equal:today'],
+            'due_date' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
 
         try {
@@ -110,31 +112,31 @@ class IssueController extends Controller implements HasMiddleware
         $to = $request->query('to') ? trim($request->query('to')) : null;
 
         $filters = [
-            'member_type'  => $memberType,
-            'class_id'     => $classId,
-            'section_id'   => $sectionId,
+            'member_type' => $memberType,
+            'class_id' => $classId,
+            'section_id' => $sectionId,
             'staff_search' => $staffSearch,
-            'book_id'      => $bookId,
-            'status'       => $status,
-            'from'         => $from,
-            'to'           => $to,
+            'book_id' => $bookId,
+            'status' => $status,
+            'from' => $from,
+            'to' => $to,
         ];
 
         $issues = $this->service->issueHistory($filters);
 
         return view('library::issue.history', [
-            'issues'      => $issues,
-            'books'       => Book::orderBy('title')->get(),
-            'classes'     => \Modules\AcademicCore\Models\SchoolClass::active()->orderBy('name')->get(),
-            'sections'    => \Modules\AcademicCore\Models\Section::active()->orderBy('name')->get(),
-            'memberType'  => $memberType,
-            'classId'     => $classId,
-            'sectionId'   => $sectionId,
+            'issues' => $issues,
+            'books' => Book::orderBy('title')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'memberType' => $memberType,
+            'classId' => $classId,
+            'sectionId' => $sectionId,
             'staffSearch' => $staffSearch,
-            'bookId'      => $bookId,
-            'status'      => $status,
-            'from'        => $from,
-            'to'          => $to,
+            'bookId' => $bookId,
+            'status' => $status,
+            'from' => $from,
+            'to' => $to,
         ]);
     }
 }

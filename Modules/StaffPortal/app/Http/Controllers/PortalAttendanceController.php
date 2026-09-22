@@ -40,8 +40,8 @@ class PortalAttendanceController extends Controller
         $summary = collect(AttendanceStatus::cases())
             ->map(fn (AttendanceStatus $status) => [
                 'status' => $status,
-                'label'  => $status->label(),
-                'count'  => $records->filter(fn ($r) => $r->status === $status)->count(),
+                'label' => $status->label(),
+                'count' => $records->filter(fn ($r) => $r->status === $status)->count(),
             ])
             ->filter(fn (array $row) => $row['count'] > 0)
             ->values();

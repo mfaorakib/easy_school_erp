@@ -50,12 +50,12 @@ class PayrollService
         $gross = round($basic + $earnings, 2);
 
         return [
-            'basic'      => round($basic, 2),
-            'earnings'   => round($earnings, 2),
+            'basic' => round($basic, 2),
+            'earnings' => round($earnings, 2),
             'deductions' => round($deductions, 2),
-            'gross'      => $gross,
-            'net'        => round($gross - $deductions, 2),
-            'items'      => $items,
+            'gross' => $gross,
+            'net' => round($gross - $deductions, 2),
+            'items' => $items,
         ];
     }
 
@@ -92,16 +92,16 @@ class PayrollService
 
         return DB::transaction(function () use ($staffId, $period, $assignment, $totals, $advanceDeduction) {
             $payslip = Payslip::create([
-                'staff_id'           => $staffId,
+                'staff_id' => $staffId,
                 'salary_template_id' => $assignment->salary_template_id,
-                'period'             => $period,
-                'basic_salary'       => $totals['basic'],
-                'gross_earnings'     => $totals['gross'],
-                'total_deductions'   => $totals['deductions'],
-                'net_pay'            => $totals['net'],
-                'advance_deduction'  => $advanceDeduction,
-                'status'             => Payslip::STATUS_GENERATED,
-                'generated_by'       => Auth::id(),
+                'period' => $period,
+                'basic_salary' => $totals['basic'],
+                'gross_earnings' => $totals['gross'],
+                'total_deductions' => $totals['deductions'],
+                'net_pay' => $totals['net'],
+                'advance_deduction' => $advanceDeduction,
+                'status' => Payslip::STATUS_GENERATED,
+                'generated_by' => Auth::id(),
             ]);
 
             // The basic pay is itself the first earning line.
@@ -169,19 +169,19 @@ class PayrollService
                 $advanceDeduction = round(min($outstanding, $totals['net']), 2);
 
                 $payslipRows[] = [
-                    'staff_id'           => $assignment->staff_id,
+                    'staff_id' => $assignment->staff_id,
                     'salary_template_id' => $assignment->salary_template_id,
-                    'period'             => $period,
-                    'basic_salary'       => $totals['basic'],
-                    'gross_earnings'     => $totals['gross'],
-                    'total_deductions'   => $totals['deductions'],
-                    'net_pay'            => $totals['net'],
-                    'advance_deduction'  => $advanceDeduction,
-                    'status'             => Payslip::STATUS_GENERATED,
-                    'generated_by'       => $generatedBy,
-                    'academic_year_id'   => $yearId,
-                    'created_at'         => $now,
-                    'updated_at'         => $now,
+                    'period' => $period,
+                    'basic_salary' => $totals['basic'],
+                    'gross_earnings' => $totals['gross'],
+                    'total_deductions' => $totals['deductions'],
+                    'net_pay' => $totals['net'],
+                    'advance_deduction' => $advanceDeduction,
+                    'status' => Payslip::STATUS_GENERATED,
+                    'generated_by' => $generatedBy,
+                    'academic_year_id' => $yearId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
                 ];
 
                 // Keyed by staff_id (unique per this batch, since each staff
@@ -212,9 +212,9 @@ class PayrollService
                 foreach ($items as $item) {
                     $itemRows[] = [
                         'payslip_id' => $payslipId,
-                        'name'       => $item['name'],
-                        'type'       => $item['type'],
-                        'amount'     => $item['amount'],
+                        'name' => $item['name'],
+                        'type' => $item['type'],
+                        'amount' => $item['amount'],
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
@@ -252,10 +252,10 @@ class PayrollService
             $actualDeduction = $this->advances->calculateDeduction($payslip->staff_id, (float) $payslip->net_pay);
 
             $payslip->update([
-                'status'            => Payslip::STATUS_PAID,
-                'payment_method'    => $method,
-                'bank_account_id'   => $method === 'bank' ? $bankAccountId : null,
-                'paid_on'           => $date ?? now()->toDateString(),
+                'status' => Payslip::STATUS_PAID,
+                'payment_method' => $method,
+                'bank_account_id' => $method === 'bank' ? $bankAccountId : null,
+                'paid_on' => $date ?? now()->toDateString(),
                 'advance_deduction' => $actualDeduction,
             ]);
 
@@ -315,12 +315,12 @@ class PayrollService
         $slips = Payslip::period($period)->get();
 
         return [
-            'count'      => $slips->count(),
-            'gross'      => round((float) $slips->sum('gross_earnings'), 2),
+            'count' => $slips->count(),
+            'gross' => round((float) $slips->sum('gross_earnings'), 2),
             'deductions' => round((float) $slips->sum('total_deductions'), 2),
-            'net'        => round((float) $slips->sum('net_pay'), 2),
-            'paid'       => round((float) $slips->where('status', 'paid')->sum('net_pay'), 2),
-            'unpaid'     => round((float) $slips->where('status', 'generated')->sum('net_pay'), 2),
+            'net' => round((float) $slips->sum('net_pay'), 2),
+            'paid' => round((float) $slips->where('status', 'paid')->sum('net_pay'), 2),
+            'unpaid' => round((float) $slips->where('status', 'generated')->sum('net_pay'), 2),
         ];
     }
 }

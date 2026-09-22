@@ -31,15 +31,15 @@ class StipendReportController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $filters = $this->filters($request);
-        $report  = $this->service->report($filters);
+        $report = $this->service->report($filters);
 
         return view('fees::stipends.report', [
-            'rows'     => $report['rows'],
-            'total'    => $report['total'],
+            'rows' => $report['rows'],
+            'total' => $report['total'],
             'students' => $report['students'],
             'programs' => StipendProgram::orderBy('name')->get(),
-            'sources'  => StipendProgram::SOURCES,
-            'filters'  => $filters,
+            'sources' => StipendProgram::SOURCES,
+            'filters' => $filters,
         ]);
     }
 
@@ -76,9 +76,9 @@ class StipendReportController extends Controller implements HasMiddleware
         return [
             'program_id' => $request->integer('program_id') ?: null,
             'student_id' => $request->integer('student_id') ?: null,
-            'source'     => $request->get('source') ?: null,
-            'from'       => $request->get('from') ?: null,
-            'to'         => $request->get('to') ?: null,
+            'source' => $request->get('source') ?: null,
+            'from' => $request->get('from') ?: null,
+            'to' => $request->get('to') ?: null,
         ];
     }
 }

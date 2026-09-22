@@ -13,35 +13,35 @@ class DocumentsDatabaseSeeder extends Seeder
         IdCardTemplate::firstOrCreate(
             ['name' => 'Student Card (Default)'],
             [
-                'holder_type'      => 'student',
+                'holder_type' => 'student',
                 'background_color' => '#4f46e5',
-                'text_color'       => '#ffffff',
-                'fields'           => ['roll', 'blood_group', 'phone', 'session'],
-                'footer_text'      => 'If found, please return to the school office.',
-                'signature_label'  => 'Principal',
-                'orientation'      => 'portrait',
+                'text_color' => '#ffffff',
+                'fields' => ['roll', 'blood_group', 'phone', 'session'],
+                'footer_text' => 'If found, please return to the school office.',
+                'signature_label' => 'Principal',
+                'orientation' => 'portrait',
             ],
         );
 
         IdCardTemplate::firstOrCreate(
             ['name' => 'Staff Card (Default)'],
             [
-                'holder_type'      => 'staff',
+                'holder_type' => 'staff',
                 'background_color' => '#0ea5e9',
-                'text_color'       => '#ffffff',
-                'fields'           => ['phone', 'department'],
-                'signature_label'  => 'Principal',
-                'orientation'      => 'portrait',
+                'text_color' => '#ffffff',
+                'fields' => ['phone', 'department'],
+                'signature_label' => 'Principal',
+                'orientation' => 'portrait',
             ],
         );
 
         CertificateTemplate::firstOrCreate(
             ['name' => 'Character Certificate'],
             [
-                'holder_type'           => 'student',
-                'heading'               => 'Certificate of Character',
-                'orientation'           => 'landscape',
-                'signature_left_label'  => 'Class Teacher',
+                'holder_type' => 'student',
+                'heading' => 'Certificate of Character',
+                'orientation' => 'landscape',
+                'signature_left_label' => 'Class Teacher',
                 'signature_right_label' => 'Principal',
                 'body' => 'This is to certify that <span class="holder">{{name}}</span>, '
                     .'Roll No. {{roll}} of Class {{class}} ({{section}}), a student of {{school_name}} '
@@ -53,11 +53,11 @@ class DocumentsDatabaseSeeder extends Seeder
         CertificateTemplate::firstOrCreate(
             ['name' => 'Transfer Certificate'],
             [
-                'holder_type'           => 'student',
-                'document_prefix'       => 'TC',
-                'heading'               => 'Transfer Certificate',
-                'orientation'           => 'landscape',
-                'signature_left_label'  => 'Class Teacher',
+                'holder_type' => 'student',
+                'document_prefix' => 'TC',
+                'heading' => 'Transfer Certificate',
+                'orientation' => 'landscape',
+                'signature_left_label' => 'Class Teacher',
                 'signature_right_label' => 'Principal',
                 'body' => 'TC No: <strong>{{document_no}}</strong><br><br>'
                     .'This is to certify that <span class="holder">{{name}}</span>, '
@@ -70,11 +70,11 @@ class DocumentsDatabaseSeeder extends Seeder
         CertificateTemplate::firstOrCreate(
             ['name' => 'Experience Certificate'],
             [
-                'holder_type'           => 'staff',
-                'document_prefix'       => 'EXP',
-                'heading'               => 'Certificate of Experience',
-                'orientation'           => 'landscape',
-                'signature_left_label'  => 'HR / Admin',
+                'holder_type' => 'staff',
+                'document_prefix' => 'EXP',
+                'heading' => 'Certificate of Experience',
+                'orientation' => 'landscape',
+                'signature_left_label' => 'HR / Admin',
                 'signature_right_label' => 'Principal',
                 'body' => 'Ref No: <strong>{{document_no}}</strong><br><br>'
                     .'This is to certify that <span class="holder">{{name}}</span> '
@@ -88,11 +88,11 @@ class DocumentsDatabaseSeeder extends Seeder
         CertificateTemplate::firstOrCreate(
             ['name' => 'Appointment Letter'],
             [
-                'holder_type'           => 'staff',
-                'document_prefix'       => 'APT',
-                'heading'               => 'Letter of Appointment',
-                'orientation'           => 'portrait',
-                'signature_left_label'  => 'HR / Admin',
+                'holder_type' => 'staff',
+                'document_prefix' => 'APT',
+                'heading' => 'Letter of Appointment',
+                'orientation' => 'portrait',
+                'signature_left_label' => 'HR / Admin',
                 'signature_right_label' => 'Principal',
                 'body' => 'Ref No: <strong>{{document_no}}</strong><br><br>'
                     .'Dear <span class="holder">{{name}}</span>,<br><br>'

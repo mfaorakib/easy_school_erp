@@ -24,7 +24,7 @@ return new class extends Migration
 
         // A subject already marked as a practical subject plainly has one, so it
         // starts out flagged rather than making someone re-tick every row.
-        Schema::hasTable('subjects') && \DB::table('subjects')
+        Schema::hasTable('subjects') && DB::table('subjects')
             ->where('type', 'practical')
             ->update(['has_practical' => true]);
     }

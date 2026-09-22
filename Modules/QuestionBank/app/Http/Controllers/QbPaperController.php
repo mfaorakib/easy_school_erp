@@ -38,11 +38,11 @@ class QbPaperController extends Controller implements HasMiddleware
         $subjectId = $request->input('subject_id');
 
         return view('questionbank::papers.form', [
-            'classes'   => SchoolClass::orderBy('name')->get(),
-            'subjects'  => Subject::orderBy('name')->get(),
-            'classId'   => $classId,
+            'classes' => SchoolClass::orderBy('name')->get(),
+            'subjects' => Subject::orderBy('name')->get(),
+            'classId' => $classId,
             'subjectId' => $subjectId,
-            'chapters'  => ($classId && $subjectId)
+            'chapters' => ($classId && $subjectId)
                 ? QbChapter::where('class_id', $classId)->where('subject_id', $subjectId)->withCount('questions')->orderBy('name')->get()
                 : collect(),
             'questions' => ($classId && $subjectId)
@@ -54,14 +54,14 @@ class QbPaperController extends Controller implements HasMiddleware
     public function store(Request $request, PaperBuilderService $builder)
     {
         $data = $request->validate([
-            'name'              => ['required', 'string', 'max:150'],
-            'exam_date'         => ['nullable', 'date'],
-            'class_id'          => ['required', 'exists:classes,id'],
-            'subject_id'        => ['required', 'exists:subjects,id'],
-            'total_marks'       => ['required', 'integer', 'min:1', 'max:1000'],
-            'duration_minutes'  => ['nullable', 'integer', 'min:1', 'max:600'],
-            'instructions'      => ['nullable', 'string'],
-            'mode'              => ['required', 'in:manual,auto'],
+            'name' => ['required', 'string', 'max:150'],
+            'exam_date' => ['nullable', 'date'],
+            'class_id' => ['required', 'exists:classes,id'],
+            'subject_id' => ['required', 'exists:subjects,id'],
+            'total_marks' => ['required', 'integer', 'min:1', 'max:1000'],
+            'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
+            'instructions' => ['nullable', 'string'],
+            'mode' => ['required', 'in:manual,auto'],
         ]);
 
         $chapterIds = $request->input('chapter_ids', []);
@@ -93,7 +93,7 @@ class QbPaperController extends Controller implements HasMiddleware
     public function show(QbPaper $paper)
     {
         return view('questionbank::papers.show', [
-            'paper'     => $paper->load(['schoolClass', 'subject']),
+            'paper' => $paper->load(['schoolClass', 'subject']),
             'questions' => $paper->questions()->with('options')->get(),
         ]);
     }
@@ -118,9 +118,9 @@ class QbPaperController extends Controller implements HasMiddleware
         $paper->load(['schoolClass', 'subject']);
 
         return view('questionbank::papers.print', [
-            'paper'     => $paper,
+            'paper' => $paper,
             'questions' => $paper->questions()->with('options')->get(),
-            'template'  => QbPaperTemplate::current(),
+            'template' => QbPaperTemplate::current(),
         ]);
     }
 }

@@ -9,9 +9,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A designable ID-card template. Not year-scoped. */
 class IdCardTemplate extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const HOLDER_STUDENT = 'student';
+
     public const HOLDER_STAFF = 'staff';
 
     /** Optional detail rows a template may print on the FRONT. */
@@ -32,9 +33,9 @@ class IdCardTemplate extends Model
     ];
 
     protected $casts = [
-        'fields'       => 'array',
-        'back_fields'  => 'array',
-        'is_active'    => 'boolean',
+        'fields' => 'array',
+        'back_fields' => 'array',
+        'is_active' => 'boolean',
         'back_enabled' => 'boolean',
     ];
 

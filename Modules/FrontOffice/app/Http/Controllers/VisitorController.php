@@ -71,17 +71,17 @@ class VisitorController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'name'         => ['required', 'string', 'max:255'],
-            'phone'        => ['nullable', 'string', 'max:40'],
-            'purpose'      => ['nullable', 'string', 'max:255'],
-            'to_meet'      => ['nullable', 'string', 'max:255'],
-            'id_card'      => ['nullable', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'purpose' => ['nullable', 'string', 'max:255'],
+            'to_meet' => ['nullable', 'string', 'max:255'],
+            'id_card' => ['nullable', 'string', 'max:100'],
             'no_of_person' => ['nullable', 'integer', 'min:1'],
             // A record of something that already happened — a future date is a typo.
-            'visit_date'   => ['required', 'date', 'before_or_equal:today'],
-            'in_time'      => ['nullable'],
-            'out_time'     => ['nullable'],
-            'note'         => ['nullable', 'string', 'max:255'],
+            'visit_date' => ['required', 'date', 'before_or_equal:today'],
+            'in_time' => ['nullable'],
+            'out_time' => ['nullable'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         if (empty($data['no_of_person'])) {

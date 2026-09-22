@@ -63,8 +63,8 @@ class IdCardController extends Controller implements HasMiddleware
 
         // When each listed holder last had a card printed, so the clerk can see
         // who is still waiting instead of keeping it in their head.
-        $holders    = $template?->holder_type === 'staff' ? $staff : $students;
-        $printedAt  = $printHistory->lastPrintedFor(
+        $holders = $template?->holder_type === 'staff' ? $staff : $students;
+        $printedAt = $printHistory->lastPrintedFor(
             DocumentGenerationLog::TYPE_ID_CARD,
             $template?->holder_type ?? 'student',
             $holders->pluck('id')->all(),
@@ -112,12 +112,12 @@ class IdCardController extends Controller implements HasMiddleware
 
         DocumentGenerationLog::create([
             'document_type' => DocumentGenerationLog::TYPE_ID_CARD,
-            'template_id'   => $template->id,
-            'holder_type'   => $template->holder_type,
-            'holder_ids'    => $holders->pluck('id')->all(),
-            'holder_count'  => $holders->count(),
-            'generated_by'  => Auth::id(),
-            'generated_at'  => now(),
+            'template_id' => $template->id,
+            'holder_type' => $template->holder_type,
+            'holder_ids' => $holders->pluck('id')->all(),
+            'holder_count' => $holders->count(),
+            'generated_by' => Auth::id(),
+            'generated_at' => now(),
         ]);
 
         $rendered = view('documents::print.id_cards', compact('template', 'cards', 'backCards'));

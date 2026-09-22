@@ -70,9 +70,9 @@ class AiQuestionGeneratorService
         $sourceText = Str::limit($sourceText, 20000, '');
 
         $typeInstruction = match ($upload->question_type) {
-            'mcq'    => 'Every item must have "type": "mcq".',
+            'mcq' => 'Every item must have "type": "mcq".',
             'theory' => 'Every item must have "type": "theory".',
-            default  => 'Mix "type": "mcq" and "type": "theory" items.',
+            default => 'Mix "type": "mcq" and "type": "theory" items.',
         };
 
         $difficultyInstruction = $upload->difficulty === 'mixed'
@@ -138,26 +138,26 @@ PROMPT;
             }
 
             $q = QbQuestion::create([
-                'qb_chapter_id'    => $upload->qb_chapter_id,
-                'class_id'         => $upload->class_id,
-                'subject_id'       => $upload->subject_id,
-                'type'             => QbQuestion::TYPE_MCQ,
-                'question_text'    => $question,
-                'answer_text'      => (string) $options[$correctIndex],
-                'marks'            => $marks,
-                'difficulty'       => $difficulty,
-                'source'           => 'ai',
-                'is_approved'      => false,
+                'qb_chapter_id' => $upload->qb_chapter_id,
+                'class_id' => $upload->class_id,
+                'subject_id' => $upload->subject_id,
+                'type' => QbQuestion::TYPE_MCQ,
+                'question_text' => $question,
+                'answer_text' => (string) $options[$correctIndex],
+                'marks' => $marks,
+                'difficulty' => $difficulty,
+                'source' => 'ai',
+                'is_approved' => false,
                 'qb_pdf_upload_id' => $upload->id,
-                'created_by'       => $upload->created_by,
+                'created_by' => $upload->created_by,
             ]);
 
             foreach (array_values($options) as $i => $optionText) {
                 QbQuestionOption::create([
                     'qb_question_id' => $q->id,
-                    'option_text'    => (string) $optionText,
-                    'is_correct'     => $i === $correctIndex,
-                    'position'       => $i,
+                    'option_text' => (string) $optionText,
+                    'is_correct' => $i === $correctIndex,
+                    'position' => $i,
                 ]);
             }
 
@@ -171,18 +171,18 @@ PROMPT;
             }
 
             QbQuestion::create([
-                'qb_chapter_id'    => $upload->qb_chapter_id,
-                'class_id'         => $upload->class_id,
-                'subject_id'       => $upload->subject_id,
-                'type'             => QbQuestion::TYPE_THEORY,
-                'question_text'    => $question,
-                'answer_text'      => $answer,
-                'marks'            => $marks,
-                'difficulty'       => $difficulty,
-                'source'           => 'ai',
-                'is_approved'      => false,
+                'qb_chapter_id' => $upload->qb_chapter_id,
+                'class_id' => $upload->class_id,
+                'subject_id' => $upload->subject_id,
+                'type' => QbQuestion::TYPE_THEORY,
+                'question_text' => $question,
+                'answer_text' => $answer,
+                'marks' => $marks,
+                'difficulty' => $difficulty,
+                'source' => 'ai',
+                'is_approved' => false,
                 'qb_pdf_upload_id' => $upload->id,
-                'created_by'       => $upload->created_by,
+                'created_by' => $upload->created_by,
             ]);
 
             return true;

@@ -14,10 +14,10 @@ class BiometricLog extends Model
     ];
 
     protected $casts = [
-        'punch_time'             => 'datetime',
-        'attendance_written_at'  => 'datetime',
-        'verify_mode'            => 'integer',
-        'punch_type'             => 'integer',
+        'punch_time' => 'datetime',
+        'attendance_written_at' => 'datetime',
+        'verify_mode' => 'integer',
+        'punch_type' => 'integer',
     ];
 
     public function device(): BelongsTo

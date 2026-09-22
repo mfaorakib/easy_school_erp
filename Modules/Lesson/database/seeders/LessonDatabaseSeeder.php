@@ -12,7 +12,7 @@ class LessonDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $class   = SchoolClass::where('name', 'Class 1')->first();
+        $class = SchoolClass::where('name', 'Class 1')->first();
         $section = Section::where('name', 'A')->first();
         $subject = Subject::where('name', 'English')->first();
 

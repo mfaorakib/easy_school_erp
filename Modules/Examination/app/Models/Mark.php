@@ -18,9 +18,9 @@ class Mark extends Model
     ];
 
     protected $casts = [
-        'marks_obtained'  => 'decimal:2',
+        'marks_obtained' => 'decimal:2',
         'practical_marks' => 'decimal:2',
-        'is_absent'       => 'boolean',
+        'is_absent' => 'boolean',
     ];
 
     public function student(): BelongsTo

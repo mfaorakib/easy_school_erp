@@ -28,11 +28,11 @@ class GeneralSettingController extends Controller implements HasMiddleware
     public function update(Request $request, SettingsService $settings)
     {
         $request->validate([
-            'school_name'     => ['required', 'string', 'max:255'],
-            'address'         => ['nullable', 'string', 'max:255'],
-            'phone'           => ['nullable', 'string', 'max:60'],
-            'email'           => ['nullable', 'email', 'max:255'],
-            'currency_code'   => ['nullable', 'string', 'max:10'],
+            'school_name' => ['required', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:60'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'currency_code' => ['nullable', 'string', 'max:10'],
             'currency_symbol' => ['nullable', 'string', 'max:10'],
         ]);
 

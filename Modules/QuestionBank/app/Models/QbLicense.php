@@ -9,7 +9,7 @@ class QbLicense extends Model
     protected $fillable = ['feature_key', 'is_active', 'expires_at', 'note'];
 
     protected $casts = [
-        'is_active'  => 'boolean',
+        'is_active' => 'boolean',
         'expires_at' => 'date',
     ];
 }

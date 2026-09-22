@@ -28,7 +28,7 @@ class RoutineController extends Controller implements HasMiddleware
         $grid = ($classId && $sectionId) ? $timetable->classGrid($classId, $sectionId) : null;
 
         return view('timetable::routine', compact('classId', 'sectionId', 'grid') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }

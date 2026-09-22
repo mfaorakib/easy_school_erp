@@ -5,6 +5,7 @@ namespace Modules\Chat\Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Modules\Chat\Models\ChatGroup;
+use Modules\Chat\Models\ChatMessage;
 use Modules\Chat\Services\ChatService;
 
 class ChatDatabaseSeeder extends Seeder
@@ -21,7 +22,7 @@ class ChatDatabaseSeeder extends Seeder
         $chat = app(ChatService::class);
 
         // A short direct exchange.
-        if (\Modules\Chat\Models\ChatMessage::between($admin->id, $other->id)->doesntExist()) {
+        if (ChatMessage::between($admin->id, $other->id)->doesntExist()) {
             $chat->sendDirect($admin->id, $other->id, ['body' => 'Welcome to EasySchool chat!']);
             $chat->sendDirect($other->id, $admin->id, ['body' => 'Thank you!']);
         }

@@ -29,7 +29,7 @@ class SendFeeDueReminders extends Command
 
     public function handle(FeeService $fees): int
     {
-        $min    = (float) $this->option('min');
+        $min = (float) $this->option('min');
         $dryRun = (bool) $this->option('dry-run');
 
         // Only live students: a left/archived student should never be chased.

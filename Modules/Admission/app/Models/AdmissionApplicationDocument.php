@@ -11,7 +11,7 @@ use Modules\AcademicCore\Models\DocumentType;
 /** A document uploaded with a still-pending public application (see AdmissionApplication::documents()). */
 class AdmissionApplicationDocument extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['admission_application_id', 'document_type_id', 'file_path'];
 

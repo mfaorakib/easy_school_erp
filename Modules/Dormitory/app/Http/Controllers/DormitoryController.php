@@ -59,10 +59,10 @@ class DormitoryController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'    => ['required', 'string', 'max:150'],
-            'type'    => ['required', 'in:boys,girls,mixed'],
+            'name' => ['required', 'string', 'max:150'],
+            'type' => ['required', 'in:boys,girls,mixed'],
             'address' => ['nullable', 'string', 'max:200'],
-            'note'    => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
     }
 }

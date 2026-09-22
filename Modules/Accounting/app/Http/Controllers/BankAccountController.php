@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\Accounting\Http\Controllers\Concerns\ResolvesAcademicYear;
+use Modules\Accounting\Models\AccountTransfer;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
 
@@ -82,7 +83,7 @@ class BankAccountController extends Controller implements HasMiddleware
     public function destroy(BankAccount $bankAccount)
     {
         $inUse = $bankAccount->transactions()->exists()
-            || \Modules\Accounting\Models\AccountTransfer::where('from_bank_account_id', $bankAccount->id)
+            || AccountTransfer::where('from_bank_account_id', $bankAccount->id)
                 ->orWhere('to_bank_account_id', $bankAccount->id)
                 ->exists();
 
@@ -98,12 +99,12 @@ class BankAccountController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'bank_name'       => ['required', 'string', 'max:255'],
-            'account_name'    => ['nullable', 'string', 'max:255'],
-            'account_number'  => ['nullable', 'string', 'max:255'],
-            'account_type'    => ['nullable', 'string', 'max:255'],
+            'bank_name' => ['required', 'string', 'max:255'],
+            'account_name' => ['nullable', 'string', 'max:255'],
+            'account_number' => ['nullable', 'string', 'max:255'],
+            'account_type' => ['nullable', 'string', 'max:255'],
             'opening_balance' => ['required', 'numeric', 'min:0'],
-            'note'            => ['nullable', 'string'],
+            'note' => ['nullable', 'string'],
         ]);
     }
 }

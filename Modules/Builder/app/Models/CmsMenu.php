@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A navigation menu bound to a location (header / footer). */
 class CmsMenu extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['location', 'title'];
 

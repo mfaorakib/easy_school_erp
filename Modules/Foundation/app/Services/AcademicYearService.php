@@ -31,12 +31,12 @@ class AcademicYearService
     {
         return DB::transaction(function () use ($data, $activate, $cloneFromId) {
             $year = AcademicYear::create([
-                'title'       => $data['title'],
-                'year'        => $data['year'],
-                'start_date'  => $data['start_date'],
-                'end_date'    => $data['end_date'],
+                'title' => $data['title'],
+                'year' => $data['year'],
+                'start_date' => $data['start_date'],
+                'end_date' => $data['end_date'],
                 'template_id' => $cloneFromId,
-                'is_active'   => false,
+                'is_active' => false,
             ]);
 
             if ($cloneFromId) {
@@ -67,7 +67,7 @@ class AcademicYearService
      * Cloners are registered per module (classes, sections, subjects, grades…)
      * as they are built; Foundation ships the empty registry.
      *
-     * @var array<int,callable(int $from,int $to):void>
+     * @var array<int,callable(int,int):void>
      */
     protected static array $cloners = [];
 

@@ -28,10 +28,10 @@ class BiometricSettingController extends Controller implements HasMiddleware
     public function update(Request $request, SettingsService $settings)
     {
         $data = $request->validate([
-            'staff_day_start'             => ['required', 'date_format:H:i'],
-            'staff_late_grace_minutes'    => ['required', 'integer', 'min:0', 'max:120'],
-            'student_day_start'           => ['required', 'date_format:H:i'],
-            'student_late_grace_minutes'  => ['required', 'integer', 'min:0', 'max:120'],
+            'staff_day_start' => ['required', 'date_format:H:i'],
+            'staff_late_grace_minutes' => ['required', 'integer', 'min:0', 'max:120'],
+            'student_day_start' => ['required', 'date_format:H:i'],
+            'student_late_grace_minutes' => ['required', 'integer', 'min:0', 'max:120'],
         ]);
 
         $settings->setMany($data, 'biometric');

@@ -26,12 +26,12 @@ class ExamScheduleController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $examId    = $request->integer('exam_id') ?: null;
-        $classId   = $request->integer('class_id') ?: null;
+        $examId = $request->integer('exam_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
-        $subjects  = collect();
-        $existing  = collect();
+        $subjects = collect();
+        $existing = collect();
         if ($examId && $classId && $sectionId) {
             $subjects = Subject::where('is_active', true)->orderBy('name')->get();
             $existing = ExamSchedule::where('exam_id', $examId)->where('class_id', $classId)
@@ -39,46 +39,46 @@ class ExamScheduleController extends Controller implements HasMiddleware
         }
 
         return view('examination::schedules.index', [
-            'exams'     => Exam::active()->orderBy('name')->get(),
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'examId'    => $examId,
-            'classId'   => $classId,
+            'exams' => Exam::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'examId' => $examId,
+            'classId' => $classId,
             'sectionId' => $sectionId,
-            'subjects'  => $subjects,
-            'existing'  => $existing,
+            'subjects' => $subjects,
+            'existing' => $existing,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'exam_id'    => ['required', 'integer', 'exists:exams,id'],
-            'class_id'   => ['required', 'integer', 'exists:classes,id'],
+            'exam_id' => ['required', 'integer', 'exists:exams,id'],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
             'section_id' => ['required', 'integer', 'exists:sections,id'],
-            'include'    => ['array'],
-            'full_mark'  => ['array'],
-            'pass_mark'  => ['array'],
-            'exam_date'  => ['array'],
+            'include' => ['array'],
+            'full_mark' => ['array'],
+            'pass_mark' => ['array'],
+            'exam_date' => ['array'],
             'start_time' => ['array'],
-            'end_time'   => ['array'],
-            'room'       => ['array'],
-            'practical_date'       => ['array'],
+            'end_time' => ['array'],
+            'room' => ['array'],
+            'practical_date' => ['array'],
             'practical_start_time' => ['array'],
-            'practical_end_time'   => ['array'],
-            'practical_full_mark'  => ['array'],
-            'practical_pass_mark'  => ['array'],
-            'exam_date.*'  => ['nullable', 'date'],
+            'practical_end_time' => ['array'],
+            'practical_full_mark' => ['array'],
+            'practical_pass_mark' => ['array'],
+            'exam_date.*' => ['nullable', 'date'],
             'start_time.*' => ['nullable', 'date_format:H:i'],
-            'end_time.*'   => ['nullable', 'date_format:H:i'],
-            'room.*'       => ['nullable', 'string', 'max:50'],
-            'full_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'pass_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'practical_date.*'       => ['nullable', 'date'],
+            'end_time.*' => ['nullable', 'date_format:H:i'],
+            'room.*' => ['nullable', 'string', 'max:50'],
+            'full_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'pass_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'practical_date.*' => ['nullable', 'date'],
             'practical_start_time.*' => ['nullable', 'date_format:H:i'],
-            'practical_end_time.*'   => ['nullable', 'date_format:H:i'],
-            'practical_full_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'practical_pass_mark.*'  => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'practical_end_time.*' => ['nullable', 'date_format:H:i'],
+            'practical_full_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'practical_pass_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
         ]);
 
         // "after:" cannot reach a sibling whose name is keyed by subject id, so
@@ -97,6 +97,7 @@ class ExamScheduleController extends Controller implements HasMiddleware
 
                 if (! $included) {
                     $query->delete();
+
                     continue;
                 }
 
@@ -108,17 +109,17 @@ class ExamScheduleController extends Controller implements HasMiddleware
                 ExamSchedule::updateOrCreate(
                     ['exam_id' => $data['exam_id'], 'class_id' => $data['class_id'], 'section_id' => $data['section_id'], 'subject_id' => $sid],
                     [
-                        'exam_date'  => $request->input("exam_date.$sid") ?: null,
+                        'exam_date' => $request->input("exam_date.$sid") ?: null,
                         'start_time' => $request->input("start_time.$sid") ?: null,
-                        'end_time'   => $request->input("end_time.$sid") ?: null,
-                        'room'       => $request->input("room.$sid") ?: null,
-                        'full_mark'  => $request->input("full_mark.$sid", 100),
-                        'pass_mark'  => $request->input("pass_mark.$sid", 33),
-                        'practical_date'       => $hasPractical ? ($request->input("practical_date.$sid") ?: null) : null,
+                        'end_time' => $request->input("end_time.$sid") ?: null,
+                        'room' => $request->input("room.$sid") ?: null,
+                        'full_mark' => $request->input("full_mark.$sid", 100),
+                        'pass_mark' => $request->input("pass_mark.$sid", 33),
+                        'practical_date' => $hasPractical ? ($request->input("practical_date.$sid") ?: null) : null,
                         'practical_start_time' => $hasPractical ? ($request->input("practical_start_time.$sid") ?: null) : null,
-                        'practical_end_time'   => $hasPractical ? ($request->input("practical_end_time.$sid") ?: null) : null,
-                        'practical_full_mark'  => $hasPractical ? ($request->input("practical_full_mark.$sid") ?: null) : null,
-                        'practical_pass_mark'  => $hasPractical ? ($request->input("practical_pass_mark.$sid") ?: null) : null,
+                        'practical_end_time' => $hasPractical ? ($request->input("practical_end_time.$sid") ?: null) : null,
+                        'practical_full_mark' => $hasPractical ? ($request->input("practical_full_mark.$sid") ?: null) : null,
+                        'practical_pass_mark' => $hasPractical ? ($request->input("practical_pass_mark.$sid") ?: null) : null,
                     ],
                 );
             }
@@ -146,7 +147,7 @@ class ExamScheduleController extends Controller implements HasMiddleware
 
                 $errors["$endKey.$sid"] = __('validation.after', [
                     'attribute' => __('ui.end_time'),
-                    'date'      => __('ui.start_time'),
+                    'date' => __('ui.start_time'),
                 ]);
             }
         }

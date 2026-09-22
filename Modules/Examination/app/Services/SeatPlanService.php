@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamSchedule;
+use Modules\Examination\Models\ExamSeatAssignment;
 use Modules\Examination\Models\ExamSeatPlan;
 use Modules\Timetable\Models\Classroom;
 
@@ -32,7 +33,7 @@ class SeatPlanService
                 ['exam_id' => $exam->id],
                 [
                     'seats_per_bench' => max(1, $seatsPerBench),
-                    'mix_classes'     => $mixClasses,
+                    'mix_classes' => $mixClasses,
                     'academic_year_id' => Context::academicYearId(),
                 ],
             );
@@ -56,22 +57,22 @@ class SeatPlanService
                     $record = $ordered[$index];
 
                     $plan->assignments()->create([
-                        'student_id'  => $record->student_id,
+                        'student_id' => $record->student_id,
                         'classroom_id' => $classroomId,
-                        'bench_no'    => intdiv($seat, $seatsPerBench) + 1,
-                        'seat_no'     => ($seat % $seatsPerBench) + 1,
-                        'roll_no'     => $record->roll_no,
-                        'class_id'    => $record->class_id,
-                        'section_id'  => $record->section_id,
+                        'bench_no' => intdiv($seat, $seatsPerBench) + 1,
+                        'seat_no' => ($seat % $seatsPerBench) + 1,
+                        'roll_no' => $record->roll_no,
+                        'class_id' => $record->class_id,
+                        'section_id' => $record->section_id,
                     ]);
                 }
             }
 
             return [
-                'plan'     => $plan->fresh(['rooms.classroom', 'assignments']),
-                'seated'   => $index,
+                'plan' => $plan->fresh(['rooms.classroom', 'assignments']),
+                'seated' => $index,
                 'unseated' => $ordered->count() - $index,
-                'total'    => $ordered->count(),
+                'total' => $ordered->count(),
             ];
         });
     }
@@ -121,7 +122,7 @@ class SeatPlanService
     }
 
     /** A single student's seat within a plan, if seated. */
-    public function assignmentForStudent(ExamSeatPlan $plan, int $studentId): ?\Modules\Examination\Models\ExamSeatAssignment
+    public function assignmentForStudent(ExamSeatPlan $plan, int $studentId): ?ExamSeatAssignment
     {
         return $plan->assignments()
             ->where('student_id', $studentId)

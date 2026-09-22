@@ -61,8 +61,8 @@ class FeeTypeController extends Controller implements HasMiddleware
     private function validated(Request $request, ?FeeType $type = null): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:150', Rule::unique('fee_types', 'name')->ignore($type?->id)],
-            'code'        => ['nullable', 'string', 'max:50', Rule::unique('fee_types', 'code')->ignore($type?->id)],
+            'name' => ['required', 'string', 'max:150', Rule::unique('fee_types', 'name')->ignore($type?->id)],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('fee_types', 'code')->ignore($type?->id)],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
     }

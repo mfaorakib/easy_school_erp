@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class PaymentMethod extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const DRIVER_MANUAL = 'manual';
 
@@ -29,7 +29,7 @@ class PaymentMethod extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
-        'config'    => 'encrypted:array',
+        'config' => 'encrypted:array',
     ];
 
     public function scopeActive($q)

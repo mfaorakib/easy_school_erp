@@ -14,7 +14,7 @@ class DocumentType extends Model
 
     protected $casts = [
         'is_required' => 'boolean',
-        'is_active'   => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     public function scopeActive($q)

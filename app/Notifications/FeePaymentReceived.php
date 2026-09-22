@@ -32,10 +32,10 @@ class FeePaymentReceived extends Notification implements ShouldQueue
         $student = optional(optional($this->payment->assignment)->student);
 
         return [
-            'icon'  => 'fa-solid fa-sack-dollar',
+            'icon' => 'fa-solid fa-sack-dollar',
             'title' => __('ui.notif_fee_payment'),
-            'body'  => number_format((float) $this->payment->amount, 0).' — '.($student->full_name ?? '—'),
-            'url'   => $student->id ? route('academic.students.show', $student->id) : route('fees.collect.index'),
+            'body' => number_format((float) $this->payment->amount, 0).' — '.($student->full_name ?? '—'),
+            'url' => $student->id ? route('academic.students.show', $student->id) : route('fees.collect.index'),
         ];
     }
 

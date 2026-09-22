@@ -28,10 +28,10 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'name'         => ['required', 'string', 'max:255'],
-            'email'        => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone'        => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($user->id)],
-            'photo'        => ['nullable', 'image', 'max:2048'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($user->id)],
+            'photo' => ['nullable', 'image', 'max:2048'],
             'remove_photo' => ['nullable', 'boolean'],
         ]);
 
@@ -57,7 +57,7 @@ class ProfileController extends Controller
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password'          => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
         $request->user()->update(['password' => Hash::make($request->string('password'))]);

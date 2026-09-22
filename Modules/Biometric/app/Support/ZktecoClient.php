@@ -144,15 +144,16 @@ class ZktecoClient
         $fields = array_values(unpack('V20', substr($data, 0, 80)));
 
         return [
-            'users'   => $fields[4],
+            'users' => $fields[4],
             'fingers' => $fields[6],
             'records' => $fields[8],
-            'cards'   => $fields[12],
+            'cards' => $fields[12],
         ];
     }
 
     /**
      * Every attendance punch currently stored on the device.
+     *
      * @return array<int, array{device_user_id:string, timestamp:\DateTime, status:int, punch:int}>
      */
     public function getAttendanceLogs(): array
@@ -172,8 +173,8 @@ class ZktecoClient
         $data = substr($buffer, 4);
 
         return match ($recordSize) {
-            8       => $this->parseShortRecords($data),
-            16      => $this->parseMediumRecords($data),
+            8 => $this->parseShortRecords($data),
+            16 => $this->parseMediumRecords($data),
             default => $this->parseLegacyRecords($data),
         };
     }
@@ -185,9 +186,9 @@ class ZktecoClient
             $fields = unpack('vuid/Cstatus/a4ts/Cpunch', substr($data, 0, 8));
             $logs[] = [
                 'device_user_id' => (string) $fields['uid'],
-                'timestamp'      => $this->decodeTime($fields['ts']),
-                'status'         => $fields['status'],
-                'punch'          => $fields['punch'],
+                'timestamp' => $this->decodeTime($fields['ts']),
+                'status' => $fields['status'],
+                'punch' => $fields['punch'],
             ];
             $data = substr($data, 8);
         }
@@ -202,9 +203,9 @@ class ZktecoClient
             $fields = unpack('Vuser_id/a4ts/Cstatus/Cpunch/a2reserved/Vworkcode', substr($data, 0, 16));
             $logs[] = [
                 'device_user_id' => (string) $fields['user_id'],
-                'timestamp'      => $this->decodeTime($fields['ts']),
-                'status'         => $fields['status'],
-                'punch'          => $fields['punch'],
+                'timestamp' => $this->decodeTime($fields['ts']),
+                'status' => $fields['status'],
+                'punch' => $fields['punch'],
             ];
             $data = substr($data, 16);
         }
@@ -221,9 +222,9 @@ class ZktecoClient
             $userId = rtrim($fields['user_id'], "\0");
             $logs[] = [
                 'device_user_id' => $userId !== '' ? $userId : (string) $fields['uid'],
-                'timestamp'      => $this->decodeTime($fields['ts']),
-                'status'         => $fields['status'],
-                'punch'          => $fields['punch'],
+                'timestamp' => $this->decodeTime($fields['ts']),
+                'status' => $fields['status'],
+                'punch' => $fields['punch'],
             ];
             $data = substr($data, 40);
         }
@@ -253,6 +254,7 @@ class ZktecoClient
 
     /**
      * The "prepare buffer then read" exchange used for attendance/user dumps.
+     *
      * @return array{0:string,1:int} [rawBytes, byteCount]
      */
     private function readWithBuffer(int $command, int $fct = 0, int $ext = 0): array
@@ -339,10 +341,10 @@ class ZktecoClient
         $this->replyId = $header[3];
 
         return [
-            'status'  => in_array($responseCode, [self::CMD_ACK_OK, self::CMD_PREPARE_DATA, self::CMD_DATA], true),
-            'code'    => $responseCode,
+            'status' => in_array($responseCode, [self::CMD_ACK_OK, self::CMD_PREPARE_DATA, self::CMD_DATA], true),
+            'code' => $responseCode,
             'session' => $header[2],
-            'data'    => $payload,
+            'data' => $payload,
         ];
     }
 

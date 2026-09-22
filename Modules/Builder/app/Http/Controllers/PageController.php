@@ -36,16 +36,16 @@ class PageController extends Controller implements HasMiddleware
     public function store(Request $request, BuilderService $builder)
     {
         $request->validate([
-            'title'            => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:255'],
         ]);
 
         $slug = $builder->uniqueSlug($request->title);
 
         $page = CmsPage::create([
-            'title'            => $request->title,
-            'slug'             => $slug,
-            'is_published'     => $request->boolean('is_published'),
+            'title' => $request->title,
+            'slug' => $slug,
+            'is_published' => $request->boolean('is_published'),
             'meta_description' => $request->meta_description,
         ]);
 
@@ -61,9 +61,9 @@ class PageController extends Controller implements HasMiddleware
     public function update(Request $request, CmsPage $page, BuilderService $builder)
     {
         $request->validate([
-            'title'            => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:255'],
-            'slug'             => ['nullable', 'string'],
+            'slug' => ['nullable', 'string'],
         ]);
 
         $slug = $request->filled('slug')
@@ -71,9 +71,9 @@ class PageController extends Controller implements HasMiddleware
             : $page->slug;
 
         $page->update([
-            'title'            => $request->title,
-            'slug'             => $slug,
-            'is_published'     => $request->boolean('is_published'),
+            'title' => $request->title,
+            'slug' => $slug,
+            'is_published' => $request->boolean('is_published'),
             'meta_description' => $request->meta_description,
         ]);
 

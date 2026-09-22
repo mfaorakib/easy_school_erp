@@ -5,6 +5,7 @@ namespace Modules\Fees\Services\Gateways\Drivers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Modules\Fees\Models\FeePaymentIntent;
 use Modules\Fees\Services\Gateways\Contracts\PaymentGatewayDriver;
 use Modules\Settings\Models\PaymentMethod;
@@ -36,14 +37,14 @@ class NagadGatewayDriver implements PaymentGatewayDriver
     public function checkout(FeePaymentIntent $intent, PaymentMethod $method): string
     {
         $merchantId = $method->configValue('merchant_id');
-        $orderId    = $intent->token;
-        $dateTime   = now()->format('YmdHis');
+        $orderId = $intent->token;
+        $dateTime = now()->format('YmdHis');
         // Required by the initialize step's sensitiveData payload (absent
         // from the previous version of this driver) — an arbitrary
         // merchant-generated string Nagad echoes back unchanged inside the
         // init response's own challenge; it's not actually verified against
         // this value, only round-tripped, but the field must be present.
-        $challenge = \Illuminate\Support\Str::random(40);
+        $challenge = Str::random(40);
 
         $initFields = ['merchantId' => $merchantId, 'datetime' => $dateTime, 'orderId' => $orderId, 'challenge' => $challenge];
         $initSensitive = $this->encrypt($initFields, $method);
@@ -51,9 +52,9 @@ class NagadGatewayDriver implements PaymentGatewayDriver
 
         $initResponse = Http::withHeaders($this->headers())
             ->post($this->baseUrl($method)."/api/dfs/check-out/initialize/{$merchantId}/{$orderId}", [
-                'dateTime'     => $dateTime,
+                'dateTime' => $dateTime,
                 'sensitiveData' => $initSensitive,
-                'signature'    => $initSignature,
+                'signature' => $initSignature,
             ])
             ->throw()->json();
 
@@ -66,25 +67,25 @@ class NagadGatewayDriver implements PaymentGatewayDriver
         }
 
         $completePayload = [
-            'merchantId'   => $merchantId,
-            'orderId'      => $orderId,
+            'merchantId' => $merchantId,
+            'orderId' => $orderId,
             'currencyCode' => '050', // ISO 4217 numeric — BDT
-            'amount'       => (string) $intent->amount,
-            'challenge'    => $challenge,
+            'amount' => (string) $intent->amount,
+            'challenge' => $challenge,
         ];
 
         $completeResponse = Http::withHeaders($this->headers())
             ->post($this->baseUrl($method)."/api/dfs/check-out/complete/{$paymentReferenceId}", [
-                'sensitiveData'        => $this->encrypt($completePayload, $method),
-                'signature'            => $this->sign($completePayload, $method),
-                'merchantCallbackURL'  => URL::route('portal.pay.return', ['token' => $intent->token]),
+                'sensitiveData' => $this->encrypt($completePayload, $method),
+                'signature' => $this->sign($completePayload, $method),
+                'merchantCallbackURL' => URL::route('portal.pay.return', ['token' => $intent->token]),
                 'additionalMerchantInfo' => [],
             ])
             ->throw()->json();
 
         $intent->update([
             'gateway_reference' => $paymentReferenceId,
-            'gateway_payload'   => json_encode(['init' => $initResponse, 'complete' => $completeResponse]),
+            'gateway_payload' => json_encode(['init' => $initResponse, 'complete' => $completeResponse]),
         ]);
 
         return $completeResponse['callBackUrl']
@@ -111,10 +112,10 @@ class NagadGatewayDriver implements PaymentGatewayDriver
         $success = ($response['status'] ?? null) === 'Success';
 
         return [
-            'success'           => $success,
+            'success' => $success,
             'gateway_reference' => $response['issuerPaymentRefId'] ?? $paymentRefId,
-            'message'           => $success ? null : ($response['message'] ?? 'Payment not completed.'),
-            'raw'               => $response,
+            'message' => $success ? null : ($response['message'] ?? 'Payment not completed.'),
+            'raw' => $response,
         ];
     }
 
@@ -150,8 +151,8 @@ class NagadGatewayDriver implements PaymentGatewayDriver
     {
         return [
             'Content-Type' => 'application/json',
-            'Accept'       => 'application/json',
-            'X-KM-IP-V4'   => request()->ip() ?: '127.0.0.1',
+            'Accept' => 'application/json',
+            'X-KM-IP-V4' => request()->ip() ?: '127.0.0.1',
             'X-KM-Client-Type' => 'PC_WEB',
         ];
     }

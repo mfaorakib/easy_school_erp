@@ -13,7 +13,7 @@ class GradeScale extends Model
     protected $fillable = ['name', 'gpa', 'mark_from', 'mark_upto', 'academic_year_id'];
 
     protected $casts = [
-        'gpa'       => 'decimal:2',
+        'gpa' => 'decimal:2',
         'mark_from' => 'decimal:2',
         'mark_upto' => 'decimal:2',
     ];

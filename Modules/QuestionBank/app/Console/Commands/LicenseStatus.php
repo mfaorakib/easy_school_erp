@@ -4,6 +4,7 @@ namespace Modules\QuestionBank\Console\Commands;
 
 use App\Support\FeatureLicense;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 use Modules\QuestionBank\Models\QbLicense;
 use Modules\QuestionBank\Services\LicenseService;
 
@@ -38,7 +39,7 @@ class LicenseStatus extends Command
                 $row->feature_key,
                 $row->is_active ? 'yes' : 'no',
                 $row->expires_at?->toDateString() ?? 'never',
-                \Illuminate\Support\Str::limit($row->note ?? '', 28),
+                Str::limit($row->note ?? '', 28),
                 $license->isActive($row->feature_key) ? 'YES' : 'NO',
                 // What the school actually SEES -- the same gate the sidebar
                 // uses, so this column cannot drift from the real menu.

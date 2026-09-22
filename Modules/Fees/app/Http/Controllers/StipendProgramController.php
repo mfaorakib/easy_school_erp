@@ -73,12 +73,12 @@ class StipendProgramController extends Controller implements HasMiddleware
     private function validated(Request $request, ?StipendProgram $program = null): array
     {
         $data = $request->validate([
-            'name'           => ['required', 'string', 'max:150'],
-            'code'           => ['nullable', 'string', 'max:40', Rule::unique('stipend_programs', 'code')->ignore($program?->id)],
-            'source'         => ['required', Rule::in(StipendProgram::SOURCES)],
-            'funder'         => ['nullable', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150'],
+            'code' => ['nullable', 'string', 'max:40', Rule::unique('stipend_programs', 'code')->ignore($program?->id)],
+            'source' => ['required', Rule::in(StipendProgram::SOURCES)],
+            'funder' => ['nullable', 'string', 'max:150'],
             'default_amount' => ['required', 'numeric', 'min:0'],
-            'description'    => ['nullable', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

@@ -10,6 +10,7 @@ use Modules\Builder\Models\CmsPage;
 use Modules\Builder\Models\SiteSetting;
 use Modules\Builder\Models\Slider;
 use Modules\Builder\Models\Testimonial;
+use Modules\Builder\Support\BlockStarter;
 use Modules\Builder\Support\BlockType;
 
 /**
@@ -30,7 +31,7 @@ class BuilderService
             return null;
         }
 
-        return \Illuminate\Support\Str::startsWith($value, ['http://', 'https://', '/'])
+        return Str::startsWith($value, ['http://', 'https://', '/'])
             ? $value
             : asset('storage/'.$value);
     }
@@ -75,10 +76,10 @@ class BuilderService
         $position = (int) $page->blocks()->max('position') + 1;
 
         return $page->blocks()->create([
-            'type'       => $type,
-            'position'   => $position,
-            'data'       => \Modules\Builder\Support\BlockStarter::data($type),
-            'settings'   => \Modules\Builder\Support\BlockStarter::settings($type),
+            'type' => $type,
+            'position' => $position,
+            'data' => BlockStarter::data($type),
+            'settings' => BlockStarter::settings($type),
             'is_visible' => true,
         ]);
     }

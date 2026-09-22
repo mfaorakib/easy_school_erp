@@ -58,12 +58,12 @@ class SliderController extends Controller implements HasMiddleware
     private function data(Request $request, ?Slider $slider = null): array
     {
         $request->validate([
-            'title'      => ['nullable', 'string', 'max:255'],
-            'subtitle'   => ['nullable', 'string', 'max:255'],
-            'link_url'   => ['nullable', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'link_url' => ['nullable', 'string', 'max:255'],
             'link_label' => ['nullable', 'string', 'max:120'],
-            'position'   => ['nullable', 'integer', 'min:0'],
-            'image'      => ['nullable', 'image', 'max:4096'],
+            'position' => ['nullable', 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'max:4096'],
         ]);
 
         $data = $request->only('title', 'subtitle', 'link_url', 'link_label');

@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\Section;
-use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeeMaster;
 use Modules\Fees\Services\FeeService;
 
@@ -30,7 +29,7 @@ class FeeAssignController extends Controller implements HasMiddleware
             ->latest()->get();
 
         return view('fees::assign.index', [
-            'masters'  => $masters,
+            'masters' => $masters,
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }
@@ -39,11 +38,11 @@ class FeeAssignController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'fee_master_id' => ['required', 'integer', 'exists:fee_masters,id'],
-            'section_id'    => ['nullable', 'integer', 'exists:sections,id'],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
         ]);
 
         $master = FeeMaster::findOrFail($data['fee_master_id']);
-        $count  = $this->service->assignToClass($master, $data['section_id'] ?? null);
+        $count = $this->service->assignToClass($master, $data['section_id'] ?? null);
 
         return redirect()->route('fees.assign.index')
             ->with('status', "Assigned to {$count} student(s).");

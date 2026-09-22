@@ -8,18 +8,18 @@ namespace Modules\Attendance\Enums;
  */
 enum AttendanceStatus: string
 {
-    case Present  = 'P';
-    case Late     = 'L';
-    case Absent   = 'A';
-    case HalfDay  = 'F'; // reference codes: Half-Day = F, Holiday = H
-    case Holiday  = 'H';
+    case Present = 'P';
+    case Late = 'L';
+    case Absent = 'A';
+    case HalfDay = 'F'; // reference codes: Half-Day = F, Holiday = H
+    case Holiday = 'H';
 
     public function label(): string
     {
         return match ($this) {
             self::Present => 'Present',
-            self::Late    => 'Late',
-            self::Absent  => 'Absent',
+            self::Late => 'Late',
+            self::Absent => 'Absent',
             self::HalfDay => 'Half Day',
             self::Holiday => 'Holiday',
         };

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A category grouping question-bank items. Year-scoped. */
 class QuestionGroup extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['title', 'is_active', 'academic_year_id'];
 

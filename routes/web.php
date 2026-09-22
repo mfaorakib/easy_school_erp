@@ -5,6 +5,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PickerSearchController;
 use App\Http\Controllers\PushSubscriptionController;
 use Illuminate\Support\Facades\Route;
+use Modules\Access\Enums\Role;
 
 // The site root ('/') is the public website, served by the Builder module
 // (Modules\Builder\routes\web.php → PublicController@home).
@@ -25,8 +26,8 @@ Route::get('app', function () {
 
     return redirect()->to(
         auth()->user()->hasAnyRole([
-            \Modules\Access\Enums\Role::Parents->value,
-            \Modules\Access\Enums\Role::Student->value,
+            Role::Parents->value,
+            Role::Student->value,
         ]) ? '/portal' : '/dashboard'
     );
 })->name('app.home');

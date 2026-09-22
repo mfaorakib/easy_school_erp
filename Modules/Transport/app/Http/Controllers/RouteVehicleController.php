@@ -22,7 +22,7 @@ class RouteVehicleController extends Controller implements HasMiddleware
     public function index()
     {
         return view('transport::assign_vehicles.index', [
-            'routes'   => TransportRoute::with('vehicles')->orderBy('name')->get(),
+            'routes' => TransportRoute::with('vehicles')->orderBy('name')->get(),
             'vehicles' => Vehicle::where('is_active', true)->orderBy('vehicle_no')->get(),
         ]);
     }
@@ -31,8 +31,8 @@ class RouteVehicleController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'transport_route_id' => ['required', 'exists:transport_routes,id'],
-            'vehicles'           => ['array'],
-            'vehicles.*'         => ['integer', 'exists:vehicles,id'],
+            'vehicles' => ['array'],
+            'vehicles.*' => ['integer', 'exists:vehicles,id'],
         ]);
 
         TransportRoute::findOrFail($data['transport_route_id'])

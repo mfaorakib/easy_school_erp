@@ -56,12 +56,12 @@ class BiometricEnrollmentController extends Controller implements HasMiddleware
         }
 
         return view('biometric::enrollments.form', [
-            'devices'      => BiometricDevice::orderBy('name')->get(),
-            'deviceId'     => $deviceId,
+            'devices' => BiometricDevice::orderBy('name')->get(),
+            'deviceId' => $deviceId,
             'deviceUserId' => $deviceUserId,
-            'type'         => $type,
-            'q'            => $q,
-            'results'      => $results,
+            'type' => $type,
+            'q' => $q,
+            'results' => $results,
         ]);
     }
 
@@ -69,9 +69,9 @@ class BiometricEnrollmentController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'biometric_device_id' => ['required', 'exists:biometric_devices,id'],
-            'device_user_id'      => ['required', 'string', 'max:191'],
-            'enrollable_type'     => ['required', 'in:student,staff'],
-            'enrollable_id'       => ['required', 'integer'],
+            'device_user_id' => ['required', 'string', 'max:191'],
+            'enrollable_type' => ['required', 'in:student,staff'],
+            'enrollable_id' => ['required', 'integer'],
         ]);
 
         $modelClass = $data['enrollable_type'] === 'staff' ? Staff::class : Student::class;
@@ -79,9 +79,9 @@ class BiometricEnrollmentController extends Controller implements HasMiddleware
 
         $enrollment = BiometricEnrollment::create([
             'biometric_device_id' => $data['biometric_device_id'],
-            'device_user_id'      => $data['device_user_id'],
-            'enrollable_type'     => $modelClass,
-            'enrollable_id'       => $data['enrollable_id'],
+            'device_user_id' => $data['device_user_id'],
+            'enrollable_type' => $modelClass,
+            'enrollable_id' => $data['enrollable_id'],
         ]);
 
         $service->reprocessForEnrollment($enrollment);

@@ -32,11 +32,11 @@ class LicenceController extends Controller implements HasMiddleware
      */
     private const CATALOGUE = [
         'question_bank' => [
-            'name'  => 'ui.qb_papers',
+            'name' => 'ui.qb_papers',
             'blurb' => 'ui.licence_question_bank_blurb',
         ],
         'biometric' => [
-            'name'  => 'ui.biometric_devices',
+            'name' => 'ui.biometric_devices',
             'blurb' => 'ui.licence_biometric_blurb',
         ],
     ];
@@ -52,8 +52,8 @@ class LicenceController extends Controller implements HasMiddleware
         $rows = $this->rows();
 
         return view('settings::licences', [
-            'rows'        => $rows,
-            'gate'        => $gate,
+            'rows' => $rows,
+            'gate' => $gate,
             'anyExpiring' => collect($rows)->contains(fn ($r) => $r['expiring_soon']),
         ]);
     }
@@ -71,19 +71,19 @@ class LicenceController extends Controller implements HasMiddleware
         $rows = [];
 
         foreach (self::CATALOGUE as $key => $meta) {
-            $row    = $licences->get($key);
+            $row = $licences->get($key);
             $active = $gate->isActive($key);
             $expiry = $row?->expires_at ? Carbon::parse($row->expires_at) : null;
 
             $rows[] = [
-                'key'           => $key,
-                'name'          => __($meta['name']),
-                'blurb'         => __($meta['blurb']),
-                'active'        => $active,
-                'expires_at'    => $expiry,
+                'key' => $key,
+                'name' => __($meta['name']),
+                'blurb' => __($meta['blurb']),
+                'active' => $active,
+                'expires_at' => $expiry,
                 // Warn while there is still time to renew, not after it lapses.
                 'expiring_soon' => $active && $expiry !== null && $expiry->diffInDays(now()) <= 30,
-                'days_left'     => $active && $expiry !== null ? (int) ceil(now()->diffInDays($expiry, false)) : null,
+                'days_left' => $active && $expiry !== null ? (int) ceil(now()->diffInDays($expiry, false)) : null,
             ];
         }
 

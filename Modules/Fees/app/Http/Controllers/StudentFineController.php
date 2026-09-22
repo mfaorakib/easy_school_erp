@@ -36,12 +36,12 @@ class StudentFineController extends Controller implements HasMiddleware
         $status = $request->input('status') ?: null;
 
         return view('fees::fines.index', [
-            'fines'     => $this->service->filterStudentFines($classId, $sectionId, $status),
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'classId'   => $classId,
+            'fines' => $this->service->filterStudentFines($classId, $sectionId, $status),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'classId' => $classId,
             'sectionId' => $sectionId,
-            'status'    => $status,
+            'status' => $status,
         ]);
     }
 
@@ -49,9 +49,9 @@ class StudentFineController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'student_id' => ['required', 'integer', 'exists:students,id'],
-            'reason'     => ['required', 'string', 'max:191'],
-            'amount'     => ['required', 'numeric', 'min:0.01'],
-            'fine_date'  => ['nullable', 'date'],
+            'reason' => ['required', 'string', 'max:191'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'fine_date' => ['nullable', 'date'],
         ]);
 
         $this->service->impose(
@@ -81,7 +81,7 @@ class StudentFineController extends Controller implements HasMiddleware
         abort_unless($fine->is_collected, 404);
 
         return view('fees::fines.receipt', [
-            'fine'     => $fine->load(['student.records.schoolClass', 'student.records.section', 'imposedBy']),
+            'fine' => $fine->load(['student.records.schoolClass', 'student.records.section', 'imposedBy']),
             'template' => FeeReceiptTemplate::current(),
         ]);
     }

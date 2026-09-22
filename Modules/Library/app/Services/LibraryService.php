@@ -2,7 +2,9 @@
 
 namespace Modules\Library\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Accounting\Models\AccountTransaction;
@@ -56,12 +58,12 @@ class LibraryService
             }
 
             $issue = BookIssue::create([
-                'book_id'           => $book->id,
+                'book_id' => $book->id,
                 'library_member_id' => $member->id,
-                'issue_date'        => now()->toDateString(),
-                'due_date'          => $dueDate ?: now()->addDays($this->loanDays())->toDateString(),
-                'is_returned'       => false,
-                'issued_by'         => Auth::id(),
+                'issue_date' => now()->toDateString(),
+                'due_date' => $dueDate ?: now()->addDays($this->loanDays())->toDateString(),
+                'is_returned' => false,
+                'issued_by' => Auth::id(),
             ]);
 
             $book->decrement('available');
@@ -92,7 +94,7 @@ class LibraryService
 
             $issue->update([
                 'return_date' => $on->toDateString(),
-                'fine'        => $this->fineFor($issue, $on),
+                'fine' => $this->fineFor($issue, $on),
                 'is_returned' => true,
             ]);
 
@@ -139,7 +141,7 @@ class LibraryService
     }
 
     /** Members list filtered by type / student class-section / staff name search. */
-    public function filterMembers(?string $type, ?int $classId, ?int $sectionId, ?string $staffSearch): \Illuminate\Support\Collection
+    public function filterMembers(?string $type, ?int $classId, ?int $sectionId, ?string $staffSearch): Collection
     {
         $query = LibraryMember::with(['user'])
             ->where('is_active', true)
@@ -174,7 +176,7 @@ class LibraryService
     }
 
     /** Book issue history filtered by member type/class/section/staff search, book, status, and date range. */
-    public function issueHistory(array $filters): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    public function issueHistory(array $filters): LengthAwarePaginator
     {
         $query = BookIssue::with([
             'book',

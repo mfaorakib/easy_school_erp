@@ -15,7 +15,7 @@ class OnlineExamDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $class   = SchoolClass::where('name', 'Class 1')->first();
+        $class = SchoolClass::where('name', 'Class 1')->first();
         $section = Section::where('name', 'A')->first();
         $subject = Subject::where('name', 'English')->first();
 
@@ -51,13 +51,13 @@ class OnlineExamDatabaseSeeder extends Seeder
         $exam = OnlineExam::firstOrCreate(
             ['title' => 'English — Weekly Quiz 1', 'class_id' => $class->id, 'section_id' => $section->id],
             [
-                'subject_id'   => optional($subject)->id,
-                'exam_date'    => now()->toDateString(),
-                'start_time'   => '10:00',
-                'end_time'     => '10:30',
+                'subject_id' => optional($subject)->id,
+                'exam_date' => now()->toDateString(),
+                'start_time' => '10:00',
+                'end_time' => '10:30',
                 'duration_minutes' => 30,
-                'instruction'  => 'Answer all questions. No negative marking.',
-                'auto_mark'    => true,
+                'instruction' => 'Answer all questions. No negative marking.',
+                'auto_mark' => true,
                 'is_published' => true,
             ],
         );

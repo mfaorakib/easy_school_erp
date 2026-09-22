@@ -2,6 +2,7 @@
 
 namespace Modules\AcademicCore\Services;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\Student;
@@ -16,7 +17,7 @@ use Modules\AcademicCore\Models\StudentRecord;
  * and writes an auditable student_promotions snapshot. Class/session history is
  * therefore fully reconstructable.
  *
- * @param array<int,array{student_id:int,class_id:int,section_id:?int,roll_no:?int,result:?string}> $items
+ * @param  array<int,array{student_id:int,class_id:int,section_id:?int,roll_no:?int,result:?string}>  $items
  * @return array{promoted:int,graduated:int,skipped:int}
  */
 class PromotionService
@@ -73,6 +74,7 @@ class PromotionService
                     $this->graduate((int) $item['student_id'], $fromYearId, $students->get((int) $item['student_id']))
                         ? $result['graduated']++
                         : $result['skipped']++;
+
                     continue;
                 }
 
@@ -107,8 +109,8 @@ class PromotionService
         string $result,
         ?Student $student,
         ?StudentRecord $preRecord,
-        \Illuminate\Support\Collection &$seenSlots,
-        \Illuminate\Support\Collection &$seenRolls,
+        Collection &$seenSlots,
+        Collection &$seenRolls,
     ): bool {
         $slotKey = "{$studentId}:{$classId}:{$sectionId}";
         $rollKey = "{$classId}:{$sectionId}:{$rollNo}";
@@ -127,28 +129,28 @@ class PromotionService
 
         // 3 & 4. Audit snapshot, from the preloaded student/prior-record.
         StudentPromotion::create([
-            'student_id'          => $studentId,
-            'previous_class_id'   => $preRecord?->class_id,
-            'current_class_id'    => $classId,
+            'student_id' => $studentId,
+            'previous_class_id' => $preRecord?->class_id,
+            'current_class_id' => $classId,
             'previous_section_id' => $preRecord?->section_id,
-            'current_section_id'  => $sectionId,
-            'previous_year_id'    => $fromYearId,
-            'current_year_id'     => $toYearId,
-            'admission_no'        => $student?->admission_no,
-            'previous_roll_no'    => $preRecord?->roll_no,
-            'current_roll_no'     => $rollNo,
-            'student_info'        => $student?->only(['id', 'full_name', 'admission_no']),
-            'result_status'       => $result,
-            'academic_year_id'    => $toYearId,
+            'current_section_id' => $sectionId,
+            'previous_year_id' => $fromYearId,
+            'current_year_id' => $toYearId,
+            'admission_no' => $student?->admission_no,
+            'previous_roll_no' => $preRecord?->roll_no,
+            'current_roll_no' => $rollNo,
+            'student_info' => $student?->only(['id', 'full_name', 'admission_no']),
+            'result_status' => $result,
+            'academic_year_id' => $toYearId,
         ]);
 
         // 5. New enrolment for the target year (live).
         $newRecord = $this->enrollment->enroll(
             studentId: $studentId,
-            classId:   $classId,
+            classId: $classId,
             sectionId: $sectionId,
-            yearId:    $toYearId,
-            rollNo:    $rollNo,
+            yearId: $toYearId,
+            rollNo: $rollNo,
             isDefault: true,
             isPromote: false,
         );
@@ -184,19 +186,19 @@ class PromotionService
         // Same audit trail a promotion gets — otherwise a school has no
         // record of who graduated or when, only a flag on student_records.
         StudentPromotion::create([
-            'student_id'          => $studentId,
-            'previous_class_id'   => $record->class_id,
-            'current_class_id'    => null,
+            'student_id' => $studentId,
+            'previous_class_id' => $record->class_id,
+            'current_class_id' => null,
             'previous_section_id' => $record->section_id,
-            'current_section_id'  => null,
-            'previous_year_id'    => $fromYearId,
-            'current_year_id'     => $fromYearId,
-            'admission_no'        => $student?->admission_no,
-            'previous_roll_no'    => $record->roll_no,
-            'current_roll_no'     => null,
-            'student_info'        => $student?->only(['id', 'full_name', 'admission_no']),
-            'result_status'       => 'G',
-            'academic_year_id'    => $fromYearId,
+            'current_section_id' => null,
+            'previous_year_id' => $fromYearId,
+            'current_year_id' => $fromYearId,
+            'admission_no' => $student?->admission_no,
+            'previous_roll_no' => $record->roll_no,
+            'current_roll_no' => null,
+            'student_info' => $student?->only(['id', 'full_name', 'admission_no']),
+            'result_status' => 'G',
+            'academic_year_id' => $fromYearId,
         ]);
 
         return true;

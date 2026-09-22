@@ -83,9 +83,9 @@ class ContentController extends Controller implements HasMiddleware
     private function formData(DownloadContent $content): array
     {
         return [
-            'content'  => $content,
-            'types'    => ContentType::active()->orderBy('name')->get(),
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'content' => $content,
+            'types' => ContentType::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ];
     }
@@ -94,16 +94,16 @@ class ContentController extends Controller implements HasMiddleware
     {
         return $request->validate([
             'content_type_id' => ['nullable', 'exists:content_types,id'],
-            'title'           => ['required', 'string', 'max:200'],
-            'description'     => ['nullable', 'string'],
-            'class_id'        => ['nullable', 'exists:classes,id'],
-            'section_id'      => ['nullable', 'exists:sections,id'],
-            'audiences'       => ['array'],
-            'audiences.*'     => ['in:all,admin,teacher,student,parent'],
-            'external_url'    => ['nullable', 'url'],
-            'file'            => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,mp3,mp4'],
-            'publish_date'    => ['nullable', 'date'],
-            'is_published'    => ['nullable', 'boolean'],
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string'],
+            'class_id' => ['nullable', 'exists:classes,id'],
+            'section_id' => ['nullable', 'exists:sections,id'],
+            'audiences' => ['array'],
+            'audiences.*' => ['in:all,admin,teacher,student,parent'],
+            'external_url' => ['nullable', 'url'],
+            'file' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,mp3,mp4'],
+            'publish_date' => ['nullable', 'date'],
+            'is_published' => ['nullable', 'boolean'],
         ]);
     }
 }

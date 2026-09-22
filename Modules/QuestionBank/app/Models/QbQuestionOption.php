@@ -11,7 +11,7 @@ class QbQuestionOption extends Model
 
     protected $casts = [
         'is_correct' => 'boolean',
-        'position'   => 'integer',
+        'position' => 'integer',
     ];
 
     public function question(): BelongsTo

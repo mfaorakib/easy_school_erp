@@ -59,11 +59,11 @@ class RouteController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:150'],
-            'fare'        => ['required', 'numeric', 'min:0'],
+            'name' => ['required', 'string', 'max:150'],
+            'fare' => ['required', 'numeric', 'min:0'],
             'start_point' => ['nullable', 'string', 'max:150'],
-            'end_point'   => ['nullable', 'string', 'max:150'],
-            'note'        => ['nullable', 'string'],
+            'end_point' => ['nullable', 'string', 'max:150'],
+            'note' => ['nullable', 'string'],
         ]);
     }
 }

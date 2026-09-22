@@ -29,10 +29,10 @@ class BiometricLogController extends Controller implements HasMiddleware
             ->withQueryString();
 
         return view('biometric::logs.index', [
-            'logs'     => $logs,
-            'devices'  => BiometricDevice::orderBy('name')->get(),
+            'logs' => $logs,
+            'devices' => BiometricDevice::orderBy('name')->get(),
             'deviceId' => $deviceId,
-            'date'     => $date,
+            'date' => $date,
         ]);
     }
 }

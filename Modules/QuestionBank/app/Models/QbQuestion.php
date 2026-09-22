@@ -23,7 +23,7 @@ class QbQuestion extends Model
     ];
 
     protected $casts = [
-        'marks'       => 'integer',
+        'marks' => 'integer',
         'is_approved' => 'boolean',
     ];
 

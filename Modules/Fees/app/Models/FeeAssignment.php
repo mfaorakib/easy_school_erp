@@ -17,7 +17,7 @@ use Modules\AcademicCore\Models\Student;
  */
 class FeeAssignment extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['fee_master_id', 'student_id', 'academic_year_id', 'status'];
 

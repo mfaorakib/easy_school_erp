@@ -29,12 +29,12 @@ class FeePaymentIntentService
     public function start(FeeAssignment $assignment, PaymentMethod $method, float $amount, ?User $initiator): array
     {
         $intent = FeePaymentIntent::create([
-            'token'             => $this->uniqueToken(),
+            'token' => $this->uniqueToken(),
             'fee_assignment_id' => $assignment->id,
             'payment_method_id' => $method->id,
-            'amount'            => $amount,
-            'initiated_by'      => $initiator?->id,
-            'status'            => FeePaymentIntent::STATUS_PENDING,
+            'amount' => $amount,
+            'initiated_by' => $initiator?->id,
+            'status' => FeePaymentIntent::STATUS_PENDING,
         ]);
 
         $redirectUrl = $this->gateways->driver($method)->checkout($intent, $method);
@@ -82,18 +82,18 @@ class FeePaymentIntentService
             }
 
             $payment = $this->fees->collect($intent->assignment, [
-                'amount'      => $intent->amount,
-                'method'      => $intent->method->name,
-                'reference'   => $gatewayReference,
-                'note'        => 'Online payment via '.$intent->method->name,
+                'amount' => $intent->amount,
+                'method' => $intent->method->name,
+                'reference' => $gatewayReference,
+                'note' => 'Online payment via '.$intent->method->name,
                 'received_by' => $intent->initiated_by,
             ]);
 
             $locked->update([
-                'status'            => FeePaymentIntent::STATUS_COMPLETED,
+                'status' => FeePaymentIntent::STATUS_COMPLETED,
                 'gateway_reference' => $gatewayReference ?? $locked->gateway_reference,
-                'gateway_payload'   => $raw ? json_encode($raw) : $locked->gateway_payload,
-                'fee_payment_id'    => $payment->id,
+                'gateway_payload' => $raw ? json_encode($raw) : $locked->gateway_payload,
+                'fee_payment_id' => $payment->id,
             ]);
 
             return $payment;

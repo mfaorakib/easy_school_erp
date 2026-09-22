@@ -2,8 +2,8 @@
 
 namespace Modules\Accounting\Models;
 
-use App\Core\Concerns\StampsAcademicYear;
 use App\Core\Concerns\LogsActivity;
+use App\Core\Concerns\StampsAcademicYear;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** An income or expense category. Visible in every year — see StampsAcademicYear. */
 class AccountHead extends Model
 {
-    use StampsAcademicYear, SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes, StampsAcademicYear;
 
     public const TYPE_INCOME = 'income';
+
     public const TYPE_EXPENSE = 'expense';
 
     protected $fillable = ['name', 'type', 'description', 'is_active', 'academic_year_id'];

@@ -3,6 +3,7 @@
 namespace Modules\Fees\Services;
 
 use App\Core\Support\Context;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -44,12 +45,12 @@ class StipendService
 
         if ($existing) {
             $existing->update(array_filter([
-                'amount'        => $data['amount'] ?? null,
-                'payee_name'    => $data['payee_name'] ?? null,
+                'amount' => $data['amount'] ?? null,
+                'payee_name' => $data['payee_name'] ?? null,
                 'payee_account' => $data['payee_account'] ?? null,
-                'payee_method'  => $data['payee_method'] ?? null,
-                'status'        => $data['status'] ?? null,
-                'note'          => $data['note'] ?? null,
+                'payee_method' => $data['payee_method'] ?? null,
+                'status' => $data['status'] ?? null,
+                'note' => $data['note'] ?? null,
             ], fn ($v) => $v !== null));
 
             return $existing;
@@ -57,16 +58,16 @@ class StipendService
 
         return StipendAward::create([
             'stipend_program_id' => $program->id,
-            'student_id'         => $studentId,
-            'academic_year_id'   => $yearId,
-            'amount'             => $data['amount'] ?? null,
-            'awarded_on'         => $data['awarded_on'] ?? now()->toDateString(),
-            'payee_name'         => $data['payee_name'] ?? null,
-            'payee_account'      => $data['payee_account'] ?? null,
-            'payee_method'       => $data['payee_method'] ?? null,
-            'status'             => $data['status'] ?? StipendAward::STATUS_ACTIVE,
-            'note'               => $data['note'] ?? null,
-            'awarded_by'         => Auth::id(),
+            'student_id' => $studentId,
+            'academic_year_id' => $yearId,
+            'amount' => $data['amount'] ?? null,
+            'awarded_on' => $data['awarded_on'] ?? now()->toDateString(),
+            'payee_name' => $data['payee_name'] ?? null,
+            'payee_account' => $data['payee_account'] ?? null,
+            'payee_method' => $data['payee_method'] ?? null,
+            'status' => $data['status'] ?? StipendAward::STATUS_ACTIVE,
+            'note' => $data['note'] ?? null,
+            'awarded_by' => Auth::id(),
         ]);
     }
 
@@ -144,13 +145,13 @@ class StipendService
 
             $disbursement = StipendDisbursement::create([
                 'stipend_award_id' => $award->id,
-                'amount'           => $amount,
-                'paid_on'          => $data['paid_on'] ?? now()->toDateString(),
-                'period'           => $period !== '' ? $period : null,
-                'method'           => $data['method'] ?? 'cash',
-                'reference'        => $data['reference'] ?? null,
-                'note'             => $data['note'] ?? null,
-                'paid_by'          => Auth::id(),
+                'amount' => $amount,
+                'paid_on' => $data['paid_on'] ?? now()->toDateString(),
+                'period' => $period !== '' ? $period : null,
+                'method' => $data['method'] ?? 'cash',
+                'reference' => $data['reference'] ?? null,
+                'note' => $data['note'] ?? null,
+                'paid_by' => Auth::id(),
             ]);
 
             // Money leaving the school is an expense, even when the school is
@@ -175,7 +176,7 @@ class StipendService
      * asks for. Filters are all optional so the same query backs the screen and
      * any export.
      *
-     * @return array{rows: \Illuminate\Support\Collection, total: float, students: int}
+     * @return array{rows: Collection, total: float, students: int}
      */
     public function report(array $filters = []): array
     {
@@ -200,8 +201,8 @@ class StipendService
             ->get();
 
         return [
-            'rows'     => $rows,
-            'total'    => round((float) $rows->sum('amount'), 2),
+            'rows' => $rows,
+            'total' => round((float) $rows->sum('amount'), 2),
             'students' => $rows->pluck('award.student_id')->filter()->unique()->count(),
         ];
     }

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -82,9 +83,9 @@ class TableExporter
     public function pdf(string $title, array $headers, array $rows): Response
     {
         $view = view('layouts.export-pdf', [
-            'title'   => $title,
+            'title' => $title,
             'headers' => $headers,
-            'rows'    => $rows,
+            'rows' => $rows,
         ]);
 
         try {
@@ -96,7 +97,7 @@ class TableExporter
                 BanglaPdf::raw($view->render(), 'A4', $orientation),
                 200,
                 [
-                    'Content-Type'        => 'application/pdf',
+                    'Content-Type' => 'application/pdf',
                     'Content-Disposition' => 'inline; filename="'.$this->slug($title).'.pdf"',
                 ],
             );
@@ -109,6 +110,6 @@ class TableExporter
 
     private function slug(string $title): string
     {
-        return \Illuminate\Support\Str::slug($title) ?: 'export';
+        return Str::slug($title) ?: 'export';
     }
 }

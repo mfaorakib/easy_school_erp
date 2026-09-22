@@ -7,7 +7,6 @@ use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Illuminate\Support\Collection;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\StudentRecord;
@@ -24,7 +23,7 @@ class InvoiceController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
         $students = ($classId && $sectionId)
@@ -40,7 +39,7 @@ class InvoiceController extends Controller implements HasMiddleware
             : collect();
 
         return view('printing::invoice', compact('classId', 'sectionId', 'students') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }
@@ -48,7 +47,7 @@ class InvoiceController extends Controller implements HasMiddleware
     public function generate(Request $request, PrintService $print)
     {
         $request->validate([
-            'holder_ids'   => ['required', 'array', 'min:1'],
+            'holder_ids' => ['required', 'array', 'min:1'],
             'holder_ids.*' => ['integer'],
         ]);
 

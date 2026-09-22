@@ -15,19 +15,19 @@ class SettingsDatabaseSeeder extends Seeder
 
         // Fill in the general keys Foundation seeds blank (reuses the same keys).
         $settings->setMany([
-            'school_name'     => 'EasySchool',
-            'address'         => '12 Learning Avenue, Dhaka 1207',
-            'phone'           => '+880 1700-000000',
-            'email'           => 'info@easyschool.test',
-            'currency_code'   => 'BDT',
+            'school_name' => 'EasySchool',
+            'address' => '12 Learning Avenue, Dhaka 1207',
+            'phone' => '+880 1700-000000',
+            'email' => 'info@easyschool.test',
+            'currency_code' => 'BDT',
             'currency_symbol' => '৳',
         ], 'general');
 
         $settings->setMany([
-            'timezone'         => 'Asia/Dhaka',
-            'date_format'      => 'd M Y',
+            'timezone' => 'Asia/Dhaka',
+            'date_format' => 'd M Y',
             'default_language' => 'en',
-            'weekend_days'     => ['friday'],
+            'weekend_days' => ['friday'],
         ], 'localization');
 
         $settings->setMany([
@@ -75,8 +75,8 @@ class SettingsDatabaseSeeder extends Seeder
         Holiday::firstOrCreate(
             ['title' => 'Victory Day'],
             ['from_date' => now()->setDate(now()->year, 12, 16)->toDateString(),
-             'to_date'   => now()->setDate(now()->year, 12, 16)->toDateString(),
-             'description' => 'National holiday.'],
+                'to_date' => now()->setDate(now()->year, 12, 16)->toDateString(),
+                'description' => 'National holiday.'],
         );
     }
 }

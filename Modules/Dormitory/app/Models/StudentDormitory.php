@@ -12,7 +12,7 @@ use Modules\AcademicCore\Models\Student;
 /** A student's dormitory room allocation for the active academic year. */
 class StudentDormitory extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['student_id', 'dormitory_room_id', 'academic_year_id'];
 

@@ -25,9 +25,9 @@ class StudentAttendanceController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
-        $date      = $this->resolveDate($request);
+        $date = $this->resolveDate($request);
 
         $roster = collect();
         if ($classId && $sectionId) {
@@ -35,27 +35,27 @@ class StudentAttendanceController extends Controller implements HasMiddleware
         }
 
         return view('attendance::student.index', [
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'statuses'  => AttendanceStatus::markable(),
-            'classId'   => $classId,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'statuses' => AttendanceStatus::markable(),
+            'classId' => $classId,
             'sectionId' => $sectionId,
-            'date'      => $date,
-            'roster'    => $roster,
+            'date' => $date,
+            'roster' => $roster,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'class_id'   => ['required', 'integer', 'exists:classes,id'],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
             'section_id' => ['required', 'integer', 'exists:sections,id'],
             // Attendance is a record of a day that has happened; a future
             // date used to be accepted and polluted every attendance report.
-            'date'       => ['required', 'date', 'before_or_equal:today'],
-            'status'     => ['required', 'array', 'min:1'],
-            'status.*'   => ['required', 'in:P,L,A,F'],
-            'note'       => ['array'],
+            'date' => ['required', 'date', 'before_or_equal:today'],
+            'status' => ['required', 'array', 'min:1'],
+            'status.*' => ['required', 'in:P,L,A,F'],
+            'note' => ['array'],
         ]);
 
         $count = $this->service->saveStudentAttendance(

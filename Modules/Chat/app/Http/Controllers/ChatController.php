@@ -51,20 +51,20 @@ class ChatController extends Controller implements HasMiddleware
     public function send(Request $request, User $user, ChatService $chat)
     {
         $request->validate([
-            'body'        => ['required_without:attachment', 'nullable', 'string'],
-            'attachment'  => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip'],
+            'body' => ['required_without:attachment', 'nullable', 'string'],
+            'attachment' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip'],
             'reply_to_id' => ['nullable', 'integer'],
         ]);
 
         $data = [
-            'body'         => $request->input('body'),
-            'reply_to_id'  => $request->input('reply_to_id'),
+            'body' => $request->input('body'),
+            'reply_to_id' => $request->input('reply_to_id'),
             'message_type' => 'text',
         ];
 
         if ($request->hasFile('attachment')) {
             $path = $request->file('attachment')->store('chat', 'public');
-            $data['message_type']    = 'file';
+            $data['message_type'] = 'file';
             $data['attachment_path'] = $path;
             $data['attachment_name'] = $request->file('attachment')->getClientOriginalName();
         }

@@ -126,27 +126,27 @@ class TransactionController extends Controller implements HasMiddleware
     {
         return [
             'transaction' => $transaction,
-            'type'        => $type,
-            'heads'       => AccountHead::active()->where('type', $type)->orderBy('name')->get(),
-            'banks'       => BankAccount::active()->orderBy('bank_name')->get(),
-            'methods'     => ['cash', 'bank', 'cheque', 'card', 'mobile'],
+            'type' => $type,
+            'heads' => AccountHead::active()->where('type', $type)->orderBy('name')->get(),
+            'banks' => BankAccount::active()->orderBy('bank_name')->get(),
+            'methods' => ['cash', 'bank', 'cheque', 'card', 'mobile'],
         ];
     }
 
     private function validated(Request $request): array
     {
         $request->validate([
-            'type'            => ['required', 'in:income,expense'],
+            'type' => ['required', 'in:income,expense'],
             'account_head_id' => ['required', 'exists:account_heads,id'],
             'bank_account_id' => ['nullable', 'exists:bank_accounts,id'],
-            'title'           => ['required', 'string', 'max:255'],
-            'amount'          => ['required', 'numeric', 'min:0.01'],
+            'title' => ['required', 'string', 'max:255'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
             // A record of something that already happened — a future date is a typo.
             'transaction_date' => ['required', 'date', 'before_or_equal:today'],
-            'payment_method'  => ['required', 'string', 'max:30'],
-            'reference'       => ['nullable', 'string', 'max:255'],
-            'note'            => ['nullable', 'string'],
-            'attachment'      => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf'],
+            'payment_method' => ['required', 'string', 'max:30'],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string'],
+            'attachment' => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf'],
         ]);
 
         $data = $request->only('type', 'account_head_id', 'bank_account_id', 'title', 'amount', 'transaction_date', 'payment_method', 'reference', 'note');

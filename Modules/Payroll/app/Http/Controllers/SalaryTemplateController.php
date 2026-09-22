@@ -37,7 +37,7 @@ class SalaryTemplateController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'         => ['required', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150'],
             'basic_salary' => ['required', 'numeric', 'min:0'],
         ]);
         $data['is_active'] = $request->boolean('is_active');
@@ -58,7 +58,7 @@ class SalaryTemplateController extends Controller implements HasMiddleware
     public function update(Request $request, SalaryTemplate $template)
     {
         $data = $request->validate([
-            'name'         => ['required', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150'],
             'basic_salary' => ['required', 'numeric', 'min:0'],
         ]);
         $data['is_active'] = $request->boolean('is_active');
@@ -78,10 +78,10 @@ class SalaryTemplateController extends Controller implements HasMiddleware
     public function addComponent(Request $request, SalaryTemplate $template)
     {
         $request->validate([
-            'name'      => ['required', 'string', 'max:150'],
-            'type'      => ['required', 'in:earning,deduction'],
+            'name' => ['required', 'string', 'max:150'],
+            'type' => ['required', 'in:earning,deduction'],
             'calc_type' => ['required', 'in:fixed,percent'],
-            'value'     => ['required', 'numeric', 'min:0'],
+            'value' => ['required', 'numeric', 'min:0'],
         ]);
 
         $position = (int) $template->components()->max('position') + 1;

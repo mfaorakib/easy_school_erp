@@ -5,7 +5,9 @@ namespace Modules\Examination\Services;
 use App\Core\Support\Context;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\AcademicCore\Models\Subject;
 use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Examination\Models\ExamResult;
 use Modules\Examination\Models\ExamSchedule;
@@ -52,11 +54,11 @@ class ExamResultService
             ->get()->keyBy('student_id');
 
         return $students->map(fn ($r) => [
-            'student'   => $r->student,
-            'roll_no'   => $r->roll_no,
-            'marks'     => optional($marks->get($r->student_id))->marks_obtained,
+            'student' => $r->student,
+            'roll_no' => $r->roll_no,
+            'marks' => optional($marks->get($r->student_id))->marks_obtained,
             'practical' => optional($marks->get($r->student_id))->practical_marks,
-            'absent'    => (bool) optional($marks->get($r->student_id))->is_absent,
+            'absent' => (bool) optional($marks->get($r->student_id))->is_absent,
         ])->filter(fn ($x) => $x['student'])->values()->all();
     }
 
@@ -94,16 +96,16 @@ class ExamResultService
                 Mark::updateOrCreate(
                     ['exam_id' => $examId, 'student_id' => (int) $studentId, 'subject_id' => $subjectId],
                     [
-                        'class_id'         => $classId,
-                        'section_id'       => $sectionId,
-                        'marks_obtained'   => $row['marks'] ?? 0,
+                        'class_id' => $classId,
+                        'section_id' => $sectionId,
+                        'marks_obtained' => $row['marks'] ?? 0,
                         // null, not 0: "this subject has no practical" and "sat
                         // it and scored nothing" must stay distinguishable, or
                         // every theory-only subject would look like a zero.
-                        'practical_marks'  => ($row['practical'] ?? null) === null || $row['practical'] === ''
+                        'practical_marks' => ($row['practical'] ?? null) === null || $row['practical'] === ''
                             ? null
                             : (float) $row['practical'],
-                        'is_absent'        => ! empty($row['absent']),
+                        'is_absent' => ! empty($row['absent']),
                         'academic_year_id' => $yearId,
                     ],
                 );
@@ -149,13 +151,13 @@ class ExamResultService
         $missing = collect();
         foreach ($students as $studentId => $record) {
             $applicable = $this->schedulesFor($schedules->keys(), $subjectGroups, optional($record->student)->student_group_id);
-            $have       = $marked->get($studentId, []);
-            $absent     = $applicable->diff($have);
+            $have = $marked->get($studentId, []);
+            $absent = $applicable->diff($have);
             if ($absent->isEmpty()) {
                 continue;
             }
             $missing->put($studentId, [
-                'name'     => optional($record->student)->full_name ?? "#{$studentId}",
+                'name' => optional($record->student)->full_name ?? "#{$studentId}",
                 'subjects' => $absent->map(fn ($subjectId) => optional($schedules->get($subjectId)->subject)->name ?? "#{$subjectId}")->values(),
             ]);
         }
@@ -185,7 +187,7 @@ class ExamResultService
     /** Recompute and store results for every live student of a class/section. */
     public function computeResults(int $examId, int $classId, int $sectionId): int
     {
-        $yearId    = Context::academicYearId();
+        $yearId = Context::academicYearId();
         $schedules = ExamSchedule::where('exam_id', $examId)
             ->where('class_id', $classId)->where('section_id', $sectionId)
             ->get()->keyBy('subject_id');
@@ -250,15 +252,15 @@ class ExamResultService
                 ExamResult::updateOrCreate(
                     ['exam_id' => $examId, 'student_id' => $r['student_id']],
                     [
-                        'class_id'        => $classId,
-                        'section_id'      => $sectionId,
-                        'total_marks'     => $r['total_marks'],
+                        'class_id' => $classId,
+                        'section_id' => $sectionId,
+                        'total_marks' => $r['total_marks'],
                         'total_full_mark' => $r['total_full_mark'],
-                        'gpa'             => $r['gpa'],
-                        'grade'           => $r['grade'],
-                        'is_pass'         => $r['is_pass'],
-                        'position'        => $position,
-                        'academic_year_id'=> $yearId,
+                        'gpa' => $r['gpa'],
+                        'grade' => $r['grade'],
+                        'is_pass' => $r['is_pass'],
+                        'position' => $position,
+                        'academic_year_id' => $yearId,
                     ],
                 );
             }
@@ -288,9 +290,9 @@ class ExamResultService
     {
         $marksBySubject = $studentMarks->keyBy('subject_id');
         $totalMarks = 0.0;
-        $totalFull  = 0.0;
-        $points     = [];
-        $failed     = false;
+        $totalFull = 0.0;
+        $points = [];
+        $failed = false;
 
         foreach ($schedules as $subjectId => $schedule) {
             $mark = $marksBySubject->get($subjectId);
@@ -298,18 +300,18 @@ class ExamResultService
             // A subject with a practical is marked out of theory + practical, and
             // the two are graded together -- Physics 75 + 25 is one subject worth
             // 100, not two subjects. combinedFullMark() keeps that in one place.
-            $hasPractical     = $schedule->hasPractical();
-            $full             = $schedule->combinedFullMark();
-            $theoryPass       = (float) $schedule->pass_mark;
-            $practicalPass    = (float) ($schedule->practical_pass_mark ?? 0);
+            $hasPractical = $schedule->hasPractical();
+            $full = $schedule->combinedFullMark();
+            $theoryPass = (float) $schedule->pass_mark;
+            $practicalPass = (float) ($schedule->practical_pass_mark ?? 0);
 
-            $theoryObtained    = $mark ? (float) $mark->marks_obtained : 0.0;
+            $theoryObtained = $mark ? (float) $mark->marks_obtained : 0.0;
             $practicalObtained = $mark ? (float) ($mark->practical_marks ?? 0) : 0.0;
-            $obtained          = $theoryObtained + ($hasPractical ? $practicalObtained : 0.0);
-            $absent            = $mark ? (bool) $mark->is_absent : true; // no mark entered = not sat
+            $obtained = $theoryObtained + ($hasPractical ? $practicalObtained : 0.0);
+            $absent = $mark ? (bool) $mark->is_absent : true; // no mark entered = not sat
 
             $totalMarks += $absent ? 0 : $obtained;
-            $totalFull  += $full;
+            $totalFull += $full;
 
             // Both papers have to be passed on their own: scoring full marks in
             // theory does not carry a failed practical, which is how the boards
@@ -318,26 +320,26 @@ class ExamResultService
                 || ($hasPractical && $practicalObtained < $practicalPass);
 
             if ($absent || $failedPaper) {
-                $failed   = true;
+                $failed = true;
                 $points[] = 0.0;
             } else {
-                $pct      = $full > 0 ? $obtained / $full * 100 : 0;
+                $pct = $full > 0 ? $obtained / $full * 100 : 0;
                 $points[] = (float) ($this->gradeForPercentage($gradeScales, $pct)->gpa ?? 0);
             }
         }
 
         // Overall GPA = simple average of subject GPA points; overall grade comes
         // from the GPA band (reference behaviour), not the raw percentage.
-        $gpa   = $failed ? 0.0 : round(array_sum($points) / max(count($points), 1), 2);
+        $gpa = $failed ? 0.0 : round(array_sum($points) / max(count($points), 1), 2);
         $grade = $failed ? 'F' : ($this->gradeForGpa($gradeScales, $gpa)->name ?? null);
 
         return [
-            'student_id'      => $studentId,
-            'total_marks'     => round($totalMarks, 2),
+            'student_id' => $studentId,
+            'total_marks' => round($totalMarks, 2),
             'total_full_mark' => round($totalFull, 2),
-            'gpa'             => $gpa,
-            'grade'           => $grade,
-            'is_pass'         => ! $failed,
+            'gpa' => $gpa,
+            'grade' => $grade,
+            'is_pass' => ! $failed,
         ];
     }
 
@@ -346,7 +348,7 @@ class ExamResultService
      * computed exam: subject-wise marks/grade, the overall result row, and
      * class size — everything the print view needs, in one call.
      *
-     * @return array{result: ExamResult, subjects: array<int,array{subject: \Modules\AcademicCore\Models\Subject, full_mark: float, pass_mark: float, obtained: ?float, absent: bool, grade: ?string, gpa: float}>, classSize: int}|null
+     * @return array{result: ExamResult, subjects: array<int,array{subject: Subject, full_mark: float, pass_mark: float, obtained: ?float, absent: bool, grade: ?string, gpa: float}>, classSize: int}|null
      */
     public function progressReport(int $examId, int $studentId): ?array
     {
@@ -376,10 +378,10 @@ class ExamResultService
             // Same combination rule as resultFor(), so the report card's subject
             // rows agree with the overall result printed beneath them.
             $hasPractical = $schedule->hasPractical();
-            $full         = $schedule->combinedFullMark();
-            $theory       = $mark ? (float) $mark->marks_obtained : null;
-            $practical    = $mark && $mark->practical_marks !== null ? (float) $mark->practical_marks : null;
-            $obtained     = $theory === null ? null : $theory + ($hasPractical ? (float) ($practical ?? 0) : 0.0);
+            $full = $schedule->combinedFullMark();
+            $theory = $mark ? (float) $mark->marks_obtained : null;
+            $practical = $mark && $mark->practical_marks !== null ? (float) $mark->practical_marks : null;
+            $obtained = $theory === null ? null : $theory + ($hasPractical ? (float) ($practical ?? 0) : 0.0);
 
             $grade = null;
             $gpa = 0.0;
@@ -397,17 +399,17 @@ class ExamResultService
                     || ($hasPractical && (float) ($practical ?? 0) < (float) ($schedule->practical_pass_mark ?? 0)));
 
             return [
-                'subject'        => $schedule->subject,
-                'full_mark'      => $full,
-                'pass_mark'      => (float) $schedule->pass_mark,
-                'obtained'       => $obtained,
-                'has_practical'  => $hasPractical,
-                'theory'         => $theory,
-                'practical'      => $hasPractical ? $practical : null,
+                'subject' => $schedule->subject,
+                'full_mark' => $full,
+                'pass_mark' => (float) $schedule->pass_mark,
+                'obtained' => $obtained,
+                'has_practical' => $hasPractical,
+                'theory' => $theory,
+                'practical' => $hasPractical ? $practical : null,
                 'practical_full' => $hasPractical ? (float) $schedule->practical_full_mark : null,
-                'absent'         => $absent,
-                'grade'          => $absent || $failedPaper ? 'F' : $grade,
-                'gpa'            => $failedPaper ? 0.0 : $gpa,
+                'absent' => $absent,
+                'grade' => $absent || $failedPaper ? 'F' : $grade,
+                'gpa' => $failedPaper ? 0.0 : $gpa,
             ];
         })->all();
 
@@ -424,7 +426,7 @@ class ExamResultService
      * exam — the class-wide grid teachers submit/keep on record, as
      * opposed to progressReport()'s one-student-at-a-time report card.
      *
-     * @return array{subjects: Collection<int,ExamSchedule>, rows: array<int,array{student: \Modules\AcademicCore\Models\Student, roll_no: ?int, marks: array<int,array{obtained: ?float, absent: bool}>, result: ?ExamResult}>}
+     * @return array{subjects: Collection<int,ExamSchedule>, rows: array<int,array{student: Student, roll_no: ?int, marks: array<int,array{obtained: ?float, absent: bool}>, result: ?ExamResult}>}
      */
     public function tabulationSheet(int $examId, int $classId, int $sectionId): array
     {
@@ -459,22 +461,22 @@ class ExamResultService
                 // Theory + practical, the same combination rule resultFor() and
                 // progressReport() use. Printing theory alone made a practical
                 // subject's cell disagree with the row's own total.
-                $theory    = $mark ? (float) $mark->marks_obtained : null;
+                $theory = $mark ? (float) $mark->marks_obtained : null;
                 $practical = $mark && $mark->practical_marks !== null ? (float) $mark->practical_marks : null;
 
                 return [$schedule->subject_id => [
                     'obtained' => $theory === null
                         ? null
                         : $theory + ($schedule->hasPractical() ? (float) ($practical ?? 0) : 0.0),
-                    'absent'   => $mark ? (bool) $mark->is_absent : true,
+                    'absent' => $mark ? (bool) $mark->is_absent : true,
                 ]];
             })->all();
 
             return [
                 'student' => $record->student,
                 'roll_no' => $record->roll_no,
-                'marks'   => $marksBySubject,
-                'result'  => $results->get($record->student_id),
+                'marks' => $marksBySubject,
+                'result' => $results->get($record->student_id),
             ];
         })->values()->all();
 

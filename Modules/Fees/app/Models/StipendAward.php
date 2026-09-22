@@ -28,7 +28,7 @@ class StipendAward extends Model
     ];
 
     protected $casts = [
-        'amount'     => 'decimal:2',
+        'amount' => 'decimal:2',
         'awarded_on' => 'date',
     ];
 

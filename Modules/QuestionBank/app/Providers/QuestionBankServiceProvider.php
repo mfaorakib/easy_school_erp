@@ -2,11 +2,11 @@
 
 namespace Modules\QuestionBank\Providers;
 
-use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\QuestionBank\Console\Commands\ActivateLicense;
 use Modules\QuestionBank\Console\Commands\DeactivateLicense;
 use Modules\QuestionBank\Console\Commands\LicenseStatus;
+use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class QuestionBankServiceProvider extends ModuleServiceProvider
 {
@@ -43,8 +43,8 @@ class QuestionBankServiceProvider extends ModuleServiceProvider
 
     /**
      * Define module schedules.
-     * 
-     * @param $schedule
+     *
+     * @param  $schedule
      */
     // protected function configureSchedules(Schedule $schedule): void
     // {

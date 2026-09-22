@@ -86,7 +86,7 @@ class PayslipController extends Controller implements HasMiddleware
     public function bulkPay(Request $request, PayrollService $payroll)
     {
         $request->validate([
-            'payslip_ids'   => ['required', 'array', 'min:1'],
+            'payslip_ids' => ['required', 'array', 'min:1'],
             'payslip_ids.*' => ['integer'],
             'payment_method' => ['required', 'in:cash,bank'],
             'bank_account_id' => ['nullable', 'integer', 'exists:bank_accounts,id'],

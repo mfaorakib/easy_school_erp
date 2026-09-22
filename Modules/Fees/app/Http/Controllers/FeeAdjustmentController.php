@@ -23,7 +23,7 @@ class FeeAdjustmentController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'fee_discount_id' => ['required', 'integer', 'exists:fee_discounts,id'],
-            'reason'          => ['required', 'string', 'max:500'],
+            'reason' => ['required', 'string', 'max:500'],
         ]);
         $discount = FeeDiscount::findOrFail($data['fee_discount_id']);
         $service->attachDiscount($assignment, $discount, $data['reason'], $request->user());

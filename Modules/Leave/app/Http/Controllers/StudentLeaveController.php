@@ -28,13 +28,13 @@ class StudentLeaveController extends Controller implements HasMiddleware
     public function review(Request $request, StudentLeaveApplication $application, StudentLeaveService $studentLeave)
     {
         $request->validate([
-            'status'      => ['required', 'in:approved,rejected'],
+            'status' => ['required', 'in:approved,rejected'],
             'review_note' => ['nullable', 'string', 'max:255'],
         ]);
 
         $studentLeave->review($application, $request->status, auth()->id(), $request->review_note);
 
         return redirect()->route('leave.student.index')
-            ->with('status', 'Application ' . $request->status . '.');
+            ->with('status', 'Application '.$request->status.'.');
     }
 }

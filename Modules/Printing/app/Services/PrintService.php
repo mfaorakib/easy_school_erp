@@ -97,10 +97,10 @@ class PrintService
             // adds the practical in the same way ExamResultService does -- and
             // fails the subject if either paper is below its own pass mark.
             $hasPractical = $sc->hasPractical();
-            $theory       = $m ? (float) $m->marks_obtained : 0.0;
-            $practical    = $m ? (float) ($m->practical_marks ?? 0) : 0.0;
-            $obtained     = $theory + ($hasPractical ? $practical : 0.0);
-            $full         = $sc->combinedFullMark();
+            $theory = $m ? (float) $m->marks_obtained : 0.0;
+            $practical = $m ? (float) ($m->practical_marks ?? 0) : 0.0;
+            $obtained = $theory + ($hasPractical ? $practical : 0.0);
+            $full = $sc->combinedFullMark();
 
             $passed = ! $absent
                 && $theory >= (float) $sc->pass_mark
@@ -109,27 +109,27 @@ class PrintService
             $g = $this->grade($obtained, $full, $absent);
 
             return [
-                'subject'        => optional($sc->subject)->name,
-                'full'           => $full,
-                'pass'           => (float) $sc->pass_mark,
-                'obtained'       => $absent ? null : $obtained,
-                'has_practical'  => $hasPractical,
-                'theory'         => $absent ? null : $theory,
-                'practical'      => $absent || ! $hasPractical ? null : $practical,
+                'subject' => optional($sc->subject)->name,
+                'full' => $full,
+                'pass' => (float) $sc->pass_mark,
+                'obtained' => $absent ? null : $obtained,
+                'has_practical' => $hasPractical,
+                'theory' => $absent ? null : $theory,
+                'practical' => $absent || ! $hasPractical ? null : $practical,
                 'practical_full' => $hasPractical ? (float) $sc->practical_full_mark : null,
-                'grade'          => $g['grade'],
-                'is_pass'        => $passed,
+                'grade' => $g['grade'],
+                'is_pass' => $passed,
             ];
         })->all();
 
         $result = ExamResult::where('exam_id', $examId)->where('student_id', $studentId)->first();
 
         return [
-            'exam'    => $exam,
+            'exam' => $exam,
             'student' => $student,
-            'record'  => $record,
-            'rows'    => $rows,
-            'result'  => $result,
+            'record' => $record,
+            'rows' => $rows,
+            'result' => $result,
         ];
     }
 
@@ -168,24 +168,24 @@ class PrintService
             $res = $results->get($r->student_id);
 
             return [
-                'roll'    => $r->roll_no,
+                'roll' => $r->roll_no,
                 'student' => $r->student,
-                'cells'   => $cells,
-                'total'   => $res ? (float) $res->total_marks : null,
-                'gpa'     => $res ? (float) $res->gpa : null,
-                'grade'   => $res->grade ?? '—',
-                'position'=> $res->position ?? null,
+                'cells' => $cells,
+                'total' => $res ? (float) $res->total_marks : null,
+                'gpa' => $res ? (float) $res->gpa : null,
+                'grade' => $res->grade ?? '—',
+                'position' => $res->position ?? null,
             ];
         })->all();
 
         $first = $records->first();
 
         return [
-            'exam'     => $exam,
-            'class'    => optional(optional($first)->schoolClass)->name,
-            'section'  => optional(optional($first)->section)->name,
+            'exam' => $exam,
+            'class' => optional(optional($first)->schoolClass)->name,
+            'section' => optional(optional($first)->section)->name,
             'subjects' => $subjects,
-            'rows'     => $rows,
+            'rows' => $rows,
         ];
     }
 
@@ -199,12 +199,12 @@ class PrintService
 
         $results = ExamResult::where('student_id', $studentId)->with('exam.type')->get();
         $terms = $results->map(fn ($r) => [
-            'exam'  => optional($r->exam)->name,
+            'exam' => optional($r->exam)->name,
             'total' => (float) $r->total_marks,
-            'full'  => (float) $r->total_full_mark,
-            'gpa'   => (float) $r->gpa,
+            'full' => (float) $r->total_full_mark,
+            'gpa' => (float) $r->gpa,
             'grade' => $r->grade,
-            'pass'  => (bool) $r->is_pass,
+            'pass' => (bool) $r->is_pass,
         ])->all();
 
         $overall = $results->count() ? round($results->avg('gpa'), 2) : 0.0;
@@ -221,7 +221,9 @@ class PrintService
         $record = $student->currentRecord();
         $ledger = $this->fees->studentLedger($studentId);
 
-        $net = 0.0; $paid = 0.0; $due = 0.0;
+        $net = 0.0;
+        $paid = 0.0;
+        $due = 0.0;
         foreach ($ledger as $line) {
             $net += $line['balance']['net'];
             $paid += $line['balance']['settled'];
@@ -230,9 +232,9 @@ class PrintService
 
         return [
             'student' => $student,
-            'record'  => $record,
-            'ledger'  => $ledger,
-            'totals'  => ['net' => round($net, 2), 'paid' => round($paid, 2), 'due' => round($due, 2)],
+            'record' => $record,
+            'ledger' => $ledger,
+            'totals' => ['net' => round($net, 2), 'paid' => round($paid, 2), 'due' => round($due, 2)],
         ];
     }
 
@@ -251,7 +253,7 @@ class PrintService
             : $plan->rooms;
 
         $rooms = $planRooms->map(fn ($r) => [
-            'classroom'   => $r->classroom,
+            'classroom' => $r->classroom,
             'assignments' => $this->seatPlans->assignmentsForRoom($plan, $r->classroom_id),
         ])->values()->all();
 

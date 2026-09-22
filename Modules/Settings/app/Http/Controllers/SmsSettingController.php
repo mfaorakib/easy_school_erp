@@ -28,8 +28,8 @@ class SmsSettingController extends Controller implements HasMiddleware
     public function update(Request $request, SettingsService $settings)
     {
         $request->validate([
-            'sms_provider'  => ['nullable', 'string', 'max:60'],
-            'sms_api_key'   => ['nullable', 'string', 'max:255'],
+            'sms_provider' => ['nullable', 'string', 'max:60'],
+            'sms_api_key' => ['nullable', 'string', 'max:255'],
             'sms_sender_id' => ['nullable', 'string', 'max:60'],
         ]);
 

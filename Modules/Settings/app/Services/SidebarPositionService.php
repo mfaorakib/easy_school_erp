@@ -56,8 +56,8 @@ class SidebarPositionService
         foreach ($safeKeys as $i => $key) {
             SidebarPosition::create([
                 'parent_key' => $parentKey,
-                'item_key'   => $key,
-                'position'   => $i,
+                'item_key' => $key,
+                'position' => $i,
             ]);
         }
     }

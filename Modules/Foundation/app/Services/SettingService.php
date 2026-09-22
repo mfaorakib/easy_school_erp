@@ -34,7 +34,7 @@ class SettingService
             ['key' => $key],
             [
                 'value' => $type === 'json' ? json_encode($value) : (is_bool($value) ? ($value ? '1' : '0') : (string) $value),
-                'type'  => $type,
+                'type' => $type,
                 'group' => $group,
             ]
         );

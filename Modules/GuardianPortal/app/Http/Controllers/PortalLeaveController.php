@@ -16,8 +16,7 @@ class PortalLeaveController extends Controller
     public function __construct(
         protected GuardianPortalService $portal,
         protected StudentLeaveService $studentLeave,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): View
     {
@@ -35,9 +34,9 @@ class PortalLeaveController extends Controller
 
         $data = $request->validate([
             'leave_type_id' => ['required', 'exists:leave_types,id'],
-            'from_date'     => ['required', 'date'],
-            'to_date'       => ['required', 'date', 'after_or_equal:from_date'],
-            'reason'        => ['nullable', 'string', 'max:1000'],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $data['student_id'] = $student->id;

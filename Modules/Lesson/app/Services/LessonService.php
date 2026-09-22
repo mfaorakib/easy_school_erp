@@ -23,7 +23,7 @@ class LessonService
         $complete = ! $topic->is_complete;
 
         $topic->update([
-            'is_complete'  => $complete,
+            'is_complete' => $complete,
             'completed_on' => $complete ? now()->toDateString() : null,
         ]);
 

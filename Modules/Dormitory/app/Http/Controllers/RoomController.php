@@ -63,9 +63,9 @@ class RoomController extends Controller implements HasMiddleware
     private function formData(DormitoryRoom $room): array
     {
         return [
-            'room'        => $room,
+            'room' => $room,
             'dormitories' => Dormitory::active()->orderBy('name')->get(),
-            'roomTypes'   => RoomType::where('is_active', true)->orderBy('name')->get(),
+            'roomTypes' => RoomType::where('is_active', true)->orderBy('name')->get(),
         ];
     }
 
@@ -74,9 +74,9 @@ class RoomController extends Controller implements HasMiddleware
         return $request->validate([
             'dormitory_id' => ['required', 'exists:dormitories,id'],
             'room_type_id' => ['nullable', 'exists:room_types,id'],
-            'room_no'      => ['required', 'string', 'max:50'],
-            'capacity'     => ['required', 'integer', 'min:1'],
-            'cost'         => ['nullable', 'numeric', 'min:0'],
+            'room_no' => ['required', 'string', 'max:50'],
+            'capacity' => ['required', 'integer', 'min:1'],
+            'cost' => ['nullable', 'numeric', 'min:0'],
         ]);
     }
 }

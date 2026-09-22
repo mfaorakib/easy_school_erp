@@ -22,10 +22,10 @@ class SalaryAdvanceService
     public function request(int $staffId, float $amount, ?string $reason = null): SalaryAdvance
     {
         return SalaryAdvance::create([
-            'staff_id'     => $staffId,
-            'amount'       => $amount,
-            'reason'       => $reason,
-            'status'       => SalaryAdvance::STATUS_PENDING,
+            'staff_id' => $staffId,
+            'amount' => $amount,
+            'reason' => $reason,
+            'status' => SalaryAdvance::STATUS_PENDING,
             'requested_at' => now()->toDateString(),
         ]);
     }
@@ -33,7 +33,7 @@ class SalaryAdvanceService
     public function review(SalaryAdvance $advance, string $status, ?string $note = null): SalaryAdvance
     {
         $advance->update([
-            'status'      => $status,
+            'status' => $status,
             'review_note' => $note,
             'reviewed_by' => Auth::id(),
             'reviewed_at' => now(),

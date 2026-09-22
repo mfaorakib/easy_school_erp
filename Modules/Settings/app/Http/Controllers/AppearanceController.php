@@ -29,7 +29,7 @@ class AppearanceController extends Controller implements HasMiddleware
     {
         $request->validate([
             'admin_primary_color' => ['required', 'string', 'max:20'],
-            'admin_theme'         => ['required', 'in:light,dark'],
+            'admin_theme' => ['required', 'in:light,dark'],
         ]);
 
         $settings->setMany($request->only('admin_primary_color', 'admin_theme'), 'appearance');

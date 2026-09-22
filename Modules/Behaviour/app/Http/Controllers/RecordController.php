@@ -28,8 +28,8 @@ class RecordController extends Controller implements HasMiddleware
     {
         return view('behaviour::records.index', [
             'hasStudents' => Student::where('is_active', true)->exists(),
-            'types'    => BehaviourType::active()->orderBy('title')->get(),
-            'records'  => BehaviourRecord::with(['student.liveRecord.schoolClass', 'student.liveRecord.section', 'type'])
+            'types' => BehaviourType::active()->orderBy('title')->get(),
+            'records' => BehaviourRecord::with(['student.liveRecord.schoolClass', 'student.liveRecord.section', 'type'])
                 ->latest('incident_date')->latest('id')->paginate(20),
         ]);
     }
@@ -37,11 +37,11 @@ class RecordController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'student_id'        => ['required', 'exists:students,id'],
+            'student_id' => ['required', 'exists:students,id'],
             'behaviour_type_id' => ['required', 'exists:behaviour_types,id'],
             // A record of something that already happened — a future date is a typo.
-            'incident_date'     => ['required', 'date', 'before_or_equal:today'],
-            'comment'           => ['nullable', 'string', 'max:255'],
+            'incident_date' => ['required', 'date', 'before_or_equal:today'],
+            'comment' => ['nullable', 'string', 'max:255'],
         ]);
 
         $this->service->record(

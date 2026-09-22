@@ -7,8 +7,8 @@ use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
 use Modules\HumanResource\Models\Staff;
-use Modules\Timetable\Models\Classroom;
 use Modules\Timetable\Models\ClassPeriod;
+use Modules\Timetable\Models\Classroom;
 use Modules\Timetable\Services\TimetableService;
 
 class TimetableDatabaseSeeder extends Seeder
@@ -43,8 +43,8 @@ class TimetableDatabaseSeeder extends Seeder
             foreach (['saturday', 'sunday'] as $day) {
                 foreach (['1st Period', '2nd Period'] as $pname) {
                     $svc->setEntry($class->id, $section->id, $day, $created[$pname]->id, [
-                        'subject_id'   => $subject->id,
-                        'teacher_id'   => optional($teacher)->id,
+                        'subject_id' => $subject->id,
+                        'teacher_id' => optional($teacher)->id,
                         'classroom_id' => optional($room)->id,
                     ]);
                 }

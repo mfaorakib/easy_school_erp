@@ -38,19 +38,19 @@ class PublicApplyController extends Controller
         $documentTypes = DocumentType::active()->get();
 
         $rules = [
-            'first_name'         => 'required|string|max:70',
-            'last_name'          => 'nullable|string|max:70',
-            'gender_id'          => 'nullable|integer|exists:base_setups,id',
-            'date_of_birth'      => 'nullable|date|before_or_equal:today',
-            'desired_class_id'   => 'required|integer|exists:classes,id',
+            'first_name' => 'required|string|max:70',
+            'last_name' => 'nullable|string|max:70',
+            'gender_id' => 'nullable|integer|exists:base_setups,id',
+            'date_of_birth' => 'nullable|date|before_or_equal:today',
+            'desired_class_id' => 'required|integer|exists:classes,id',
             'desired_section_id' => 'nullable|integer|exists:sections,id',
-            'guardian_name'      => 'nullable|string|max:120',
-            'guardian_relation'  => 'nullable|string|max:50',
-            'guardian_mobile'    => 'nullable|string|max:30',
-            'guardian_email'     => 'nullable|email|max:120',
-            'present_address'    => 'nullable|string|max:500',
-            'previous_school'    => 'nullable|string|max:150',
-            'photo'              => 'nullable|image|max:2048',
+            'guardian_name' => 'nullable|string|max:120',
+            'guardian_relation' => 'nullable|string|max:50',
+            'guardian_mobile' => 'nullable|string|max:30',
+            'guardian_email' => 'nullable|email|max:120',
+            'present_address' => 'nullable|string|max:500',
+            'previous_school' => 'nullable|string|max:150',
+            'photo' => 'nullable|image|max:2048',
         ];
 
         // Every active document type gets its own file field — required ones
@@ -84,8 +84,8 @@ class PublicApplyController extends Controller
 
             AdmissionApplicationDocument::create([
                 'admission_application_id' => $application->id,
-                'document_type_id'         => $typeId,
-                'file_path'                => $file->store('admission/documents', 'public'),
+                'document_type_id' => $typeId,
+                'file_path' => $file->store('admission/documents', 'public'),
             ]);
         }
 

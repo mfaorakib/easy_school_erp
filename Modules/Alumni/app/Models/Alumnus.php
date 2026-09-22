@@ -29,7 +29,7 @@ class Alumnus extends Model
 
     protected $casts = [
         'passing_year' => 'integer',
-        'is_active'    => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     public function student(): BelongsTo

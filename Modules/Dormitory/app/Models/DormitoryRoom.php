@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DormitoryRoom extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['dormitory_id', 'room_type_id', 'room_no', 'capacity', 'cost', 'is_active'];
 

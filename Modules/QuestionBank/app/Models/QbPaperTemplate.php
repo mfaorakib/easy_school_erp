@@ -16,7 +16,7 @@ class QbPaperTemplate extends Model
     ];
 
     protected $casts = [
-        'columns'        => 'integer',
+        'columns' => 'integer',
         'show_watermark' => 'boolean',
     ];
 

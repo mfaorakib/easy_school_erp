@@ -38,7 +38,7 @@ class ResignationController extends Controller implements HasMiddleware
     public function review(Request $request, ResignationApplication $resignation, ResignationService $service)
     {
         $request->validate([
-            'status'      => ['required', 'in:approved,rejected'],
+            'status' => ['required', 'in:approved,rejected'],
             'review_note' => ['nullable', 'string', 'max:255'],
         ]);
 

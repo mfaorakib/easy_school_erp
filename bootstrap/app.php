@@ -47,7 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // routes in the app to use 'permission' — see PermissionRegistry's
         // own docblock, which had explicitly deferred real enforcement).
         $middleware->alias([
-            'role'       => RoleMiddleware::class,
+            'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
         ]);
     })

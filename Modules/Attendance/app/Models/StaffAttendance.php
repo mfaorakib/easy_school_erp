@@ -15,7 +15,7 @@ class StaffAttendance extends Model
     protected $fillable = ['staff_id', 'date', 'status', 'note'];
 
     protected $casts = [
-        'date'   => 'date',
+        'date' => 'date',
         'status' => AttendanceStatus::class,
     ];
 

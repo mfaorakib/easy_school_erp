@@ -21,7 +21,7 @@ class OverviewController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
         $homeworks = Homework::with(['schoolClass', 'section', 'subject', 'teacher'])
@@ -33,9 +33,9 @@ class OverviewController extends Controller implements HasMiddleware
             ->get();
 
         return view('homework::overview.index', [
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'classId'   => $classId,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'classId' => $classId,
             'sectionId' => $sectionId,
             'homeworks' => $homeworks,
         ]);

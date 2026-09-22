@@ -2,6 +2,7 @@
 
 namespace Modules\Documents\Services;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -44,6 +45,7 @@ class DocumentService
 
     /**
      * Normalised card data for one holder.
+     *
      * @return array{name:string, subtitle:string, photo:?string, id_label:string, id_no:string, rows:array<int,array{0:string,1:string}>}
      */
     public function idCardData(IdCardTemplate $template, Model $holder): array
@@ -58,6 +60,7 @@ class DocumentService
      * `$template->back_enabled`. A different, fuller field set than the
      * front (front is identity-at-a-glance; back is reference/contact info),
      * so this is a separate method rather than reusing idCardData()'s rows.
+     *
      * @return array{rows:array<int,array{0:string,1:string}>}
      */
     public function idCardBackData(IdCardTemplate $template, Model $holder): array
@@ -84,12 +87,12 @@ class DocumentService
         ]);
 
         return [
-            'name'     => (string) $student->full_name,
+            'name' => (string) $student->full_name,
             'subtitle' => $class,
-            'photo'    => static::media($student->photo),
+            'photo' => static::media($student->photo),
             'id_label' => $student->unique_id ? 'Student ID' : 'Admission No',
-            'id_no'    => (string) ($student->unique_id ?: $student->admission_no),
-            'rows'     => $rows,
+            'id_no' => (string) ($student->unique_id ?: $student->admission_no),
+            'rows' => $rows,
         ];
     }
 
@@ -121,12 +124,12 @@ class DocumentService
         ]);
 
         return [
-            'name'     => (string) $staff->full_name,
+            'name' => (string) $staff->full_name,
             'subtitle' => (string) optional($staff->designation)->title,
-            'photo'    => static::media($staff->photo),
+            'photo' => static::media($staff->photo),
             'id_label' => 'Staff ID',
-            'id_no'    => (string) $staff->staff_no,
-            'rows'     => $rows,
+            'id_no' => (string) $staff->staff_no,
+            'rows' => $rows,
         ];
     }
 
@@ -146,7 +149,8 @@ class DocumentService
 
     /**
      * Keep only the [key,label,value] triples the template shows and that have a value.
-     * @param array<int,array{0:string,1:string,2:mixed}> $candidates
+     *
+     * @param  array<int,array{0:string,1:string,2:mixed}>  $candidates
      * @return array<int,array{0:string,1:string}>
      */
     private function pickRows(IdCardTemplate $template, array $candidates): array
@@ -248,8 +252,8 @@ class DocumentService
         $issuance = DocumentIssuance::firstOrCreate(
             [
                 'certificate_template_id' => $template->id,
-                'holder_type'             => $holderType,
-                'holder_id'               => $holder->id,
+                'holder_type' => $holderType,
+                'holder_id' => $holder->id,
             ],
             [
                 'document_no' => IdPattern::format(
@@ -257,8 +261,8 @@ class DocumentService
                     (int) date('Y'),
                     DocumentIssuance::where('certificate_template_id', $template->id)->count() + 1,
                 ),
-                'issued_at'   => now()->toDateString(),
-                'issued_by'   => Auth::id(),
+                'issued_at' => now()->toDateString(),
+                'issued_by' => Auth::id(),
             ],
         );
 
@@ -274,20 +278,20 @@ class DocumentService
     public function previewBody(CertificateTemplate $template): string
     {
         $sample = [
-            'name'         => 'John Doe',
-            'class'        => 'Class 5',
-            'section'      => 'A',
-            'roll'         => '12',
+            'name' => 'John Doe',
+            'class' => 'Class 5',
+            'section' => 'A',
+            'roll' => '12',
             'admission_no' => 'ADM-2026-0001',
-            'staff_no'     => 'STF-0001',
-            'designation'  => 'Senior Teacher',
+            'staff_no' => 'STF-0001',
+            'designation' => 'Senior Teacher',
             'joining_date' => now()->subYears(2)->format('d M Y'),
             'leaving_date' => now()->format('d M Y'),
-            'duration'     => '2 years',
-            'document_no'  => $template->document_prefix ? $template->document_prefix.'-SAMPLE-00001' : '',
-            'session'      => $this->session(),
-            'date'         => now()->format('d M Y'),
-            'school_name'  => $this->schoolName(),
+            'duration' => '2 years',
+            'document_no' => $template->document_prefix ? $template->document_prefix.'-SAMPLE-00001' : '',
+            'session' => $this->session(),
+            'date' => now()->format('d M Y'),
+            'school_name' => $this->schoolName(),
         ];
 
         // Same rules as the real thing, so the preview shows the operator
@@ -302,7 +306,7 @@ class DocumentService
             return '';
         }
 
-        $diff = \Carbon\Carbon::instance($from)->diff($to ? \Carbon\Carbon::instance($to) : now());
+        $diff = Carbon::instance($from)->diff($to ? Carbon::instance($to) : now());
         $parts = [];
         if ($diff->y) {
             $parts[] = $diff->y.' year'.($diff->y > 1 ? 's' : '');
@@ -318,10 +322,10 @@ class DocumentService
     private function placeholderValues(CertificateTemplate $template, ?Model $holder): array
     {
         $base = [
-            'session'     => $this->session(),
-            'date'        => now()->format('d M Y'),
+            'session' => $this->session(),
+            'date' => now()->format('d M Y'),
             'school_name' => $this->schoolName(),
-            'name'        => $this->holderName($holder),
+            'name' => $this->holderName($holder),
             'class' => '', 'section' => '', 'roll' => '',
             'admission_no' => '', 'staff_no' => '', 'designation' => '',
             'joining_date' => '', 'leaving_date' => '', 'duration' => '',

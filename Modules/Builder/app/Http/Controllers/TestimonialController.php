@@ -58,13 +58,13 @@ class TestimonialController extends Controller implements HasMiddleware
     private function data(Request $request, ?Testimonial $testimonial = null): array
     {
         $request->validate([
-            'name'         => ['required', 'string', 'max:255'],
-            'designation'  => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'designation' => ['nullable', 'string', 'max:255'],
             'organization' => ['nullable', 'string', 'max:255'],
-            'quote'        => ['required', 'string'],
-            'rating'       => ['required', 'integer', 'min:1', 'max:5'],
-            'position'     => ['nullable', 'integer', 'min:0'],
-            'photo'        => ['nullable', 'image', 'max:4096'],
+            'quote' => ['required', 'string'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'position' => ['nullable', 'integer', 'min:0'],
+            'photo' => ['nullable', 'image', 'max:4096'],
         ]);
 
         $data = $request->only('name', 'designation', 'organization', 'quote', 'rating');

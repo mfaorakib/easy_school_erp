@@ -28,9 +28,9 @@ class FeeCollectController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $q         = trim((string) $request->get('q'));
+        $q = trim((string) $request->get('q'));
         $studentId = $request->integer('student_id') ?: null;
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
         // One combined filter bar, not two separate exclusive modes: name/
@@ -76,11 +76,11 @@ class FeeCollectController extends Controller implements HasMiddleware
         });
 
         $student = $studentId ? Student::find($studentId) : null;
-        $ledger  = $student ? $this->service->studentLedger($student->id) : [];
-        $carry   = $student ? FeeCarryForward::where('student_id', $student->id)->get() : collect();
+        $ledger = $student ? $this->service->studentLedger($student->id) : [];
+        $carry = $student ? FeeCarryForward::where('student_id', $student->id)->get() : collect();
         $paymentMethods = PaymentMethod::active()->get();
-        $classes   = SchoolClass::active()->orderBy('name')->get();
-        $sections  = Section::active()->orderBy('name')->get();
+        $classes = SchoolClass::active()->orderBy('name')->get();
+        $sections = Section::active()->orderBy('name')->get();
 
         return view('fees::collect.index', compact(
             'q', 'results', 'student', 'ledger', 'carry', 'paymentMethods', 'classId', 'sectionId', 'classes', 'sections'
@@ -93,15 +93,15 @@ class FeeCollectController extends Controller implements HasMiddleware
             'fee_assignment_id' => ['required', 'integer', 'exists:fee_assignments,id'],
             // min:0.01 — a zero-amount payment used to burn a receipt number
             // and clutter the ledger with a row that collected nothing.
-            'amount'            => ['required', 'numeric', 'min:0.01'],
-            'fine'              => ['nullable', 'numeric', 'min:0'],
-            'discount'          => ['nullable', 'numeric', 'min:0'],
-            'method'            => ['required', 'string', 'max:30'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'fine' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'method' => ['required', 'string', 'max:30'],
             // A payment cannot have been received in the future; without this
             // a typo'd year silently broke every month-based report.
-            'paid_on'           => ['required', 'date', 'before_or_equal:today'],
-            'reference'         => ['nullable', 'string', 'max:100'],
-            'note'              => ['nullable', 'string', 'max:255'],
+            'paid_on' => ['required', 'date', 'before_or_equal:today'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         $assignment = FeeAssignment::findOrFail($data['fee_assignment_id']);

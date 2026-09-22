@@ -26,8 +26,8 @@ class StudentExamController extends Controller implements HasMiddleware
 
         if (! $student) {
             return view('onlineexam::student.index', [
-                'student'  => null,
-                'exams'    => collect(),
+                'student' => null,
+                'exams' => collect(),
                 'attempts' => collect(),
             ]);
         }
@@ -40,8 +40,8 @@ class StudentExamController extends Controller implements HasMiddleware
         // them) — ExamRoutineService, on the same condition, returns nothing.
         if (! $rec) {
             return view('onlineexam::student.index', [
-                'student'  => $student,
-                'exams'    => collect(),
+                'student' => $student,
+                'exams' => collect(),
                 'attempts' => collect(),
             ]);
         }
@@ -109,8 +109,8 @@ class StudentExamController extends Controller implements HasMiddleware
         foreach ($exam->questions as $q) {
             $responses[$q->id] = [
                 'options' => (array) data_get($raw, $q->id.'.options', []),
-                'bool'    => data_get($raw, $q->id.'.bool'),
-                'text'    => data_get($raw, $q->id.'.text'),
+                'bool' => data_get($raw, $q->id.'.bool'),
+                'text' => data_get($raw, $q->id.'.text'),
             ];
         }
 

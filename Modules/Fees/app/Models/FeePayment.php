@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeePayment extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'fee_assignment_id', 'receipt_no', 'amount', 'fine', 'discount', 'refunded_amount', 'paid_on',
@@ -18,11 +18,11 @@ class FeePayment extends Model
     ];
 
     protected $casts = [
-        'amount'          => 'decimal:2',
-        'fine'            => 'decimal:2',
-        'discount'        => 'decimal:2',
+        'amount' => 'decimal:2',
+        'fine' => 'decimal:2',
+        'discount' => 'decimal:2',
         'refunded_amount' => 'decimal:2',
-        'paid_on'         => 'date',
+        'paid_on' => 'date',
     ];
 
     public function assignment(): BelongsTo

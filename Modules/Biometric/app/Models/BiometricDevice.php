@@ -16,11 +16,11 @@ class BiometricDevice extends Model
     ];
 
     protected $casts = [
-        'port'                  => 'integer',
-        'comm_key'              => 'integer',
+        'port' => 'integer',
+        'comm_key' => 'integer',
         'sync_interval_minutes' => 'integer',
-        'is_active'             => 'boolean',
-        'last_synced_at'        => 'datetime',
+        'is_active' => 'boolean',
+        'last_synced_at' => 'datetime',
     ];
 
     public function isDueForSync(): bool

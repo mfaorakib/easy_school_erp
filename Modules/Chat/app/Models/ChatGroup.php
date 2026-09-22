@@ -16,9 +16,10 @@ use Modules\AcademicCore\Models\Subject;
 /** A group conversation. Year-scoped. */
 class ChatGroup extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const TYPE_OPEN = 'open';
+
     public const TYPE_ADMIN_ONLY = 'admin_only';
 
     protected $fillable = [

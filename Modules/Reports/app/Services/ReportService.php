@@ -3,7 +3,9 @@
 namespace Modules\Reports\Services;
 
 use Illuminate\Support\Collection;
+use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\Attendance\Models\StudentAttendance;
 use Modules\Examination\Models\ExamResult;
 use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeePayment;
@@ -27,7 +29,8 @@ class ReportService
 
     /**
      * Live students, optionally filtered by class/section.
-     * @return Collection<int,array{record:StudentRecord, student:\Modules\AcademicCore\Models\Student}>
+     *
+     * @return Collection<int,array{record:StudentRecord, student:Student}>
      */
     public function studentList(?int $classId = null, ?int $sectionId = null): Collection
     {
@@ -45,14 +48,15 @@ class ReportService
     /**
      * Guardian / contact directory for the live roster (one row per student,
      * showing the linked guardian's contacts).
+     *
      * @return Collection<int,array{record:StudentRecord, student:mixed, guardian:mixed}>
      */
     public function guardianList(?int $classId = null, ?int $sectionId = null): Collection
     {
         return $this->studentList($classId, $sectionId)
             ->map(fn ($row) => [
-                'record'   => $row['record'],
-                'student'  => $row['student'],
+                'record' => $row['record'],
+                'student' => $row['student'],
                 'guardian' => $row['student']->guardian,
             ]);
     }
@@ -62,6 +66,7 @@ class ReportService
     /**
      * Per-student attendance tallies for a class/section over a date range.
      * Counts each status code (P/L/A/F/H) and a present-rate %.
+     *
      * @return array{rows: array<int,array<string,mixed>>, from:string, to:string}
      */
     public function attendanceSummary(int $classId, int $sectionId, string $from, string $to): array
@@ -84,7 +89,7 @@ class ReportService
         // every attendance row in the range and tallying in PHP — status is
         // stored as a plain string column, so COUNT(*)+GROUP BY replaces the
         // enum-cast row-by-row filter() calls exactly.
-        $tallies = \Modules\Attendance\Models\StudentAttendance::query()
+        $tallies = StudentAttendance::query()
             ->whereIn('student_id', $studentIds)
             ->whereBetween('date', [$from, $to])
             ->selectRaw('student_id, status, COUNT(*) as total')
@@ -96,7 +101,11 @@ class ReportService
             $counts = $tallies->get($r->student_id) ?? collect();
             $count = fn (string $code) => (int) ($counts->firstWhere('status', $code)->total ?? 0);
 
-            $p = $count('P'); $l = $count('L'); $a = $count('A'); $f = $count('F'); $h = $count('H');
+            $p = $count('P');
+            $l = $count('L');
+            $a = $count('A');
+            $f = $count('F');
+            $h = $count('H');
             $marked = $p + $l + $a + $f; // holidays excluded from the rate denominator
             $rate = $marked > 0 ? round(($p + $l + $f * 0.5) / $marked * 100, 1) : 0.0;
 
@@ -115,6 +124,7 @@ class ReportService
 
     /**
      * Fee payments collected in a date range (optionally a class), with totals.
+     *
      * @return array{payments:Collection, total_amount:float, total_fine:float, total_discount:float}
      */
     public function feesCollection(string $from, string $to, ?int $classId = null): array
@@ -127,9 +137,9 @@ class ReportService
             ->get();
 
         return [
-            'payments'       => $payments,
-            'total_amount'   => (float) $payments->sum('amount'),
-            'total_fine'     => (float) $payments->sum('fine'),
+            'payments' => $payments,
+            'total_amount' => (float) $payments->sum('amount'),
+            'total_fine' => (float) $payments->sum('fine'),
             'total_discount' => (float) $payments->sum('discount'),
         ];
     }
@@ -176,10 +186,14 @@ class ReportService
         foreach ($records as $r) {
             $assignments = $assignmentsByStudent->get($r->student_id) ?? collect();
 
-            $net = 0.0; $settled = 0.0; $due = 0.0;
+            $net = 0.0;
+            $settled = 0.0;
+            $due = 0.0;
             foreach ($assignments as $a) {
                 $b = $this->fees->balance($a);
-                $net += $b['net']; $settled += $b['settled']; $due += $b['due'];
+                $net += $b['net'];
+                $settled += $b['settled'];
+                $due += $b['due'];
             }
 
             if ($due <= 0) {
@@ -190,9 +204,9 @@ class ReportService
             $rows[] = [
                 'roll_no' => $r->roll_no,
                 'student' => $r->student,
-                'net'     => round($net, 2),
+                'net' => round($net, 2),
                 'settled' => round($settled, 2),
-                'due'     => round($due, 2),
+                'due' => round($due, 2),
             ];
         }
 
@@ -203,6 +217,7 @@ class ReportService
 
     /**
      * Wallet movements in a date range with credit/debit totals.
+     *
      * @return array{transactions:Collection, total_credit:float, total_debit:float}
      */
     public function walletReport(string $from, string $to): array
@@ -216,7 +231,7 @@ class ReportService
         return [
             'transactions' => $tx,
             'total_credit' => (float) $tx->where('type', 'credit')->sum('amount'),
-            'total_debit'  => (float) $tx->where('type', 'debit')->sum('amount'),
+            'total_debit' => (float) $tx->where('type', 'debit')->sum('amount'),
         ];
     }
 
@@ -224,6 +239,7 @@ class ReportService
 
     /**
      * Computed results for an exam/class/section, ranked by stored position.
+     *
      * @return Collection<int,ExamResult>
      */
     public function examResults(int $examId, int $classId, int $sectionId): Collection

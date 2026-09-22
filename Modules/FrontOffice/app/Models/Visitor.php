@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A visitor logbook entry. Year-scoped. */
 class Visitor extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'name', 'phone', 'purpose', 'to_meet', 'id_card', 'no_of_person',

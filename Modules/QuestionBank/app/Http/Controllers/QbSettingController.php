@@ -22,7 +22,7 @@ class QbSettingController extends Controller implements HasMiddleware
     {
         return view('questionbank::settings.edit', ['s' => [
             'qb_gemini_api_key' => $settings->get('qb_gemini_api_key', ''),
-            'qb_gemini_model'   => $settings->get('qb_gemini_model', 'gemini-2.0-flash'),
+            'qb_gemini_model' => $settings->get('qb_gemini_model', 'gemini-2.0-flash'),
         ]]);
     }
 
@@ -30,7 +30,7 @@ class QbSettingController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'qb_gemini_api_key' => ['nullable', 'string', 'max:255'],
-            'qb_gemini_model'   => ['required', 'string', 'max:100'],
+            'qb_gemini_model' => ['required', 'string', 'max:100'],
         ]);
 
         $settings->setMany($data, 'question_bank');

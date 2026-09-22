@@ -22,7 +22,7 @@ class DocumentPrintHistory
     /**
      * The last time each holder had this document type printed.
      *
-     * @return Collection<int,\Modules\Documents\Models\DocumentGenerationLog> keyed by holder id
+     * @return Collection<int,DocumentGenerationLog> keyed by holder id
      */
     public function lastPrintedFor(string $documentType, string $holderType, array $holderIds): Collection
     {
@@ -41,7 +41,7 @@ class DocumentPrintHistory
             ->get(['id', 'holder_ids', 'generated_at', 'generated_by', 'template_id']);
 
         $wanted = array_flip($holderIds);
-        $found  = [];
+        $found = [];
 
         foreach ($logs as $log) {
             foreach ((array) $log->holder_ids as $id) {

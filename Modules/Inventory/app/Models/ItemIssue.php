@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ItemIssue extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'item_id', 'item_store_id', 'issued_to', 'quantity',
@@ -18,7 +18,7 @@ class ItemIssue extends Model
     ];
 
     protected $casts = [
-        'issue_date'  => 'date',
+        'issue_date' => 'date',
         'return_date' => 'date',
         'is_returned' => 'boolean',
     ];

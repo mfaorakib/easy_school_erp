@@ -69,7 +69,7 @@ class DocumentTypeController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'       => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
     }

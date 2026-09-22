@@ -28,8 +28,8 @@ class StudentTransportController extends Controller implements HasMiddleware
     {
         return view('transport::students.index', [
             'hasStudents' => Student::where('is_active', true)->exists(),
-            'routes'      => TransportRoute::where('is_active', true)->orderBy('name')->get(),
-            'vehicles'    => Vehicle::where('is_active', true)->orderBy('vehicle_no')->get(),
+            'routes' => TransportRoute::where('is_active', true)->orderBy('name')->get(),
+            'vehicles' => Vehicle::where('is_active', true)->orderBy('vehicle_no')->get(),
             'assignments' => StudentTransport::with(['student', 'route', 'vehicle'])->paginate(20),
         ]);
     }
@@ -37,9 +37,9 @@ class StudentTransportController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'student_id'         => ['required', 'exists:students,id'],
+            'student_id' => ['required', 'exists:students,id'],
             'transport_route_id' => ['required', 'exists:transport_routes,id'],
-            'vehicle_id'         => ['nullable', 'exists:vehicles,id'],
+            'vehicle_id' => ['nullable', 'exists:vehicles,id'],
         ]);
 
         $this->service->assignStudent(

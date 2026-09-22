@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A phone call log entry. Year-scoped. */
 class PhoneCallLog extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const TYPE_INCOMING = 'incoming';
+
     public const TYPE_OUTGOING = 'outgoing';
 
     protected $fillable = [
@@ -21,7 +22,7 @@ class PhoneCallLog extends Model
     ];
 
     protected $casts = [
-        'call_date'           => 'date',
+        'call_date' => 'date',
         'next_follow_up_date' => 'date',
     ];
 }

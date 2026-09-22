@@ -22,7 +22,7 @@ class FeePaymentReceiptController extends Controller implements HasMiddleware
         $payment->load(['assignment.student', 'assignment.master.type', 'receiver']);
 
         return view('fees::payments.receipt', [
-            'payment'  => $payment,
+            'payment' => $payment,
             'template' => FeeReceiptTemplate::current(),
         ]);
     }

@@ -76,16 +76,16 @@ class ComplaintController extends Controller implements HasMiddleware
     {
         $request->validate([
             'complaint_type_id' => ['nullable', 'exists:complaint_types,id'],
-            'complainant_name'  => ['required', 'string', 'max:255'],
-            'phone'             => ['nullable', 'string', 'max:40'],
-            'source'            => ['nullable', 'string', 'max:255'],
+            'complainant_name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'source' => ['nullable', 'string', 'max:255'],
             // A record of something that already happened — a future date is a typo.
-            'complaint_date'    => ['required', 'date', 'before_or_equal:today'],
-            'description'       => ['nullable', 'string'],
-            'action_taken'      => ['nullable', 'string'],
-            'assigned_to'       => ['nullable', 'exists:staff,id'],
-            'status'            => ['required', 'in:open,in_progress,resolved'],
-            'attachment'        => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
+            'complaint_date' => ['required', 'date', 'before_or_equal:today'],
+            'description' => ['nullable', 'string'],
+            'action_taken' => ['nullable', 'string'],
+            'assigned_to' => ['nullable', 'exists:staff,id'],
+            'status' => ['required', 'in:open,in_progress,resolved'],
+            'attachment' => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
         ]);
 
         $data = $request->only(

@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A certificate template with a placeholder-driven HTML body. Not year-scoped. */
 class CertificateTemplate extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const HOLDER_STUDENT = 'student';
+
     public const HOLDER_STAFF = 'staff';
+
     public const HOLDER_GENERAL = 'general';
 
     protected $fillable = [

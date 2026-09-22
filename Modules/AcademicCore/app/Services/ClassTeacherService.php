@@ -2,7 +2,6 @@
 
 namespace Modules\AcademicCore\Services;
 
-use App\Core\Support\Context;
 use Illuminate\Support\Facades\DB;
 use Modules\AcademicCore\Models\ClassTeacherAssignment;
 use RuntimeException;
@@ -27,9 +26,9 @@ class ClassTeacherService
 
         return DB::transaction(function () use ($classId, $sectionId, $teacherIds) {
             $slot = ClassTeacherAssignment::create([
-                'class_id'   => $classId,
+                'class_id' => $classId,
                 'section_id' => $sectionId,
-                'is_active'  => true,
+                'is_active' => true,
             ]);
 
             $this->syncTeachers($slot, $teacherIds);

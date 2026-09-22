@@ -48,7 +48,7 @@ class ResultController extends Controller implements HasMiddleware
     public function mark(Request $request, OnlineExamAttempt $attempt, OnlineExamService $service)
     {
         $request->validate([
-            'marks'   => ['array'],
+            'marks' => ['array'],
             'marks.*' => ['nullable', 'numeric', 'min:0'],
         ]);
 

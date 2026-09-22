@@ -19,11 +19,11 @@ class DownloadCenterDatabaseSeeder extends Seeder
             ['title' => 'Class 1 Syllabus 2026'],
             [
                 'content_type_id' => $types['Syllabus']->id,
-                'description'     => 'Full-year syllabus for Class 1.',
-                'audiences'       => ['student', 'parent'],
-                'external_url'    => 'https://example.com/syllabus.pdf',
-                'publish_date'    => now()->toDateString(),
-                'is_published'    => true,
+                'description' => 'Full-year syllabus for Class 1.',
+                'audiences' => ['student', 'parent'],
+                'external_url' => 'https://example.com/syllabus.pdf',
+                'publish_date' => now()->toDateString(),
+                'is_published' => true,
             ],
         );
     }

@@ -43,12 +43,12 @@ class BiometricSyncService
                 $log = BiometricLog::firstOrCreate(
                     [
                         'biometric_device_id' => $device->id,
-                        'device_user_id'      => $entry['device_user_id'],
-                        'punch_time'          => $entry['timestamp']->format('Y-m-d H:i:s'),
+                        'device_user_id' => $entry['device_user_id'],
+                        'punch_time' => $entry['timestamp']->format('Y-m-d H:i:s'),
                     ],
                     [
                         'verify_mode' => $entry['status'] ?? null,
-                        'punch_type'  => $entry['punch'] ?? null,
+                        'punch_type' => $entry['punch'] ?? null,
                     ]
                 );
 
@@ -61,16 +61,16 @@ class BiometricSyncService
             $written = $this->writeAttendanceFromLogs($device);
 
             $device->update([
-                'last_synced_at'     => now(),
-                'last_sync_status'   => 'success',
-                'last_sync_message'  => "{$imported} new punch(es) imported.",
+                'last_synced_at' => now(),
+                'last_sync_status' => 'success',
+                'last_sync_message' => "{$imported} new punch(es) imported.",
             ]);
 
             return ['imported' => $imported, 'staff_written' => $written['staff'], 'students_written' => $written['students']];
         } catch (\Throwable $e) {
             $device->update([
-                'last_synced_at'    => now(),
-                'last_sync_status'  => 'error',
+                'last_synced_at' => now(),
+                'last_sync_status' => 'error',
                 'last_sync_message' => $e->getMessage(),
             ]);
             throw $e;
@@ -88,7 +88,7 @@ class BiometricSyncService
         if ($enrollment) {
             $log->update([
                 'enrollable_type' => $enrollment->enrollable_type,
-                'enrollable_id'   => $enrollment->enrollable_id,
+                'enrollable_id' => $enrollment->enrollable_id,
             ]);
         }
     }
@@ -105,7 +105,7 @@ class BiometricSyncService
             ->whereNull('enrollable_type')
             ->update([
                 'enrollable_type' => $enrollment->enrollable_type,
-                'enrollable_id'   => $enrollment->enrollable_id,
+                'enrollable_id' => $enrollment->enrollable_id,
             ]);
 
         return $this->writeAttendanceFromLogs();
@@ -132,9 +132,9 @@ class BiometricSyncService
                 $firstPunch = $dayLogs->sortBy('punch_time')->first()->punch_time;
 
                 $written = match ($type) {
-                    Staff::class   => $this->writeStaffAttendance((int) $id, $date, $firstPunch),
+                    Staff::class => $this->writeStaffAttendance((int) $id, $date, $firstPunch),
                     Student::class => $this->writeStudentAttendance((int) $id, $date, $firstPunch),
-                    default        => false,
+                    default => false,
                 };
 
                 // Mark processed either way — a skip means someone else's entry
@@ -158,7 +158,7 @@ class BiometricSyncService
                 ['staff_id' => $staffId, 'date' => $date],
                 [
                     'status' => $this->decideStatus($firstPunch, 'staff'),
-                    'note'   => 'Auto-marked from biometric device punch at '.$firstPunch->format('H:i'),
+                    'note' => 'Auto-marked from biometric device punch at '.$firstPunch->format('H:i'),
                 ]
             );
 
@@ -179,11 +179,11 @@ class BiometricSyncService
             $attendance = StudentAttendance::firstOrCreate(
                 ['student_id' => $studentId, 'date' => $date, 'subject_id' => null],
                 [
-                    'class_id'         => $record->class_id,
-                    'section_id'       => $record->section_id,
+                    'class_id' => $record->class_id,
+                    'section_id' => $record->section_id,
                     'academic_year_id' => $record->academic_year_id,
-                    'status'           => $this->decideStatus($firstPunch, 'student'),
-                    'note'             => 'Auto-marked from biometric device punch at '.$firstPunch->format('H:i'),
+                    'status' => $this->decideStatus($firstPunch, 'student'),
+                    'note' => 'Auto-marked from biometric device punch at '.$firstPunch->format('H:i'),
                 ]
             );
 

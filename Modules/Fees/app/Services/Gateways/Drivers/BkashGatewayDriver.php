@@ -30,23 +30,23 @@ class BkashGatewayDriver implements PaymentGatewayDriver
                 // pre-established payer agreement — the right mode here,
                 // since a guardian pays once per fee assignment rather than
                 // authorizing recurring charges.
-                'mode'                  => '0011',
+                'mode' => '0011',
                 // Required by bKash but merely an opaque reference on this
                 // flow (no wallet-number prefill needed) — the intent's own
                 // token keeps it unique without collecting the guardian's
                 // number up front.
-                'payerReference'        => $intent->token,
-                'amount'                => (string) $intent->amount,
-                'currency'              => 'BDT',
-                'intent'                => 'sale',
+                'payerReference' => $intent->token,
+                'amount' => (string) $intent->amount,
+                'currency' => 'BDT',
+                'intent' => 'sale',
                 'merchantInvoiceNumber' => $intent->token,
-                'callbackURL'           => URL::route('portal.pay.return', ['token' => $intent->token]),
+                'callbackURL' => URL::route('portal.pay.return', ['token' => $intent->token]),
             ])
             ->throw()->json();
 
         $intent->update([
             'gateway_reference' => $response['paymentID'] ?? null,
-            'gateway_payload'   => json_encode($response),
+            'gateway_payload' => json_encode($response),
         ]);
 
         return $response['bkashURL']
@@ -73,22 +73,22 @@ class BkashGatewayDriver implements PaymentGatewayDriver
         $success = ($response['transactionStatus'] ?? null) === 'Completed';
 
         return [
-            'success'           => $success,
+            'success' => $success,
             'gateway_reference' => $response['trxID'] ?? $paymentId,
-            'message'           => $success ? null : ($response['statusMessage'] ?? 'Payment not completed.'),
-            'raw'               => $response,
+            'message' => $success ? null : ($response['statusMessage'] ?? 'Payment not completed.'),
+            'raw' => $response,
         ];
     }
 
     private function grantToken(PaymentMethod $method): string
     {
         $response = Http::withHeaders([
-            'username'     => $method->configValue('username'),
-            'password'     => $method->configValue('password'),
+            'username' => $method->configValue('username'),
+            'password' => $method->configValue('password'),
             'Content-Type' => 'application/json',
-            'Accept'       => 'application/json',
+            'Accept' => 'application/json',
         ])->post($this->baseUrl($method).'/tokenized/checkout/token/grant', [
-            'app_key'    => $method->configValue('app_key'),
+            'app_key' => $method->configValue('app_key'),
             'app_secret' => $method->configValue('app_secret'),
         ])->throw()->json();
 
@@ -99,9 +99,9 @@ class BkashGatewayDriver implements PaymentGatewayDriver
     {
         return [
             'Authorization' => $token,
-            'X-APP-Key'     => $method->configValue('app_key'),
-            'Content-Type'  => 'application/json',
-            'Accept'        => 'application/json',
+            'X-APP-Key' => $method->configValue('app_key'),
+            'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
         ];
     }
 

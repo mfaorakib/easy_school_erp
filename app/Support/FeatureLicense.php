@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +29,7 @@ class FeatureLicense
     /** Sidebar group key => the feature that has to be licensed for it to show. */
     private const GATED_GROUPS = [
         'question_bank' => 'question_bank',
-        'biometric'     => 'biometric',
+        'biometric' => 'biometric',
     ];
 
     /** @var array<string,bool> */
@@ -87,7 +88,7 @@ class FeatureLicense
         // in UTC while a Bangladeshi school is six hours ahead, so an expiry
         // judged in UTC would keep a lapsed feature alive until 6am local the
         // following morning.
-        return \Illuminate\Support\Carbon::parse($row->expires_at, $this->schoolTimezone())
+        return Carbon::parse($row->expires_at, $this->schoolTimezone())
             ->endOfDay()
             ->isFuture();
     }

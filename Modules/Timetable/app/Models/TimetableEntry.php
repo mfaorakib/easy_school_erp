@@ -15,7 +15,7 @@ use Modules\HumanResource\Models\Staff;
 /** One cell of a class/section's weekly timetable. Year-scoped. */
 class TimetableEntry extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'class_id', 'section_id', 'day', 'class_period_id',

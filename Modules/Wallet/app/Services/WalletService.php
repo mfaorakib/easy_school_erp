@@ -48,12 +48,12 @@ class WalletService
             $fresh->save();
 
             return $fresh->transactions()->create([
-                'type'          => $type,
-                'amount'        => $amount,
+                'type' => $type,
+                'amount' => $amount,
                 'balance_after' => $fresh->balance,
-                'note'          => $note,
+                'note' => $note,
                 'transacted_on' => $date ?: now()->toDateString(),
-                'created_by'    => Auth::id(),
+                'created_by' => Auth::id(),
             ]);
         });
     }

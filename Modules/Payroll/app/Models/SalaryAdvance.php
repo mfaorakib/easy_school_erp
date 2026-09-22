@@ -11,7 +11,7 @@ use Modules\HumanResource\Models\Staff;
 
 class SalaryAdvance extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
 
@@ -25,10 +25,10 @@ class SalaryAdvance extends Model
     ];
 
     protected $casts = [
-        'amount'           => 'decimal:2',
+        'amount' => 'decimal:2',
         'recovered_amount' => 'decimal:2',
-        'requested_at'     => 'date',
-        'reviewed_at'      => 'datetime',
+        'requested_at' => 'date',
+        'reviewed_at' => 'datetime',
     ];
 
     public function staff(): BelongsTo

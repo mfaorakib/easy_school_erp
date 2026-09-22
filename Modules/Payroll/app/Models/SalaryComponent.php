@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** An earning or deduction line of a salary template. */
 class SalaryComponent extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const TYPE_EARNING = 'earning';
+
     public const TYPE_DEDUCTION = 'deduction';
 
     protected $fillable = ['salary_template_id', 'name', 'type', 'calc_type', 'value', 'position'];

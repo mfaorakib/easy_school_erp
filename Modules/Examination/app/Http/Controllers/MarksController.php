@@ -25,12 +25,12 @@ class MarksController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $examId    = $request->integer('exam_id') ?: null;
-        $classId   = $request->integer('class_id') ?: null;
+        $examId = $request->integer('exam_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
         $subjectId = $request->integer('subject_id') ?: null;
 
-        $roster   = [];
+        $roster = [];
         $schedule = null;
         $subjects = collect();
         if ($examId && $classId && $sectionId) {
@@ -38,36 +38,36 @@ class MarksController extends Controller implements HasMiddleware
                 ->where('section_id', $sectionId)->with('subject')->get();
             if ($subjectId) {
                 $schedule = $subjects->firstWhere('subject_id', $subjectId);
-                $roster   = $this->service->marksRoster($examId, $classId, $sectionId, $subjectId);
+                $roster = $this->service->marksRoster($examId, $classId, $sectionId, $subjectId);
             }
         }
 
         return view('examination::marks.index', [
-            'exams'     => Exam::active()->orderBy('name')->get(),
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'subjects'  => $subjects,
-            'examId'    => $examId,
-            'classId'   => $classId,
+            'exams' => Exam::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'subjects' => $subjects,
+            'examId' => $examId,
+            'classId' => $classId,
             'sectionId' => $sectionId,
             'subjectId' => $subjectId,
-            'schedule'  => $schedule,
-            'roster'    => $roster,
+            'schedule' => $schedule,
+            'roster' => $roster,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'exam_id'    => ['required', 'integer', 'exists:exams,id'],
-            'class_id'   => ['required', 'integer', 'exists:classes,id'],
+            'exam_id' => ['required', 'integer', 'exists:exams,id'],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
             'section_id' => ['required', 'integer', 'exists:sections,id'],
             'subject_id' => ['required', 'integer', 'exists:subjects,id'],
-            'marks'       => ['array'],
-            'marks.*'     => ['nullable', 'numeric'],
-            'practical'   => ['array'],
+            'marks' => ['array'],
+            'marks.*' => ['nullable', 'numeric'],
+            'practical' => ['array'],
             'practical.*' => ['nullable', 'numeric'],
-            'absent'      => ['array'],
+            'absent' => ['array'],
         ]);
 
         // The subject's full mark bounds every entered mark. Because the max is
@@ -86,8 +86,8 @@ class MarksController extends Controller implements HasMiddleware
         }
 
         $fullMark = (float) $schedule->full_mark;
-        $absent   = (array) $request->input('absent', []);
-        $errors   = [];
+        $absent = (array) $request->input('absent', []);
+        $errors = [];
         foreach ((array) $request->input('marks', []) as $studentId => $mark) {
             // Absent students, or blank cells, legitimately have no mark.
             if (! empty($absent[$studentId] ?? null) || $mark === null || $mark === '') {
@@ -121,9 +121,9 @@ class MarksController extends Controller implements HasMiddleware
         $rows = [];
         foreach ($request->input('marks', []) as $studentId => $mark) {
             $rows[$studentId] = [
-                'marks'     => $mark,
+                'marks' => $mark,
                 'practical' => $schedule->hasPractical() ? $request->input("practical.$studentId") : null,
-                'absent'    => ! empty($request->input("absent.$studentId")),
+                'absent' => ! empty($request->input("absent.$studentId")),
             ];
         }
 

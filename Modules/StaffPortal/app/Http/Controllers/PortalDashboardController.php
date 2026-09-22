@@ -4,10 +4,10 @@ namespace Modules\StaffPortal\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Modules\Attendance\Models\StaffAttendance;
 use Modules\HumanResource\Models\ResignationApplication;
 use Modules\Payroll\Models\Payslip;
 use Modules\Payroll\Models\SalaryAdvance;
-use Modules\Attendance\Models\StaffAttendance;
 use Modules\StaffPortal\Services\StaffPortalService;
 
 /**

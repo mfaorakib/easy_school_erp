@@ -78,10 +78,10 @@ class EnquiryController extends Controller implements HasMiddleware
     public function addFollowup(Request $request, AdmissionEnquiry $enquiry, FrontOfficeService $frontOffice)
     {
         $request->validate([
-            'follow_up_date'      => ['required', 'date'],
+            'follow_up_date' => ['required', 'date'],
             'next_follow_up_date' => ['nullable', 'date'],
-            'response'            => ['nullable', 'string'],
-            'note'                => ['nullable', 'string', 'max:255'],
+            'response' => ['nullable', 'string'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         $frontOffice->addFollowup($enquiry, $request->only('follow_up_date', 'next_follow_up_date', 'response', 'note'));
@@ -93,26 +93,26 @@ class EnquiryController extends Controller implements HasMiddleware
     {
         return [
             'classes' => SchoolClass::active()->orderBy('name')->get(),
-            'staff'   => Staff::where('is_active', true)->orderBy('full_name')->get(),
+            'staff' => Staff::where('is_active', true)->orderBy('full_name')->get(),
         ];
     }
 
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'name'                => ['required', 'string', 'max:255'],
-            'phone'               => ['nullable', 'string', 'max:40'],
-            'email'               => ['nullable', 'email'],
-            'address'             => ['nullable', 'string', 'max:255'],
-            'description'         => ['nullable', 'string'],
-            'class_id'            => ['nullable', 'exists:classes,id'],
-            'source'              => ['nullable', 'string', 'max:255'],
-            'no_of_child'         => ['nullable', 'integer', 'min:1'],
-            'enquiry_date'        => ['required', 'date', 'before_or_equal:today'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'class_id' => ['nullable', 'exists:classes,id'],
+            'source' => ['nullable', 'string', 'max:255'],
+            'no_of_child' => ['nullable', 'integer', 'min:1'],
+            'enquiry_date' => ['required', 'date', 'before_or_equal:today'],
             'next_follow_up_date' => ['nullable', 'date'],
-            'assigned_to'         => ['nullable', 'exists:staff,id'],
-            'status'              => ['required', 'in:active,won,lost'],
-            'note'                => ['nullable', 'string', 'max:255'],
+            'assigned_to' => ['nullable', 'exists:staff,id'],
+            'status' => ['required', 'in:active,won,lost'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         if (empty($data['no_of_child'])) {

@@ -61,12 +61,12 @@ class NoticeController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'title'        => ['required', 'string', 'max:200'],
-            'description'  => ['nullable', 'string'],
-            'notice_date'  => ['required', 'date'],
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string'],
+            'notice_date' => ['required', 'date'],
             'publish_date' => ['nullable', 'date'],
-            'audiences'    => ['required', 'array', 'min:1'],
-            'audiences.*'  => ['in:all,admin,teacher,student,parent'],
+            'audiences' => ['required', 'array', 'min:1'],
+            'audiences.*' => ['in:all,admin,teacher,student,parent'],
             'is_published' => ['nullable', 'boolean'],
         ]);
     }

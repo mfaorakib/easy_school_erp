@@ -66,19 +66,19 @@ class FeeReceiptTemplateController extends Controller implements HasMiddleware
     private function data(Request $request): array
     {
         $request->validate([
-            'accent_color'         => ['nullable', 'string', 'max:7'],
-            'font_family'          => ['nullable', 'in:sans,serif,elegant'],
-            'footer_note'          => ['nullable', 'string', 'max:255'],
-            'signature_label'      => ['nullable', 'string', 'max:100'],
-            'logo'                 => ['nullable', 'image', 'max:2048'],
+            'accent_color' => ['nullable', 'string', 'max:7'],
+            'font_family' => ['nullable', 'in:sans,serif,elegant'],
+            'footer_note' => ['nullable', 'string', 'max:255'],
+            'signature_label' => ['nullable', 'string', 'max:100'],
+            'logo' => ['nullable', 'image', 'max:2048'],
         ]);
 
         return [
-            'accent_color'         => $request->input('accent_color') ?: '#0f766e',
-            'font_family'          => $request->input('font_family', 'sans'),
-            'footer_note'          => $request->input('footer_note'),
-            'signature_label'      => $request->input('signature_label'),
-            'show_signature_line'  => $request->boolean('show_signature_line'),
+            'accent_color' => $request->input('accent_color') ?: '#0f766e',
+            'font_family' => $request->input('font_family', 'sans'),
+            'footer_note' => $request->input('footer_note'),
+            'signature_label' => $request->input('signature_label'),
+            'show_signature_line' => $request->boolean('show_signature_line'),
         ];
     }
 
@@ -86,11 +86,11 @@ class FeeReceiptTemplateController extends Controller implements HasMiddleware
     {
         $payment = new FeePayment([
             'receipt_no' => 'SAMPLE-0001',
-            'amount'     => 1000,
-            'fine'       => 0,
-            'discount'   => 0,
-            'method'     => 'Cash',
-            'paid_on'    => now(),
+            'amount' => 1000,
+            'fine' => 0,
+            'discount' => 0,
+            'method' => 'Cash',
+            'paid_on' => now(),
         ]);
         $payment->id = 0;
         $payment->created_at = now();

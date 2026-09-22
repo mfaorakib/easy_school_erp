@@ -2,8 +2,8 @@
 
 namespace Modules\DownloadCenter\Providers;
 
-use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class DownloadCenterServiceProvider extends ModuleServiceProvider
 {
@@ -36,8 +36,8 @@ class DownloadCenterServiceProvider extends ModuleServiceProvider
 
     /**
      * Define module schedules.
-     * 
-     * @param $schedule
+     *
+     * @param  $schedule
      */
     // protected function configureSchedules(Schedule $schedule): void
     // {

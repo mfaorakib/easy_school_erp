@@ -25,10 +25,10 @@ class GroupManageController extends Controller implements HasMiddleware
     public function create()
     {
         return view('chat::groups.create', [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
             'subjects' => Subject::active()->orderBy('name')->get(),
-            'users'    => User::where('is_active', true)
+            'users' => User::where('is_active', true)
                 ->where('id', '!=', auth()->id())
                 ->orderBy('name')
                 ->get(),
@@ -38,14 +38,14 @@ class GroupManageController extends Controller implements HasMiddleware
     public function store(Request $request, ChatService $chat)
     {
         $request->validate([
-            'name'        => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:500'],
-            'type'        => ['required', 'in:open,admin_only'],
-            'class_id'    => ['nullable', 'exists:classes,id'],
-            'section_id'  => ['nullable', 'exists:sections,id'],
-            'subject_id'  => ['nullable', 'exists:subjects,id'],
-            'members'     => ['array'],
-            'members.*'   => ['exists:users,id'],
+            'type' => ['required', 'in:open,admin_only'],
+            'class_id' => ['nullable', 'exists:classes,id'],
+            'section_id' => ['nullable', 'exists:sections,id'],
+            'subject_id' => ['nullable', 'exists:subjects,id'],
+            'members' => ['array'],
+            'members.*' => ['exists:users,id'],
         ]);
 
         $group = $chat->createGroup(

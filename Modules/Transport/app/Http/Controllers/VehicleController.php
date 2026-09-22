@@ -59,12 +59,12 @@ class VehicleController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'vehicle_no'     => ['required', 'string', 'max:50'],
-            'model'          => ['nullable', 'string', 'max:150'],
-            'driver_name'    => ['nullable', 'string', 'max:150'],
-            'driver_phone'   => ['nullable', 'string', 'max:50'],
+            'vehicle_no' => ['required', 'string', 'max:50'],
+            'model' => ['nullable', 'string', 'max:150'],
+            'driver_name' => ['nullable', 'string', 'max:150'],
+            'driver_phone' => ['nullable', 'string', 'max:50'],
             'driver_license' => ['nullable', 'string', 'max:100'],
-            'capacity'       => ['nullable', 'integer', 'min:1'],
+            'capacity' => ['nullable', 'integer', 'min:1'],
         ]);
     }
 }

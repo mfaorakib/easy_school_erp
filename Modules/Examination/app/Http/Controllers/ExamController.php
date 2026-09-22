@@ -60,7 +60,7 @@ class ExamController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'         => ['required', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150'],
             'exam_type_id' => ['nullable', 'integer', 'exists:exam_types,id'],
         ]);
     }

@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A postal dispatch or receive record. Year-scoped. */
 class PostalRecord extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const TYPE_DISPATCH = 'dispatch';
+
     public const TYPE_RECEIVE = 'receive';
 
     protected $fillable = [

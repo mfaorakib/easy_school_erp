@@ -29,16 +29,16 @@ class TabulationSheetController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $examId    = $request->integer('exam_id') ?: null;
-        $classId   = $request->integer('class_id') ?: null;
+        $examId = $request->integer('exam_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
         return view('examination::tabulation-sheet.index', [
-            'exams'     => Exam::active()->orderBy('name')->get(),
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'examId'    => $examId,
-            'classId'   => $classId,
+            'exams' => Exam::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'examId' => $examId,
+            'classId' => $classId,
             'sectionId' => $sectionId,
         ]);
     }
@@ -48,12 +48,12 @@ class TabulationSheetController extends Controller implements HasMiddleware
         $sheet = $this->service->tabulationSheet($exam->id, $classId, $sectionId);
 
         return view('examination::tabulation-sheet.show', [
-            'exam'      => $exam,
-            'classId'   => $classId,
+            'exam' => $exam,
+            'classId' => $classId,
             'sectionId' => $sectionId,
             'schoolClass' => SchoolClass::find($classId),
-            'section'   => Section::find($sectionId),
-            'sheet'     => $sheet,
+            'section' => Section::find($sectionId),
+            'sheet' => $sheet,
         ]);
     }
 }

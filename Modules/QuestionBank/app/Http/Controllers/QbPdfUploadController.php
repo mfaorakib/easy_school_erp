@@ -42,27 +42,27 @@ class QbPdfUploadController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'qb_chapter_id'   => ['required', 'exists:qb_chapters,id'],
-            'file'            => ['required', 'file', 'mimes:pdf', 'max:10240'],
-            'question_type'   => ['required', 'in:mcq,theory,mixed'],
+            'qb_chapter_id' => ['required', 'exists:qb_chapters,id'],
+            'file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+            'question_type' => ['required', 'in:mcq,theory,mixed'],
             'requested_count' => ['required', 'integer', 'min:1', 'max:30'],
-            'difficulty'      => ['required', 'in:easy,medium,hard,mixed'],
+            'difficulty' => ['required', 'in:easy,medium,hard,mixed'],
         ]);
 
         $chapter = QbChapter::findOrFail($data['qb_chapter_id']);
         $path = $request->file('file')->store('question-bank-pdfs');
 
         $upload = QbPdfUpload::create([
-            'class_id'          => $chapter->class_id,
-            'subject_id'        => $chapter->subject_id,
-            'qb_chapter_id'     => $chapter->id,
-            'file_path'         => $path,
+            'class_id' => $chapter->class_id,
+            'subject_id' => $chapter->subject_id,
+            'qb_chapter_id' => $chapter->id,
+            'file_path' => $path,
             'original_filename' => $request->file('file')->getClientOriginalName(),
-            'question_type'     => $data['question_type'],
-            'requested_count'   => $data['requested_count'],
-            'difficulty'        => $data['difficulty'],
-            'status'            => 'pending',
-            'created_by'        => auth()->id(),
+            'question_type' => $data['question_type'],
+            'requested_count' => $data['requested_count'],
+            'difficulty' => $data['difficulty'],
+            'status' => 'pending',
+            'created_by' => auth()->id(),
         ]);
 
         GenerateQuestionsFromPdfJob::dispatch($upload->id);
@@ -73,7 +73,7 @@ class QbPdfUploadController extends Controller implements HasMiddleware
     public function show(QbPdfUpload $upload)
     {
         return view('questionbank::uploads.show', [
-            'upload'    => $upload->load(['schoolClass', 'subject', 'chapter']),
+            'upload' => $upload->load(['schoolClass', 'subject', 'chapter']),
             'questions' => $upload->questions()->with('options')->orderBy('id')->get(),
         ]);
     }

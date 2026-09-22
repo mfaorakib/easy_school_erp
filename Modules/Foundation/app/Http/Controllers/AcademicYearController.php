@@ -45,10 +45,10 @@ class AcademicYearController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'title'      => ['required', 'string', 'max:50'],
-            'year'       => ['required', 'integer', 'min:2000', 'max:2100', 'unique:academic_years,year'],
+            'title' => ['required', 'string', 'max:50'],
+            'year' => ['required', 'integer', 'min:2000', 'max:2100', 'unique:academic_years,year'],
             'start_date' => ['required', 'date'],
-            'end_date'   => ['required', 'date', 'after:start_date'],
+            'end_date' => ['required', 'date', 'after:start_date'],
         ]);
 
         $year = $this->service->create($data, activate: false);

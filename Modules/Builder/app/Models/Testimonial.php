@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A testimonial / review shown on the public site. */
 class Testimonial extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'name', 'designation', 'organization', 'photo_path', 'quote', 'rating', 'position', 'is_active',

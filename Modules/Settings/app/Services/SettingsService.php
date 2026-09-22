@@ -34,7 +34,7 @@ class SettingsService
                 ['key' => $key],
                 [
                     'group' => $group,
-                    'type'  => $isArray ? 'json' : 'string',
+                    'type' => $isArray ? 'json' : 'string',
                     'value' => $isArray ? json_encode(array_values($value)) : $value,
                 ],
             );

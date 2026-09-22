@@ -61,15 +61,15 @@ class PeriodController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'name'       => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'start_time' => ['required', 'date_format:H:i'],
-            'end_time'   => ['required', 'date_format:H:i', 'after:start_time'],
-            'position'   => ['nullable', 'integer', 'min:0'],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'position' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $data['is_break']  = $request->boolean('is_break');
+        $data['is_break'] = $request->boolean('is_break');
         $data['is_active'] = $request->boolean('is_active');
-        $data['position']  = $request->input('position', 0);
+        $data['position'] = $request->input('position', 0);
 
         return $data;
     }

@@ -26,10 +26,10 @@ class ManualGatewayDriver implements PaymentGatewayDriver
     public function verify(FeePaymentIntent $intent, PaymentMethod $method, Request $request): array
     {
         return [
-            'success'           => false,
+            'success' => false,
             'gateway_reference' => null,
-            'message'           => 'This payment method requires manual confirmation by school staff.',
-            'raw'               => [],
+            'message' => 'This payment method requires manual confirmation by school staff.',
+            'raw' => [],
         ];
     }
 }

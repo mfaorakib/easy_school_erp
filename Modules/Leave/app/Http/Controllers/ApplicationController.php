@@ -57,11 +57,11 @@ class ApplicationController extends Controller implements HasMiddleware
     public function store(Request $request, LeaveService $leave)
     {
         $data = $request->validate([
-            'staff_id'      => ['required', 'exists:staff,id'],
+            'staff_id' => ['required', 'exists:staff,id'],
             'leave_type_id' => ['required', 'exists:leave_types,id'],
-            'from_date'     => ['required', 'date'],
-            'to_date'       => ['required', 'date', 'after_or_equal:from_date'],
-            'reason'        => ['nullable', 'string', 'max:500'],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         // Re-checked server-side: the dropdown above is not a security control,

@@ -17,7 +17,7 @@ use Modules\AcademicCore\Models\Student;
  */
 class StudentFine extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'student_id', 'academic_year_id', 'receipt_no', 'reason', 'amount',
@@ -25,8 +25,8 @@ class StudentFine extends Model
     ];
 
     protected $casts = [
-        'amount'       => 'decimal:2',
-        'fine_date'    => 'date',
+        'amount' => 'decimal:2',
+        'fine_date' => 'date',
         'is_collected' => 'boolean',
         'collected_at' => 'datetime',
     ];

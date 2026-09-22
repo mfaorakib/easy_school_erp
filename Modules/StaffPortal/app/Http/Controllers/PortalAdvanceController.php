@@ -13,9 +13,7 @@ use Modules\StaffPortal\Services\StaffPortalService;
 /** Staff self-service — submit and track my own salary advance requests. */
 class PortalAdvanceController extends Controller
 {
-    public function __construct(protected StaffPortalService $portal)
-    {
-    }
+    public function __construct(protected StaffPortalService $portal) {}
 
     public function index(Request $request, SalaryAdvanceService $service): View
     {

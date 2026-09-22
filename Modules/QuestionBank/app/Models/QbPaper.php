@@ -17,8 +17,8 @@ class QbPaper extends Model
     protected $fillable = ['name', 'exam_date', 'class_id', 'subject_id', 'total_marks', 'duration_minutes', 'instructions', 'created_by'];
 
     protected $casts = [
-        'exam_date'        => 'date',
-        'total_marks'      => 'integer',
+        'exam_date' => 'date',
+        'total_marks' => 'integer',
         'duration_minutes' => 'integer',
     ];
 

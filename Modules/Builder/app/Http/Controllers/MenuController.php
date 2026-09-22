@@ -35,19 +35,19 @@ class MenuController extends Controller implements HasMiddleware
     public function addItem(Request $request, CmsMenu $menu)
     {
         $request->validate([
-            'label'        => ['required', 'string', 'max:120'],
-            'page_id'      => ['nullable', 'exists:cms_pages,id'],
-            'url'          => ['nullable', 'string', 'max:255'],
+            'label' => ['required', 'string', 'max:120'],
+            'page_id' => ['nullable', 'exists:cms_pages,id'],
+            'url' => ['nullable', 'string', 'max:255'],
             'open_new_tab' => ['nullable', 'boolean'],
         ]);
 
         $position = (int) $menu->items()->max('position') + 1;
 
         $menu->items()->create([
-            'label'        => $request->label,
-            'page_id'      => $request->page_id ?: null,
-            'url'          => $request->url ?: null,
-            'position'     => $position,
+            'label' => $request->label,
+            'page_id' => $request->page_id ?: null,
+            'url' => $request->url ?: null,
+            'position' => $position,
             'open_new_tab' => $request->boolean('open_new_tab'),
         ]);
 
@@ -57,16 +57,16 @@ class MenuController extends Controller implements HasMiddleware
     public function updateItem(Request $request, CmsMenuItem $item)
     {
         $request->validate([
-            'label'        => ['required', 'string', 'max:120'],
-            'page_id'      => ['nullable', 'exists:cms_pages,id'],
-            'url'          => ['nullable', 'string', 'max:255'],
+            'label' => ['required', 'string', 'max:120'],
+            'page_id' => ['nullable', 'exists:cms_pages,id'],
+            'url' => ['nullable', 'string', 'max:255'],
             'open_new_tab' => ['nullable', 'boolean'],
         ]);
 
         $item->update([
-            'label'        => $request->label,
-            'page_id'      => $request->page_id ?: null,
-            'url'          => $request->url ?: null,
+            'label' => $request->label,
+            'page_id' => $request->page_id ?: null,
+            'url' => $request->url ?: null,
             'open_new_tab' => $request->boolean('open_new_tab'),
         ]);
 

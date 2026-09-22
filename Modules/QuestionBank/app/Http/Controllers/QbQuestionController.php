@@ -40,10 +40,10 @@ class QbQuestionController extends Controller implements HasMiddleware
 
         return view('questionbank::questions.index', [
             'questions' => $questions,
-            'chapters'  => QbChapter::with(['schoolClass', 'subject'])->orderBy('name')->get(),
+            'chapters' => QbChapter::with(['schoolClass', 'subject'])->orderBy('name')->get(),
             'chapterId' => $chapterId,
-            'type'      => $type,
-            'status'    => $status,
+            'type' => $type,
+            'status' => $status,
         ]);
     }
 
@@ -63,11 +63,11 @@ class QbQuestionController extends Controller implements HasMiddleware
 
         $question = QbQuestion::create([
             ...$data,
-            'class_id'    => $chapter->class_id,
-            'subject_id'  => $chapter->subject_id,
-            'source'      => 'manual',
+            'class_id' => $chapter->class_id,
+            'subject_id' => $chapter->subject_id,
+            'source' => 'manual',
             'is_approved' => true,
-            'created_by'  => auth()->id(),
+            'created_by' => auth()->id(),
         ]);
 
         $this->saveOptions($request, $question);
@@ -127,9 +127,9 @@ class QbQuestionController extends Controller implements HasMiddleware
             }
             QbQuestionOption::create([
                 'qb_question_id' => $question->id,
-                'option_text'    => $optionText,
-                'is_correct'     => $i === $correctIndex,
-                'position'       => $i,
+                'option_text' => $optionText,
+                'is_correct' => $i === $correctIndex,
+                'position' => $i,
             ]);
         }
     }
@@ -138,10 +138,10 @@ class QbQuestionController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'qb_chapter_id' => ['required', 'exists:qb_chapters,id'],
-            'type'          => ['required', 'in:mcq,true_false,theory'],
+            'type' => ['required', 'in:mcq,true_false,theory'],
             'question_text' => ['required', 'string'],
-            'marks'         => ['required', 'integer', 'min:1', 'max:100'],
-            'difficulty'    => ['required', 'in:easy,medium,hard'],
+            'marks' => ['required', 'integer', 'min:1', 'max:100'],
+            'difficulty' => ['required', 'in:easy,medium,hard'],
         ]);
 
         // The answer is always mandatory, but WHERE it comes from depends on
@@ -149,8 +149,8 @@ class QbQuestionController extends Controller implements HasMiddleware
         // correct", not a separately-typed field.
         match ($data['type']) {
             QbQuestion::TYPE_MCQ => $request->validate([
-                'options'              => ['required', 'array', 'min:2'],
-                'options.*'            => ['required', 'string', 'max:255'],
+                'options' => ['required', 'array', 'min:2'],
+                'options.*' => ['required', 'string', 'max:255'],
                 'correct_option_index' => ['required', 'integer', 'min:0'],
             ]),
             QbQuestion::TYPE_TRUE_FALSE => $request->validate([

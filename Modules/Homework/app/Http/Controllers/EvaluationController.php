@@ -25,8 +25,8 @@ class EvaluationController extends Controller implements HasMiddleware
         $homeworkId = $request->integer('homework_id') ?: null;
 
         $homeworks = Homework::with(['schoolClass', 'section', 'subject'])->latest()->get();
-        $homework  = $homeworkId ? Homework::find($homeworkId) : null;
-        $roster    = $homework ? $this->service->evaluationRoster($homework) : [];
+        $homework = $homeworkId ? Homework::find($homeworkId) : null;
+        $roster = $homework ? $this->service->evaluationRoster($homework) : [];
 
         return view('homework::evaluate.index', compact('homeworks', 'homework', 'roster'));
     }
@@ -35,9 +35,9 @@ class EvaluationController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'homework_id' => ['required', 'exists:homeworks,id'],
-            'complete'    => ['array'],
-            'marks'       => ['array'],
-            'comment'     => ['array'],
+            'complete' => ['array'],
+            'marks' => ['array'],
+            'comment' => ['array'],
         ]);
 
         $studentIds = array_unique(array_merge(
@@ -50,8 +50,8 @@ class EvaluationController extends Controller implements HasMiddleware
         foreach ($studentIds as $id) {
             $rows[$id] = [
                 'complete' => ! empty($request->input("complete.$id")),
-                'marks'    => $request->input("marks.$id"),
-                'comment'  => $request->input("comment.$id"),
+                'marks' => $request->input("marks.$id"),
+                'comment' => $request->input("comment.$id"),
             ];
         }
 

@@ -19,13 +19,13 @@ class StudentLeaveService
     public function apply(array $data): StudentLeaveApplication
     {
         return StudentLeaveApplication::create([
-            'student_id'    => $data['student_id'],
+            'student_id' => $data['student_id'],
             'leave_type_id' => $data['leave_type_id'],
-            'from_date'     => $data['from_date'],
-            'to_date'       => $data['to_date'],
-            'days'          => $this->dayCount($data['from_date'], $data['to_date']),
-            'reason'        => $data['reason'] ?? null,
-            'status'        => StudentLeaveApplication::STATUS_PENDING,
+            'from_date' => $data['from_date'],
+            'to_date' => $data['to_date'],
+            'days' => $this->dayCount($data['from_date'], $data['to_date']),
+            'reason' => $data['reason'] ?? null,
+            'status' => StudentLeaveApplication::STATUS_PENDING,
         ]);
     }
 
@@ -33,7 +33,7 @@ class StudentLeaveService
     public function review(StudentLeaveApplication $application, string $status, ?int $reviewerId, ?string $note = null): StudentLeaveApplication
     {
         $application->update([
-            'status'      => $status,
+            'status' => $status,
             'review_note' => $note,
             'reviewed_by' => $reviewerId,
         ]);

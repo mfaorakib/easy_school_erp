@@ -68,8 +68,8 @@ class LessonController extends Controller implements HasMiddleware
     private function formData(Lesson $lesson): array
     {
         return [
-            'lesson'   => $lesson,
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'lesson' => $lesson,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
             'subjects' => Subject::active()->orderBy('name')->get(),
             'teachers' => Staff::teachers()->get(),
@@ -79,11 +79,11 @@ class LessonController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'class_id'    => ['required', 'exists:classes,id'],
-            'section_id'  => ['required', 'exists:sections,id'],
-            'subject_id'  => ['required', 'exists:subjects,id'],
-            'teacher_id'  => ['nullable', 'exists:staff,id'],
-            'title'       => ['required', 'string', 'max:200'],
+            'class_id' => ['required', 'exists:classes,id'],
+            'section_id' => ['required', 'exists:sections,id'],
+            'subject_id' => ['required', 'exists:subjects,id'],
+            'teacher_id' => ['nullable', 'exists:staff,id'],
+            'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string'],
             'lesson_date' => ['nullable', 'date'],
         ]);

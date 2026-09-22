@@ -28,9 +28,9 @@ class ClassTeacherController extends Controller implements HasMiddleware
     public function index()
     {
         return view('academiccore::class_teachers.index', [
-            'classes'     => SchoolClass::active()->orderBy('name')->get(),
-            'sections'    => Section::active()->orderBy('name')->get(),
-            'teachers'    => Staff::teachers()->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'teachers' => Staff::teachers()->get(),
             'assignments' => ClassTeacherAssignment::with(['schoolClass', 'section', 'teachers'])->get(),
         ]);
     }
@@ -38,10 +38,10 @@ class ClassTeacherController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'class_id'    => ['required', 'integer', 'exists:classes,id'],
-            'section_id'  => ['required', 'integer', 'exists:sections,id'],
-            'teachers'    => ['required', 'array', 'min:1'],
-            'teachers.*'  => ['integer', 'exists:staff,id'],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'section_id' => ['required', 'integer', 'exists:sections,id'],
+            'teachers' => ['required', 'array', 'min:1'],
+            'teachers.*' => ['integer', 'exists:staff,id'],
         ]);
 
         try {

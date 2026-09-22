@@ -52,7 +52,7 @@ class OnlineExamService
      * Store a student's responses and auto-grade the objective ones.
      *
      * @param  array<int, array{options?: array, bool?: mixed, text?: ?string}>  $responses
-     *         keyed by question_bank_id
+     *                                                                                       keyed by question_bank_id
      */
     public function submitAttempt(OnlineExamAttempt $attempt, array $responses): OnlineExamAttempt
     {
@@ -65,11 +65,11 @@ class OnlineExamService
                 $response = $responses[$qid] ?? [];
 
                 $answer = new OnlineExamAnswer([
-                    'attempt_id'       => $attempt->id,
+                    'attempt_id' => $attempt->id,
                     'question_bank_id' => $qid,
                     'selected_options' => $question->isMcq() ? array_map('intval', (array) ($response['options'] ?? [])) : null,
-                    'bool_answer'      => $question->isTrueFalse() ? $this->toBool($response['bool'] ?? null) : null,
-                    'text_answer'      => $question->isFill() ? ($response['text'] ?? null) : null,
+                    'bool_answer' => $question->isTrueFalse() ? $this->toBool($response['bool'] ?? null) : null,
+                    'text_answer' => $question->isFill() ? ($response['text'] ?? null) : null,
                 ]);
 
                 if ($autoMark && $question->isAutoGradable()) {
@@ -81,7 +81,7 @@ class OnlineExamService
             }
 
             $attempt->update([
-                'status'       => OnlineExamAttempt::STATUS_SUBMITTED,
+                'status' => OnlineExamAttempt::STATUS_SUBMITTED,
                 'submitted_at' => now(),
             ]);
 
@@ -99,8 +99,8 @@ class OnlineExamService
 
         $answer->update([
             'obtain_marks' => $marks,
-            'is_correct'   => $marks >= $max && $max > 0,
-            'marked_by'    => $markedBy,
+            'is_correct' => $marks >= $max && $max > 0,
+            'marked_by' => $markedBy,
         ]);
 
         $this->recomputeTotal($answer->attempt->fresh('answers'));
@@ -140,7 +140,7 @@ class OnlineExamService
 
         $attempt->update([
             'total_marks' => $total,
-            'status'      => $allGraded ? OnlineExamAttempt::STATUS_MARKED : OnlineExamAttempt::STATUS_SUBMITTED,
+            'status' => $allGraded ? OnlineExamAttempt::STATUS_MARKED : OnlineExamAttempt::STATUS_SUBMITTED,
         ]);
     }
 

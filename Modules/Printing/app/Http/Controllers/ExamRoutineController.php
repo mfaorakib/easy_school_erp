@@ -30,8 +30,8 @@ class ExamRoutineController extends Controller implements HasMiddleware
     public function index()
     {
         return view('printing::routine', [
-            'exams'    => Exam::with('type')->latest()->get(),
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'exams' => Exam::with('type')->latest()->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }
@@ -39,15 +39,15 @@ class ExamRoutineController extends Controller implements HasMiddleware
     public function generate(Request $request, ExamRoutineService $routine)
     {
         $request->validate([
-            'exam_id'    => ['required', 'exists:exams,id'],
-            'class_id'   => ['required', 'exists:classes,id'],
+            'exam_id' => ['required', 'exists:exams,id'],
+            'class_id' => ['required', 'exists:classes,id'],
             'section_id' => ['required', 'exists:sections,id'],
         ]);
 
         $data = [
-            'exam'     => Exam::with('type')->findOrFail($request->integer('exam_id')),
-            'class'    => SchoolClass::findOrFail($request->integer('class_id')),
-            'section'  => Section::findOrFail($request->integer('section_id')),
+            'exam' => Exam::with('type')->findOrFail($request->integer('exam_id')),
+            'class' => SchoolClass::findOrFail($request->integer('class_id')),
+            'section' => Section::findOrFail($request->integer('section_id')),
             'schedule' => $routine->forClass(
                 $request->integer('exam_id'),
                 $request->integer('class_id'),

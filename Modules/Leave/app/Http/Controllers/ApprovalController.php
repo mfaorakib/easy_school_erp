@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Modules\HumanResource\Models\Staff;
 use Modules\Leave\Models\LeaveApplication;
 use Modules\Leave\Services\LeaveService;
 
@@ -32,7 +33,7 @@ class ApprovalController extends Controller implements HasMiddleware
     public function review(Request $request, LeaveApplication $application, LeaveService $leave)
     {
         $request->validate([
-            'status'      => ['required', 'in:approved,rejected'],
+            'status' => ['required', 'in:approved,rejected'],
             'review_note' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -43,12 +44,12 @@ class ApprovalController extends Controller implements HasMiddleware
         }
 
         return redirect()->route('leave.approvals.index')
-            ->with('status', 'Application ' . $request->status . '.');
+            ->with('status', 'Application '.$request->status.'.');
     }
 
     public function balance(Request $request, LeaveService $leave)
     {
-        $staff = \Modules\HumanResource\Models\Staff::where('is_active', true)
+        $staff = Staff::where('is_active', true)
             ->orderBy('full_name')
             ->get();
 

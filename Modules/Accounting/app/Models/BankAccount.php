@@ -2,8 +2,8 @@
 
 namespace Modules\Accounting\Models;
 
-use App\Core\Concerns\StampsAcademicYear;
 use App\Core\Concerns\LogsActivity;
+use App\Core\Concerns\StampsAcademicYear;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class BankAccount extends Model
 {
-    use StampsAcademicYear, SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes, StampsAcademicYear;
 
     protected $fillable = [
         'bank_name', 'account_name', 'account_number', 'account_type',
@@ -25,7 +25,7 @@ class BankAccount extends Model
 
     protected $casts = [
         'opening_balance' => 'decimal:2',
-        'is_active'       => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     public function transactions(): HasMany

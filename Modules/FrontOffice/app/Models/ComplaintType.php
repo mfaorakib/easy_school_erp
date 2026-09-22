@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A category of complaint. Year-scoped. */
 class ComplaintType extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['name', 'is_active', 'academic_year_id'];
 

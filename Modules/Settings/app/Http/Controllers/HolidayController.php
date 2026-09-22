@@ -61,9 +61,9 @@ class HolidayController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'title'       => ['required', 'string', 'max:255'],
-            'from_date'   => ['required', 'date'],
-            'to_date'     => ['required', 'date', 'after_or_equal:from_date'],
+            'title' => ['required', 'string', 'max:255'],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
     }

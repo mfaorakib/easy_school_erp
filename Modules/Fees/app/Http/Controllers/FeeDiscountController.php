@@ -59,10 +59,10 @@ class FeeDiscountController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:150'],
-            'code'        => ['nullable', 'string', 'max:50'],
+            'name' => ['required', 'string', 'max:150'],
+            'code' => ['nullable', 'string', 'max:50'],
             'amount_type' => ['required', 'in:percentage,fixed'],
-            'amount'      => ['required', 'numeric', 'min:0'],
+            'amount' => ['required', 'numeric', 'min:0'],
         ]);
     }
 }

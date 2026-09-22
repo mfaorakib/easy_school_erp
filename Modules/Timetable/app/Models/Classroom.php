@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A physical room. Year-scoped. */
 class Classroom extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['room_no', 'capacity', 'is_active', 'academic_year_id'];
 

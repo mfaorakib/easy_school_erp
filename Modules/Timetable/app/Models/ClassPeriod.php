@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A time slot in the daily schedule. Year-scoped. */
 class ClassPeriod extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['name', 'start_time', 'end_time', 'is_break', 'position', 'is_active', 'academic_year_id'];
 

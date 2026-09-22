@@ -12,7 +12,7 @@ use Modules\HumanResource\Models\Staff;
 /** Assigns a salary template to a staff member. */
 class StaffSalary extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['staff_id', 'salary_template_id', 'academic_year_id'];
 

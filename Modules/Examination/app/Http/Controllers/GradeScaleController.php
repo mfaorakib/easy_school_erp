@@ -65,8 +65,8 @@ class GradeScaleController extends Controller implements HasMiddleware
     private function validated(Request $request, ?GradeScale $grade = null): array
     {
         $data = $request->validate([
-            'name'      => ['required', 'string', 'max:20', Rule::unique('grade_scales', 'name')->ignore($grade?->id)],
-            'gpa'       => ['required', 'numeric', 'min:0'],
+            'name' => ['required', 'string', 'max:20', Rule::unique('grade_scales', 'name')->ignore($grade?->id)],
+            'gpa' => ['required', 'numeric', 'min:0'],
             'mark_from' => ['required', 'numeric', 'min:0', 'max:100'],
             // gte:mark_from — a reversed range like 90..10 matches no mark at
             // all, so every result silently fell through to "no grade".

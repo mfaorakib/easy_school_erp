@@ -28,13 +28,13 @@ class EmailSettingController extends Controller implements HasMiddleware
     public function update(Request $request, SettingsService $settings)
     {
         $request->validate([
-            'mail_host'         => ['nullable', 'string', 'max:255'],
-            'mail_port'         => ['nullable', 'string', 'max:10'],
-            'mail_username'     => ['nullable', 'string', 'max:255'],
-            'mail_password'     => ['nullable', 'string', 'max:255'],
-            'mail_encryption'   => ['nullable', 'in:tls,ssl,none'],
+            'mail_host' => ['nullable', 'string', 'max:255'],
+            'mail_port' => ['nullable', 'string', 'max:10'],
+            'mail_username' => ['nullable', 'string', 'max:255'],
+            'mail_password' => ['nullable', 'string', 'max:255'],
+            'mail_encryption' => ['nullable', 'in:tls,ssl,none'],
             'mail_from_address' => ['nullable', 'email', 'max:255'],
-            'mail_from_name'    => ['nullable', 'string', 'max:255'],
+            'mail_from_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $settings->setMany($request->only(

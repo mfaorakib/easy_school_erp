@@ -37,12 +37,12 @@ class MailConfigurator
             $encryption = (string) $settings->get('mail_encryption', 'tls');
 
             config([
-                'mail.default'                 => 'smtp',
-                'mail.mailers.smtp.transport'  => 'smtp',
-                'mail.mailers.smtp.host'       => $host,
-                'mail.mailers.smtp.port'       => (int) ($settings->get('mail_port') ?: 587),
-                'mail.mailers.smtp.username'   => $settings->get('mail_username') ?: null,
-                'mail.mailers.smtp.password'   => $settings->get('mail_password') ?: null,
+                'mail.default' => 'smtp',
+                'mail.mailers.smtp.transport' => 'smtp',
+                'mail.mailers.smtp.host' => $host,
+                'mail.mailers.smtp.port' => (int) ($settings->get('mail_port') ?: 587),
+                'mail.mailers.smtp.username' => $settings->get('mail_username') ?: null,
+                'mail.mailers.smtp.password' => $settings->get('mail_password') ?: null,
                 // "none" is the UI's way of saying no TLS; Laravel expects null.
                 'mail.mailers.smtp.encryption' => $encryption === 'none' ? null : $encryption,
             ]);

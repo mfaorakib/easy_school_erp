@@ -20,6 +20,7 @@ use RuntimeException;
 class InventoryService
 {
     private const DEFAULT_PURCHASE_VOUCHER_FORMAT = 'PUR-{YYYY}-{SEQ:5}';
+
     private const DEFAULT_SALE_VOUCHER_FORMAT = 'SALE-{YYYY}-{SEQ:5}';
 
     public function __construct(
@@ -30,15 +31,15 @@ class InventoryService
     public function receive(array $data): ItemReceive
     {
         $receive = ItemReceive::create([
-            'item_id'       => $data['item_id'],
+            'item_id' => $data['item_id'],
             'item_store_id' => $data['item_store_id'] ?? null,
-            'supplier_id'   => $data['supplier_id'] ?? null,
-            'quantity'      => $data['quantity'],
-            'unit_price'    => $data['unit_price'] ?? 0,
-            'received_on'   => $data['received_on'] ?? now()->toDateString(),
-            'note'          => $data['note'] ?? null,
-            'received_by'   => Auth::id(),
-            'voucher_no'    => $this->generateVoucherNo('purchase'),
+            'supplier_id' => $data['supplier_id'] ?? null,
+            'quantity' => $data['quantity'],
+            'unit_price' => $data['unit_price'] ?? 0,
+            'received_on' => $data['received_on'] ?? now()->toDateString(),
+            'note' => $data['note'] ?? null,
+            'received_by' => Auth::id(),
+            'voucher_no' => $this->generateVoucherNo('purchase'),
         ]);
 
         $this->accounting->postFromSource(
@@ -97,14 +98,14 @@ class InventoryService
             }
 
             return ItemIssue::create([
-                'item_id'       => $item->id,
+                'item_id' => $item->id,
                 'item_store_id' => $data['item_store_id'] ?? null,
-                'issued_to'     => $data['issued_to'] ?? null,
-                'quantity'      => $data['quantity'],
-                'issue_date'    => $data['issue_date'] ?? now()->toDateString(),
-                'is_returned'   => false,
-                'note'          => $data['note'] ?? null,
-                'issued_by'     => Auth::id(),
+                'issued_to' => $data['issued_to'] ?? null,
+                'quantity' => $data['quantity'],
+                'issue_date' => $data['issue_date'] ?? now()->toDateString(),
+                'is_returned' => false,
+                'note' => $data['note'] ?? null,
+                'issued_by' => Auth::id(),
             ]);
         });
     }
@@ -121,17 +122,17 @@ class InventoryService
             }
 
             $sell = ItemSell::create([
-                'item_id'       => $item->id,
+                'item_id' => $item->id,
                 'item_store_id' => $data['item_store_id'] ?? null,
-                'sold_to'       => $data['sold_to'] ?? null,
-                'buyer_name'    => $data['buyer_name'] ?? null,
+                'sold_to' => $data['sold_to'] ?? null,
+                'buyer_name' => $data['buyer_name'] ?? null,
                 'buyer_contact' => $data['buyer_contact'] ?? null,
-                'quantity'      => $data['quantity'],
-                'unit_price'    => $data['unit_price'] ?? 0,
-                'sold_on'       => $data['sold_on'] ?? now()->toDateString(),
-                'note'          => $data['note'] ?? null,
-                'sold_by'       => Auth::id(),
-                'voucher_no'    => $this->generateVoucherNo('sale'),
+                'quantity' => $data['quantity'],
+                'unit_price' => $data['unit_price'] ?? 0,
+                'sold_on' => $data['sold_on'] ?? now()->toDateString(),
+                'note' => $data['note'] ?? null,
+                'sold_by' => Auth::id(),
+                'voucher_no' => $this->generateVoucherNo('sale'),
             ]);
 
             $this->accounting->postFromSource(
@@ -191,10 +192,10 @@ class InventoryService
     {
         if ($kind === 'purchase') {
             $pattern = $this->settings->get('inventory.purchase_voucher_format', self::DEFAULT_PURCHASE_VOUCHER_FORMAT);
-            $seq     = ItemReceive::withTrashed()->whereNotNull('voucher_no')->count() + 1;
+            $seq = ItemReceive::withTrashed()->whereNotNull('voucher_no')->count() + 1;
         } else {
             $pattern = $this->settings->get('inventory.sale_voucher_format', self::DEFAULT_SALE_VOUCHER_FORMAT);
-            $seq     = ItemSell::withTrashed()->whereNotNull('voucher_no')->count() + 1;
+            $seq = ItemSell::withTrashed()->whereNotNull('voucher_no')->count() + 1;
         }
 
         return IdPattern::format($pattern, (int) date('Y'), $seq);

@@ -61,7 +61,7 @@ class FeeGroupController extends Controller implements HasMiddleware
     private function validated(Request $request, ?FeeGroup $group = null): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:150', Rule::unique('fee_groups', 'name')->ignore($group?->id)],
+            'name' => ['required', 'string', 'max:150', Rule::unique('fee_groups', 'name')->ignore($group?->id)],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
     }

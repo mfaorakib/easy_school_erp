@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Modules\Admission\Models\AdmissionApplication;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
+use Modules\Admission\Models\AdmissionApplication;
 
 class AdminApplicationController extends Controller implements HasMiddleware
 {

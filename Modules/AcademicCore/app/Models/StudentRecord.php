@@ -18,8 +18,8 @@ class StudentRecord extends Model
     ];
 
     protected $casts = [
-        'is_default'  => 'boolean',
-        'is_promote'  => 'boolean',
+        'is_default' => 'boolean',
+        'is_promote' => 'boolean',
         'is_graduate' => 'boolean',
     ];
 

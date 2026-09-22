@@ -12,10 +12,12 @@ use Modules\HumanResource\Models\Staff;
 /** A logged complaint. Year-scoped. */
 class Complaint extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const STATUS_OPEN = 'open';
+
     public const STATUS_IN_PROGRESS = 'in_progress';
+
     public const STATUS_RESOLVED = 'resolved';
 
     protected $fillable = [

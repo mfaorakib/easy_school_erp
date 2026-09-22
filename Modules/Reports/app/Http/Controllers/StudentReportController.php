@@ -27,7 +27,7 @@ class StudentReportController extends Controller implements HasMiddleware
         $rows = $service->studentList($classId, $sectionId);
 
         return view('reports::students', compact('rows', 'classId', 'sectionId') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }
@@ -40,7 +40,7 @@ class StudentReportController extends Controller implements HasMiddleware
         $rows = $service->guardianList($classId, $sectionId);
 
         return view('reports::guardians', compact('rows', 'classId', 'sectionId') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }

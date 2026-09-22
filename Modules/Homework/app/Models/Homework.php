@@ -15,7 +15,7 @@ use Modules\HumanResource\Models\Staff;
 
 class Homework extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $table = 'homeworks';
 
@@ -25,8 +25,8 @@ class Homework extends Model
     ];
 
     protected $casts = [
-        'homework_date'    => 'date',
-        'submission_date'  => 'date',
+        'homework_date' => 'date',
+        'submission_date' => 'date',
         'evaluation_marks' => 'decimal:2',
     ];
 

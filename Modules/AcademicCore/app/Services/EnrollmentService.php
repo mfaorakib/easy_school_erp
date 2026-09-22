@@ -90,13 +90,13 @@ class EnrollmentService
             }
 
             $attributes = [
-                'student_id'       => $studentId,
-                'class_id'         => $classId,
-                'section_id'       => $sectionId,
+                'student_id' => $studentId,
+                'class_id' => $classId,
+                'section_id' => $sectionId,
                 'academic_year_id' => $yearId,
-                'roll_no'          => $rollNo,
-                'is_default'       => $isDefault,
-                'is_promote'       => $isPromote,
+                'roll_no' => $rollNo,
+                'is_default' => $isDefault,
+                'is_promote' => $isPromote,
             ];
 
             $record = $recordId

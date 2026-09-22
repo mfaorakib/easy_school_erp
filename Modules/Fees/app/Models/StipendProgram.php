@@ -26,7 +26,7 @@ class StipendProgram extends Model
 
     protected $casts = [
         'default_amount' => 'decimal:2',
-        'is_active'      => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     public function awards(): HasMany

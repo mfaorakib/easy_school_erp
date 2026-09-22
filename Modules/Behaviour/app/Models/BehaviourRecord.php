@@ -11,7 +11,7 @@ use Modules\AcademicCore\Models\Student;
 
 class BehaviourRecord extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'student_id', 'behaviour_type_id', 'incident_date', 'comment', 'points', 'academic_year_id', 'created_by',

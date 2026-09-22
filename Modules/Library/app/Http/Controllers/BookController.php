@@ -109,14 +109,14 @@ class BookController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'title'            => ['required', 'string', 'max:200'],
-            'author'           => ['nullable', 'string', 'max:150'],
-            'publisher'        => ['nullable', 'string', 'max:150'],
-            'isbn'             => ['nullable', 'string', 'max:50'],
+            'title' => ['required', 'string', 'max:200'],
+            'author' => ['nullable', 'string', 'max:150'],
+            'publisher' => ['nullable', 'string', 'max:150'],
+            'isbn' => ['nullable', 'string', 'max:50'],
             'book_category_id' => ['nullable', 'integer', 'exists:book_categories,id'],
-            'rack'             => ['nullable', 'string', 'max:50'],
-            'quantity'         => ['required', 'integer', 'min:1'],
-            'price'            => ['nullable', 'numeric', 'min:0'],
+            'rack' => ['nullable', 'string', 'max:50'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'price' => ['nullable', 'numeric', 'min:0'],
         ]);
     }
 }

@@ -20,7 +20,7 @@ use Modules\AcademicCore\Models\Subject;
  */
 class OnlineExam extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $table = 'online_exams';
 
@@ -31,8 +31,8 @@ class OnlineExam extends Model
     ];
 
     protected $casts = [
-        'exam_date'    => 'date',
-        'auto_mark'    => 'boolean',
+        'exam_date' => 'date',
+        'auto_mark' => 'boolean',
         'is_published' => 'boolean',
     ];
 

@@ -38,9 +38,9 @@ class AlumniController extends Controller implements HasMiddleware
             ->withQueryString();
 
         return view('alumni::alumni.index', [
-            'alumni'       => $alumni,
-            'search'       => $search,
-            'passingYear'  => $passingYear,
+            'alumni' => $alumni,
+            'search' => $search,
+            'passingYear' => $passingYear,
             'passingYears' => Alumnus::query()->distinct()->orderByDesc('passing_year')->pluck('passing_year'),
         ]);
     }
@@ -89,18 +89,18 @@ class AlumniController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'student_id'            => ['nullable', 'exists:students,id'],
-            'name'                  => ['required', 'string', 'max:200'],
-            'email'                 => ['nullable', 'email', 'max:200'],
-            'phone'                 => ['nullable', 'string', 'max:30'],
-            'address'               => ['nullable', 'string'],
-            'passing_year'          => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
-            'last_class'            => ['nullable', 'string', 'max:100'],
-            'current_occupation'    => ['nullable', 'string', 'max:150'],
-            'current_organization'  => ['nullable', 'string', 'max:150'],
-            'facebook_url'          => ['nullable', 'url', 'max:255'],
-            'linkedin_url'          => ['nullable', 'url', 'max:255'],
-            'bio'                   => ['nullable', 'string'],
+            'student_id' => ['nullable', 'exists:students,id'],
+            'name' => ['required', 'string', 'max:200'],
+            'email' => ['nullable', 'email', 'max:200'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string'],
+            'passing_year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
+            'last_class' => ['nullable', 'string', 'max:100'],
+            'current_occupation' => ['nullable', 'string', 'max:150'],
+            'current_organization' => ['nullable', 'string', 'max:150'],
+            'facebook_url' => ['nullable', 'url', 'max:255'],
+            'linkedin_url' => ['nullable', 'url', 'max:255'],
+            'bio' => ['nullable', 'string'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active', true);

@@ -2,6 +2,7 @@
 
 namespace Modules\Documents\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,13 +19,13 @@ class DocumentGenerationLog extends Model
     ];
 
     protected $casts = [
-        'holder_ids'   => 'array',
+        'holder_ids' => 'array',
         'generated_at' => 'datetime',
     ];
 
     public function generatedBy(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\User::class, 'generated_by');
+        return $this->belongsTo(User::class, 'generated_by');
     }
 
     public function template(): BelongsTo

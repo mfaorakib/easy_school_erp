@@ -48,10 +48,10 @@ class ProgressReportController extends Controller implements HasMiddleware
             ->first();
 
         return view('examination::progress-report.show', [
-            'exam'      => $exam,
-            'student'   => $student,
-            'record'    => $record,
-            'report'    => $report,
+            'exam' => $exam,
+            'student' => $student,
+            'record' => $record,
+            'report' => $report,
         ]);
     }
 }

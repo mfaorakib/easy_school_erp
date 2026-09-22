@@ -10,13 +10,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A school holiday (single day or range). Year-scoped. */
 class Holiday extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['title', 'from_date', 'to_date', 'description', 'academic_year_id'];
 
     protected $casts = [
         'from_date' => 'date',
-        'to_date'   => 'date',
+        'to_date' => 'date',
     ];
 
     public function days(): int

@@ -93,7 +93,7 @@ class OnlineExamController extends Controller implements HasMiddleware
     public function syncQuestions(Request $request, OnlineExam $exam, OnlineExamService $service)
     {
         $request->validate([
-            'question_ids'   => ['array'],
+            'question_ids' => ['array'],
             'question_ids.*' => ['exists:question_banks,id'],
         ]);
 
@@ -105,8 +105,8 @@ class OnlineExamController extends Controller implements HasMiddleware
     private function formData(OnlineExam $exam): array
     {
         return [
-            'exam'     => $exam,
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'exam' => $exam,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
             'subjects' => Subject::active()->orderBy('name')->get(),
         ];
@@ -115,17 +115,17 @@ class OnlineExamController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'class_id'         => ['required', 'exists:classes,id'],
-            'section_id'       => ['required', 'exists:sections,id'],
-            'subject_id'       => ['nullable', 'exists:subjects,id'],
-            'title'            => ['required', 'string', 'max:255'],
-            'exam_date'        => ['nullable', 'date'],
+            'class_id' => ['required', 'exists:classes,id'],
+            'section_id' => ['required', 'exists:sections,id'],
+            'subject_id' => ['nullable', 'exists:subjects,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'exam_date' => ['nullable', 'date'],
             // date_format stops a malformed time reaching MySQL as SQL 1292
             // (a 500); an exam sitting cannot end before it starts.
-            'start_time'       => ['nullable', 'date_format:H:i'],
-            'end_time'         => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
             'duration_minutes' => ['nullable', 'integer', 'min:0'],
-            'instruction'      => ['nullable', 'string'],
+            'instruction' => ['nullable', 'string'],
         ]);
     }
 }

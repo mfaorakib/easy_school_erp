@@ -28,9 +28,9 @@ class PaymentConfirmedForGuardian extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            'icon'  => 'fa-solid fa-circle-check',
+            'icon' => 'fa-solid fa-circle-check',
             'title' => __('ui.notif_payment_confirmed'),
-            'body'  => __('ui.notif_payment_confirmed_body', [
+            'body' => __('ui.notif_payment_confirmed_body', [
                 'amount' => number_format((float) $this->payment->amount + (float) $this->payment->fine, 0),
                 'receipt' => $this->payment->receipt_no,
             ]),

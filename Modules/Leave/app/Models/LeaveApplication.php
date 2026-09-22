@@ -13,10 +13,12 @@ use Modules\HumanResource\Models\Staff;
 /** A staff leave application. Year-scoped. */
 class LeaveApplication extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_REJECTED = 'rejected';
 
     protected $fillable = [
@@ -26,7 +28,7 @@ class LeaveApplication extends Model
 
     protected $casts = [
         'from_date' => 'date',
-        'to_date'   => 'date',
+        'to_date' => 'date',
     ];
 
     public function staff(): BelongsTo

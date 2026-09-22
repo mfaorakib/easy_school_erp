@@ -65,26 +65,26 @@ class IdCardTemplateController extends Controller implements HasMiddleware
     private function data(Request $request, ?IdCardTemplate $template = null): array
     {
         $request->validate([
-            'name'                  => ['required', 'string', 'max:255'],
-            'holder_type'           => ['required', 'in:student,staff'],
-            'title'                 => ['nullable', 'string', 'max:255'],
-            'background_color'      => ['required', 'string', 'max:20'],
-            'text_color'            => ['required', 'string', 'max:20'],
-            'orientation'           => ['required', 'in:portrait,landscape'],
-            'footer_text'           => ['nullable', 'string', 'max:255'],
-            'signature_label'       => ['nullable', 'string', 'max:100'],
-            'fields'                => ['array'],
-            'fields.*'              => ['string'],
-            'logo'                  => ['nullable', 'image', 'max:2048'],
-            'background_image'      => ['nullable', 'image', 'max:4096'],
-            'signature'             => ['nullable', 'image', 'max:2048'],
-            'back_title'            => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'holder_type' => ['required', 'in:student,staff'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'background_color' => ['required', 'string', 'max:20'],
+            'text_color' => ['required', 'string', 'max:20'],
+            'orientation' => ['required', 'in:portrait,landscape'],
+            'footer_text' => ['nullable', 'string', 'max:255'],
+            'signature_label' => ['nullable', 'string', 'max:100'],
+            'fields' => ['array'],
+            'fields.*' => ['string'],
+            'logo' => ['nullable', 'image', 'max:2048'],
+            'background_image' => ['nullable', 'image', 'max:4096'],
+            'signature' => ['nullable', 'image', 'max:2048'],
+            'back_title' => ['nullable', 'string', 'max:255'],
             'back_background_color' => ['nullable', 'string', 'max:20'],
-            'back_text_color'       => ['nullable', 'string', 'max:20'],
-            'back_fields'           => ['array'],
-            'back_fields.*'         => ['string'],
-            'back_note'             => ['nullable', 'string', 'max:1000'],
-            'back_footer_text'      => ['nullable', 'string', 'max:255'],
+            'back_text_color' => ['nullable', 'string', 'max:20'],
+            'back_fields' => ['array'],
+            'back_fields.*' => ['string'],
+            'back_note' => ['nullable', 'string', 'max:1000'],
+            'back_footer_text' => ['nullable', 'string', 'max:255'],
         ]);
 
         $data = $request->only(
@@ -109,9 +109,9 @@ class IdCardTemplateController extends Controller implements HasMiddleware
         $data['back_enabled'] = $request->boolean('back_enabled');
 
         $uploads = [
-            'logo'             => 'logo_path',
+            'logo' => 'logo_path',
             'background_image' => 'background_image_path',
-            'signature'        => 'signature_path',
+            'signature' => 'signature_path',
         ];
 
         foreach ($uploads as $field => $pathCol) {

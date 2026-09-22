@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A single menu entry. Resolves to a CMS page or an explicit url. */
 class CmsMenuItem extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['menu_id', 'label', 'url', 'page_id', 'parent_id', 'position', 'open_new_tab'];
 

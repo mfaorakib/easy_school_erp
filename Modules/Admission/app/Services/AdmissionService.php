@@ -28,8 +28,8 @@ class AdmissionService
     public function apply(array $data): AdmissionApplication
     {
         return AdmissionApplication::create($data + [
-            'reference_no'     => $this->uniqueReferenceNo(),
-            'status'           => AdmissionApplication::STATUS_PENDING,
+            'reference_no' => $this->uniqueReferenceNo(),
+            'status' => AdmissionApplication::STATUS_PENDING,
             'academic_year_id' => Context::academicYearId(),
         ]);
     }
@@ -51,24 +51,24 @@ class AdmissionService
         abort_if($application->status !== AdmissionApplication::STATUS_PENDING, 422, 'This application has already been reviewed.');
 
         $student = $this->admission->admit([
-            'first_name'          => $application->first_name,
-            'last_name'           => $application->last_name,
-            'gender_id'           => $application->gender_id,
-            'date_of_birth'       => $application->date_of_birth?->toDateString(),
-            'guardian_name'       => $application->guardian_name,
-            'guardian_mobile'     => $application->guardian_mobile,
-            'guardian_email'      => $application->guardian_email,
-            'guardian_relation'   => $application->guardian_relation,
-            'current_address'     => $application->present_address,
-            'class_id'            => $placement['class_id'] ?? $application->desired_class_id,
-            'section_id'          => $placement['section_id'],
-            'photo'               => $placement['photo'] ?? $application->photo_path,
+            'first_name' => $application->first_name,
+            'last_name' => $application->last_name,
+            'gender_id' => $application->gender_id,
+            'date_of_birth' => $application->date_of_birth?->toDateString(),
+            'guardian_name' => $application->guardian_name,
+            'guardian_mobile' => $application->guardian_mobile,
+            'guardian_email' => $application->guardian_email,
+            'guardian_relation' => $application->guardian_relation,
+            'current_address' => $application->present_address,
+            'class_id' => $placement['class_id'] ?? $application->desired_class_id,
+            'section_id' => $placement['section_id'],
+            'photo' => $placement['photo'] ?? $application->photo_path,
         ]);
 
         $application->update([
-            'status'      => AdmissionApplication::STATUS_CONFIRMED,
-            'student_id'  => $student->id,
-            'unique_id'   => $student->unique_id,
+            'status' => AdmissionApplication::STATUS_CONFIRMED,
+            'student_id' => $student->id,
+            'unique_id' => $student->unique_id,
             'reviewed_by' => $reviewer->id,
             'reviewed_at' => now(),
         ]);
@@ -78,10 +78,10 @@ class AdmissionService
         // application's files never touch student_documents.
         foreach ($application->documents as $document) {
             StudentDocument::create([
-                'student_id'       => $student->id,
+                'student_id' => $student->id,
                 'document_type_id' => $document->document_type_id,
-                'title'            => optional($document->type)->name ?? 'Document',
-                'file_path'        => $document->file_path,
+                'title' => optional($document->type)->name ?? 'Document',
+                'file_path' => $document->file_path,
             ]);
         }
 
@@ -93,10 +93,10 @@ class AdmissionService
         abort_if($application->status !== AdmissionApplication::STATUS_PENDING, 422, 'This application has already been reviewed.');
 
         $application->update([
-            'status'            => AdmissionApplication::STATUS_REJECTED,
-            'rejection_reason'  => $reason,
-            'reviewed_by'       => $reviewer->id,
-            'reviewed_at'       => now(),
+            'status' => AdmissionApplication::STATUS_REJECTED,
+            'rejection_reason' => $reason,
+            'reviewed_by' => $reviewer->id,
+            'reviewed_at' => now(),
         ]);
 
         return $application;

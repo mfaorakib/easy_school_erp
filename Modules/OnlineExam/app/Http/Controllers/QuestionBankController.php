@@ -88,8 +88,8 @@ class QuestionBankController extends Controller implements HasMiddleware
     {
         return [
             'question' => $question,
-            'groups'   => QuestionGroup::active()->orderBy('title')->get(),
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'groups' => QuestionGroup::active()->orderBy('title')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ];
     }
@@ -98,17 +98,17 @@ class QuestionBankController extends Controller implements HasMiddleware
     {
         return $request->validate([
             'question_group_id' => ['nullable', 'exists:question_groups,id'],
-            'class_id'          => ['nullable', 'exists:classes,id'],
-            'section_id'        => ['nullable', 'exists:sections,id'],
-            'type'              => ['required', 'in:mcq,truefalse,fill'],
-            'difficulty'        => ['required', 'in:easy,medium,hard'],
-            'question'          => ['required', 'string'],
-            'marks'             => ['required', 'numeric', 'min:0'],
-            'options'           => ['array'],
-            'options.*'         => ['nullable', 'string', 'max:500'],
-            'correct'           => ['array'],
-            'correct_bool'      => ['nullable', 'in:0,1'],
-            'answer_text'       => ['nullable', 'string'],
+            'class_id' => ['nullable', 'exists:classes,id'],
+            'section_id' => ['nullable', 'exists:sections,id'],
+            'type' => ['required', 'in:mcq,truefalse,fill'],
+            'difficulty' => ['required', 'in:easy,medium,hard'],
+            'question' => ['required', 'string'],
+            'marks' => ['required', 'numeric', 'min:0'],
+            'options' => ['array'],
+            'options.*' => ['nullable', 'string', 'max:500'],
+            'correct' => ['array'],
+            'correct_bool' => ['nullable', 'in:0,1'],
+            'answer_text' => ['nullable', 'string'],
         ]);
     }
 
@@ -139,25 +139,25 @@ class QuestionBankController extends Controller implements HasMiddleware
     private function fillModel(QuestionBank $question, Request $request, array $data): void
     {
         $question->question_group_id = $data['question_group_id'] ?? null;
-        $question->class_id          = $data['class_id'] ?? null;
-        $question->section_id        = $data['section_id'] ?? null;
-        $question->type              = $data['type'];
-        $question->difficulty        = $data['difficulty'];
-        $question->question          = $data['question'];
-        $question->marks             = $data['marks'];
+        $question->class_id = $data['class_id'] ?? null;
+        $question->section_id = $data['section_id'] ?? null;
+        $question->type = $data['type'];
+        $question->difficulty = $data['difficulty'];
+        $question->question = $data['question'];
+        $question->marks = $data['marks'];
 
         switch ($data['type']) {
             case 'mcq':
                 $question->correct_bool = null;
-                $question->answer_text  = null;
+                $question->answer_text = null;
                 break;
             case 'truefalse':
                 $question->correct_bool = (bool) ((int) $request->input('correct_bool'));
-                $question->answer_text  = null;
+                $question->answer_text = null;
                 break;
             case 'fill':
                 $question->correct_bool = null;
-                $question->answer_text  = $data['answer_text'] ?? null;
+                $question->answer_text = $data['answer_text'] ?? null;
                 break;
         }
     }
@@ -178,7 +178,7 @@ class QuestionBankController extends Controller implements HasMiddleware
             }
 
             $question->options()->create([
-                'title'      => trim((string) $title),
+                'title' => trim((string) $title),
                 'is_correct' => in_array((string) $i, $correct, true),
             ]);
         }

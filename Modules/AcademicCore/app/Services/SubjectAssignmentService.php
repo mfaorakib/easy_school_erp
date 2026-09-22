@@ -17,7 +17,7 @@ use Modules\AcademicCore\Models\SubjectAssignment;
  * Science group — leaving it null keeps the subject visible to every
  * student in the class+section, same as before this existed.
  *
- * @param array<int,array{subject_id:int, teacher_id:int|null, student_group_id:int|null}> $pairs
+ * @param  array<int,array{subject_id:int, teacher_id:int|null, student_group_id:int|null}>  $pairs
  */
 class SubjectAssignmentService
 {
@@ -30,6 +30,7 @@ class SubjectAssignmentService
                 foreach ($sectionIds as $sid) {
                     $this->insertPairs($classId, $sid, $pairs);
                 }
+
                 return;
             }
 
@@ -47,10 +48,10 @@ class SubjectAssignmentService
     {
         foreach ($pairs as $pair) {
             SubjectAssignment::create([
-                'class_id'         => $classId,
-                'section_id'       => $sectionId,
-                'subject_id'       => $pair['subject_id'],
-                'teacher_id'       => $pair['teacher_id'] ?? null,
+                'class_id' => $classId,
+                'section_id' => $sectionId,
+                'subject_id' => $pair['subject_id'],
+                'teacher_id' => $pair['teacher_id'] ?? null,
                 'student_group_id' => $pair['student_group_id'] ?? null,
             ]);
         }

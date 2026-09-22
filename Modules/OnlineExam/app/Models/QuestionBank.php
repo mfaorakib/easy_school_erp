@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 
@@ -20,10 +21,12 @@ use Modules\AcademicCore\Models\Section;
  */
 class QuestionBank extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const TYPE_MCQ = 'mcq';
+
     public const TYPE_TRUEFALSE = 'truefalse';
+
     public const TYPE_FILL = 'fill';
 
     protected $fillable = [
@@ -33,9 +36,9 @@ class QuestionBank extends Model
     ];
 
     protected $casts = [
-        'marks'        => 'decimal:2',
+        'marks' => 'decimal:2',
         'correct_bool' => 'boolean',
-        'is_active'    => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     public function group(): BelongsTo
@@ -92,6 +95,6 @@ class QuestionBank extends Model
 
     public function activityLabel(): string
     {
-        return \Illuminate\Support\Str::limit($this->question, 60);
+        return Str::limit($this->question, 60);
     }
 }

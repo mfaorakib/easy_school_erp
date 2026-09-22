@@ -39,7 +39,7 @@ class ProgressCardController extends Controller implements HasMiddleware
             : collect();
 
         return view('printing::progress', compact('classId', 'sectionId', 'students') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }
@@ -47,7 +47,7 @@ class ProgressCardController extends Controller implements HasMiddleware
     public function generate(Request $request, PrintService $print)
     {
         $request->validate([
-            'holder_ids'   => ['required', 'array', 'min:1'],
+            'holder_ids' => ['required', 'array', 'min:1'],
             'holder_ids.*' => ['integer'],
         ]);
 

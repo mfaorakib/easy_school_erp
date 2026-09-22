@@ -34,7 +34,7 @@ class ClassController extends Controller implements HasMiddleware
     public function create()
     {
         return view('academiccore::classes.form', [
-            'class'    => new SchoolClass,
+            'class' => new SchoolClass,
             'sections' => Section::active()->orderBy('name')->get(),
             'selected' => [],
         ]);
@@ -51,7 +51,7 @@ class ClassController extends Controller implements HasMiddleware
     public function edit(SchoolClass $class)
     {
         return view('academiccore::classes.form', [
-            'class'    => $class,
+            'class' => $class,
             'sections' => Section::active()->orderBy('name')->get(),
             'selected' => $class->classSections()->pluck('section_id')->all(),
         ]);
@@ -79,11 +79,11 @@ class ClassController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:100'],
-            'pass_mark'   => ['nullable', 'numeric', 'min:0'],
-            'position'    => ['nullable', 'integer', 'min:0'],
-            'sections'    => ['array'],
-            'sections.*'  => ['integer', 'exists:sections,id'],
+            'name' => ['required', 'string', 'max:100'],
+            'pass_mark' => ['nullable', 'numeric', 'min:0'],
+            'position' => ['nullable', 'integer', 'min:0'],
+            'sections' => ['array'],
+            'sections.*' => ['integer', 'exists:sections,id'],
         ]);
     }
 }

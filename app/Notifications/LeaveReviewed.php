@@ -26,10 +26,10 @@ class LeaveReviewed extends Notification implements ShouldQueue
         $status = $this->application->status;
 
         return [
-            'icon'  => $status === 'approved' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark',
+            'icon' => $status === 'approved' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark',
             'title' => $status === 'approved' ? __('ui.notif_leave_approved') : __('ui.notif_leave_rejected'),
-            'body'  => optional($this->application->type)->name,
-            'url'   => route('leave.applications.index'),
+            'body' => optional($this->application->type)->name,
+            'url' => route('leave.applications.index'),
         ];
     }
 

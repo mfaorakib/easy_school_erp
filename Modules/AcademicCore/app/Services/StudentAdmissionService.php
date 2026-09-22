@@ -38,7 +38,7 @@ class StudentAdmissionService
     public function admit(array $data): Student
     {
         return DB::transaction(function () use ($data) {
-            $yearId   = Context::academicYearId();
+            $yearId = Context::academicYearId();
             $fullName = trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? ''));
 
             $guardian = $this->resolveGuardian($data);
@@ -49,43 +49,43 @@ class StudentAdmissionService
             $uniqueId = $data['unique_id'] ?? $this->generateUniqueId();
 
             $user = User::create([
-                'name'      => $fullName,
-                'username'  => $this->uniqueUsername($data['mobile'] ?? $data['email'] ?? (string) $admissionNo),
-                'email'     => $data['email'] ?? null,
-                'phone'     => $data['mobile'] ?? null,
-                'password'  => Hash::make(self::DEFAULT_PASSWORD),
+                'name' => $fullName,
+                'username' => $this->uniqueUsername($data['mobile'] ?? $data['email'] ?? (string) $admissionNo),
+                'email' => $data['email'] ?? null,
+                'phone' => $data['mobile'] ?? null,
+                'password' => Hash::make(self::DEFAULT_PASSWORD),
                 'is_active' => true,
             ]);
             $user->assignRole(Role::Student->value);
 
             $student = Student::create([
-                'user_id'             => $user->id,
-                'guardian_id'         => $guardian?->id,
-                'admission_no'        => $admissionNo,
-                'unique_id'           => $uniqueId,
-                'admission_date'      => $data['admission_date'] ?? now()->toDateString(),
-                'first_name'          => $data['first_name'],
-                'last_name'           => $data['last_name'] ?? null,
-                'full_name'           => $fullName,
-                'gender_id'           => $data['gender_id'] ?? null,
-                'religion_id'         => $data['religion_id'] ?? null,
-                'blood_group_id'      => $data['blood_group_id'] ?? null,
-                'date_of_birth'       => $data['date_of_birth'] ?? null,
-                'email'               => $data['email'] ?? null,
-                'mobile'              => $data['mobile'] ?? null,
-                'photo'               => $data['photo'] ?? null,
+                'user_id' => $user->id,
+                'guardian_id' => $guardian?->id,
+                'admission_no' => $admissionNo,
+                'unique_id' => $uniqueId,
+                'admission_date' => $data['admission_date'] ?? now()->toDateString(),
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'] ?? null,
+                'full_name' => $fullName,
+                'gender_id' => $data['gender_id'] ?? null,
+                'religion_id' => $data['religion_id'] ?? null,
+                'blood_group_id' => $data['blood_group_id'] ?? null,
+                'date_of_birth' => $data['date_of_birth'] ?? null,
+                'email' => $data['email'] ?? null,
+                'mobile' => $data['mobile'] ?? null,
+                'photo' => $data['photo'] ?? null,
                 'student_category_id' => $data['student_category_id'] ?? null,
-                'student_group_id'    => $data['student_group_id'] ?? null,
-                'admission_year_id'   => $yearId,
-                'is_active'           => true,
+                'student_group_id' => $data['student_group_id'] ?? null,
+                'admission_year_id' => $yearId,
+                'is_active' => true,
             ]);
 
             $this->enrollment->enroll(
                 studentId: $student->id,
-                classId:   $data['class_id'],
+                classId: $data['class_id'],
                 sectionId: $data['section_id'],
-                yearId:    $yearId,
-                rollNo:    $data['roll_no'] ?? null,
+                yearId: $yearId,
+                rollNo: $data['roll_no'] ?? null,
                 isDefault: true,
                 isPromote: false,
             );
@@ -110,21 +110,21 @@ class StudentAdmissionService
             $fullName = trim(($data['first_name'] ?? $student->first_name).' '.($data['last_name'] ?? $student->last_name));
 
             $student->update([
-                'first_name'           => $data['first_name'] ?? $student->first_name,
-                'last_name'            => $data['last_name'] ?? null,
-                'full_name'            => $fullName,
-                'gender_id'            => $data['gender_id'] ?? null,
-                'date_of_birth'        => $data['date_of_birth'] ?? null,
-                'email'                => $data['email'] ?? null,
-                'mobile'               => $data['mobile'] ?? null,
-                'photo'                => $data['photo'] ?? $student->photo,
-                'student_category_id'  => $data['student_category_id'] ?? null,
-                'student_group_id'     => $data['student_group_id'] ?? null,
+                'first_name' => $data['first_name'] ?? $student->first_name,
+                'last_name' => $data['last_name'] ?? null,
+                'full_name' => $fullName,
+                'gender_id' => $data['gender_id'] ?? null,
+                'date_of_birth' => $data['date_of_birth'] ?? null,
+                'email' => $data['email'] ?? null,
+                'mobile' => $data['mobile'] ?? null,
+                'photo' => $data['photo'] ?? $student->photo,
+                'student_category_id' => $data['student_category_id'] ?? null,
+                'student_group_id' => $data['student_group_id'] ?? null,
             ]);
 
             if ($student->user) {
                 $student->user->update([
-                    'name'  => $fullName,
+                    'name' => $fullName,
                     'email' => $data['email'] ?? $student->user->email,
                     'phone' => $data['mobile'] ?? $student->user->phone,
                 ]);
@@ -132,9 +132,9 @@ class StudentAdmissionService
 
             if ($student->guardian && (isset($data['guardian_name']) || isset($data['guardian_mobile']) || isset($data['guardian_email']) || isset($data['guardian_relation']))) {
                 $student->guardian->update(array_filter([
-                    'guardian_name'     => $data['guardian_name'] ?? null,
-                    'guardian_mobile'   => $data['guardian_mobile'] ?? null,
-                    'guardian_email'    => $data['guardian_email'] ?? null,
+                    'guardian_name' => $data['guardian_name'] ?? null,
+                    'guardian_mobile' => $data['guardian_mobile'] ?? null,
+                    'guardian_email' => $data['guardian_email'] ?? null,
                     'guardian_relation' => $data['guardian_relation'] ?? null,
                 ], fn ($v) => $v !== null));
             }
@@ -150,13 +150,13 @@ class StudentAdmissionService
                 if ($record) {
                     $this->enrollment->enroll(
                         studentId: $student->id,
-                        classId:   (int) $record->class_id,
+                        classId: (int) $record->class_id,
                         sectionId: (int) $record->section_id,
-                        yearId:    (int) $record->academic_year_id,
-                        rollNo:    (int) $data['roll_no'],
+                        yearId: (int) $record->academic_year_id,
+                        rollNo: (int) $data['roll_no'],
                         isDefault: (bool) $record->is_default,
                         isPromote: (bool) $record->is_promote,
-                        recordId:  $record->id,
+                        recordId: $record->id,
                     );
                 }
             }
@@ -181,7 +181,7 @@ class StudentAdmissionService
             ->filter(fn ($n) => $n > 0);
 
         $used = $numbers->flip();
-        $max  = (int) ($numbers->max() ?? 0);
+        $max = (int) ($numbers->max() ?? 0);
 
         // Same lowest-hole-first rule as the unique_id sequence, so the two
         // stay in step: a student admitted into a gap gets the matching
@@ -238,7 +238,7 @@ class StudentAdmissionService
     public function generateUniqueId(): string
     {
         $pattern = $this->settings->get('admission.id_format', self::DEFAULT_ID_FORMAT);
-        $seq     = $this->nextUniqueIdSeq();
+        $seq = $this->nextUniqueIdSeq();
 
         for ($i = 0; $i < 1000; $i++) {
             $candidate = IdPattern::format($pattern, (int) date('Y'), $seq + $i);
@@ -261,13 +261,13 @@ class StudentAdmissionService
     private function nextUniqueIdSeq(): int
     {
         $used = [];
-        $max  = 0;
+        $max = 0;
 
         foreach (Student::withTrashed()->whereNotNull('unique_id')->pluck('unique_id') as $id) {
             if (preg_match('/(\d+)\D*$/', (string) $id, $m)) {
-                $n        = (int) $m[1];
+                $n = (int) $m[1];
                 $used[$n] = true;
-                $max      = max($max, $n);
+                $max = max($max, $n);
             }
         }
 
@@ -290,9 +290,9 @@ class StudentAdmissionService
             return Guardian::find($data['guardian_id']);
         }
 
-        $name   = $data['guardian_name'] ?? null;
+        $name = $data['guardian_name'] ?? null;
         $mobile = $data['guardian_mobile'] ?? null;
-        $email  = $data['guardian_email'] ?? null;
+        $email = $data['guardian_email'] ?? null;
 
         if (! $name && ! $mobile && ! $email) {
             return null;
@@ -311,24 +311,24 @@ class StudentAdmissionService
         }
 
         $user = User::create([
-            'name'      => $name ?? 'Guardian',
-            'username'  => $this->uniqueUsername($mobile ?? $email ?? 'guardian'),
-            'email'     => $email,
-            'phone'     => $mobile,
-            'password'  => Hash::make(self::DEFAULT_PASSWORD),
+            'name' => $name ?? 'Guardian',
+            'username' => $this->uniqueUsername($mobile ?? $email ?? 'guardian'),
+            'email' => $email,
+            'phone' => $mobile,
+            'password' => Hash::make(self::DEFAULT_PASSWORD),
             'is_active' => true,
         ]);
         $user->assignRole(Role::Parents->value);
 
         return Guardian::create([
-            'user_id'           => $user->id,
-            'guardian_name'     => $name,
-            'guardian_mobile'   => $mobile,
-            'guardian_email'    => $email,
+            'user_id' => $user->id,
+            'guardian_name' => $name,
+            'guardian_mobile' => $mobile,
+            'guardian_email' => $email,
             'guardian_relation' => $data['guardian_relation'] ?? null,
-            'father_name'       => $data['father_name'] ?? null,
-            'mother_name'       => $data['mother_name'] ?? null,
-            'is_active'         => true,
+            'father_name' => $data['father_name'] ?? null,
+            'mother_name' => $data['mother_name'] ?? null,
+            'is_active' => true,
         ]);
     }
 
@@ -346,7 +346,7 @@ class StudentAdmissionService
     private function findGuardianByContact(?string $mobile, ?string $email): ?Guardian
     {
         $mobile = trim((string) $mobile);
-        $email  = trim((string) $email);
+        $email = trim((string) $email);
 
         if ($mobile === '' && $email === '') {
             return null;

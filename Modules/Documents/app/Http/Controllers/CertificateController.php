@@ -69,7 +69,7 @@ class CertificateController extends Controller implements HasMiddleware
 
         // Same "who already has one" lookup the ID card screen uses, so the two
         // screens cannot disagree about what counts as already printed.
-        $holders   = $template?->holder_type === CertificateTemplate::HOLDER_STAFF ? $staff : $students;
+        $holders = $template?->holder_type === CertificateTemplate::HOLDER_STAFF ? $staff : $students;
         $printedAt = $printHistory->lastPrintedFor(
             DocumentGenerationLog::TYPE_CERTIFICATE,
             $template?->holder_type ?? CertificateTemplate::HOLDER_STUDENT,
@@ -107,8 +107,8 @@ class CertificateController extends Controller implements HasMiddleware
     public function generate(Request $request, DocumentService $documents)
     {
         $request->validate([
-            'template_id'  => ['required', 'exists:certificate_templates,id'],
-            'holder_ids'   => ['array'],
+            'template_id' => ['required', 'exists:certificate_templates,id'],
+            'holder_ids' => ['array'],
             'holder_ids.*' => ['integer'],
         ]);
 
@@ -135,16 +135,16 @@ class CertificateController extends Controller implements HasMiddleware
 
         DocumentGenerationLog::create([
             'document_type' => DocumentGenerationLog::TYPE_CERTIFICATE,
-            'template_id'   => $template->id,
-            'holder_type'   => $template->holder_type,
-            'holder_ids'    => $loggedHolderIds,
-            'holder_count'  => count($loggedHolderIds) ?: count($docs),
-            'generated_by'  => Auth::id(),
-            'generated_at'  => now(),
+            'template_id' => $template->id,
+            'holder_type' => $template->holder_type,
+            'holder_ids' => $loggedHolderIds,
+            'holder_count' => count($loggedHolderIds) ?: count($docs),
+            'generated_by' => Auth::id(),
+            'generated_at' => now(),
         ]);
 
         $rendered = view('documents::print.certificate', [
-            'template'  => $template,
+            'template' => $template,
             'documents' => $docs,
         ]);
 
@@ -185,7 +185,7 @@ class CertificateController extends Controller implements HasMiddleware
         }
 
         $rendered = view('documents::print.certificate', [
-            'template'  => $template,
+            'template' => $template,
             'documents' => $docs,
         ]);
 

@@ -50,7 +50,7 @@ class UserRoleController extends Controller implements HasMiddleware
     public function update(Request $request, User $user)
     {
         $data = $request->validate([
-            'roles'    => ['array'],
+            'roles' => ['array'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
 

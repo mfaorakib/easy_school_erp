@@ -18,11 +18,11 @@ class FrontOfficeService
     public function addFollowup(AdmissionEnquiry $enquiry, array $data): EnquiryFollowup
     {
         $followup = $enquiry->followups()->create([
-            'follow_up_date'      => $data['follow_up_date'] ?? now()->toDateString(),
+            'follow_up_date' => $data['follow_up_date'] ?? now()->toDateString(),
             'next_follow_up_date' => $data['next_follow_up_date'] ?? null,
-            'response'            => $data['response'] ?? null,
-            'note'                => $data['note'] ?? null,
-            'created_by'          => Auth::id(),
+            'response' => $data['response'] ?? null,
+            'note' => $data['note'] ?? null,
+            'created_by' => Auth::id(),
         ]);
 
         $enquiry->update(['next_follow_up_date' => $followup->next_follow_up_date]);

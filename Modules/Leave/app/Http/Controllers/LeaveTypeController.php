@@ -64,7 +64,7 @@ class LeaveTypeController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'         => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'days_allowed' => ['required', 'integer', 'min:0'],
         ]);
     }

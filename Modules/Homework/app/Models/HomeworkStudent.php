@@ -16,9 +16,9 @@ class HomeworkStudent extends Model
     ];
 
     protected $casts = [
-        'is_complete'    => 'boolean',
+        'is_complete' => 'boolean',
         'obtained_marks' => 'decimal:2',
-        'evaluated_on'   => 'date',
+        'evaluated_on' => 'date',
     ];
 
     public function homework(): BelongsTo

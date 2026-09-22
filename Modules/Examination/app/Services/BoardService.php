@@ -5,6 +5,7 @@ namespace Modules\Examination\Services;
 use App\Core\Support\Context;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Examination\Models\BoardRegistration;
 use Modules\Examination\Models\Exam;
@@ -35,8 +36,8 @@ class BoardService
 
         return [
             'school_name' => data_get($general, 'school_name') ?: config('app.name'),
-            'eiin'        => data_get($board, 'eiin'),
-            'board'       => data_get($board, 'board'),
+            'eiin' => data_get($board, 'eiin'),
+            'board' => data_get($board, 'board'),
             'school_code' => data_get($board, 'school_code'),
             'centre_name' => data_get($board, 'centre_name'),
             'centre_code' => data_get($board, 'centre_code'),
@@ -71,17 +72,17 @@ class BoardService
             }
 
             BoardRegistration::create([
-                'student_id'       => $record->student_id,
+                'student_id' => $record->student_id,
                 'academic_year_id' => Context::academicYearId(),
-                'exam_type'        => $examType,
-                'exam_year'        => $examYear,
-                'board'            => $overrides['board'] ?? $info['board'],
-                'group_name'       => $overrides['group_name'] ?? null,
-                'session'          => $overrides['session'] ?? null,
-                'centre_name'      => $overrides['centre_name'] ?? $info['centre_name'],
-                'centre_code'      => $overrides['centre_code'] ?? $info['centre_code'],
-                'status'           => 'pending',
-                'created_by'       => Auth::id(),
+                'exam_type' => $examType,
+                'exam_year' => $examYear,
+                'board' => $overrides['board'] ?? $info['board'],
+                'group_name' => $overrides['group_name'] ?? null,
+                'session' => $overrides['session'] ?? null,
+                'centre_name' => $overrides['centre_name'] ?? $info['centre_name'],
+                'centre_code' => $overrides['centre_code'] ?? $info['centre_code'],
+                'status' => 'pending',
+                'created_by' => Auth::id(),
             ]);
 
             $count++;
@@ -181,29 +182,29 @@ class BoardService
             // same figure the exam total is built from -- printing theory alone
             // would make the subject rows fail to add up to the total beside them.
             $subjects = ($marks->get($result->exam_id) ?? collect())->map(fn ($m) => [
-                'subject'   => $m->subject?->name ?? '—',
-                'obtained'  => (float) $m->marks_obtained + (float) ($m->practical_marks ?? 0),
-                'theory'    => (float) $m->marks_obtained,
+                'subject' => $m->subject?->name ?? '—',
+                'obtained' => (float) $m->marks_obtained + (float) ($m->practical_marks ?? 0),
+                'theory' => (float) $m->marks_obtained,
                 'practical' => $m->practical_marks === null ? null : (float) $m->practical_marks,
-                'absent'    => (bool) $m->is_absent,
+                'absent' => (bool) $m->is_absent,
             ])->values();
 
             return [
-                'exam'     => $result->exam?->name ?? '—',
-                'gpa'      => (float) $result->gpa,
-                'grade'    => $result->grade,
-                'total'    => (float) $result->total_marks,
-                'full'     => (float) $result->total_full_mark,
-                'is_pass'  => (bool) $result->is_pass,
+                'exam' => $result->exam?->name ?? '—',
+                'gpa' => (float) $result->gpa,
+                'grade' => $result->grade,
+                'total' => (float) $result->total_marks,
+                'full' => (float) $result->total_full_mark,
+                'is_pass' => (bool) $result->is_pass,
                 'subjects' => $subjects,
             ];
         })->values();
 
         return [
-            'school'       => $this->schoolBoardInfo(),
-            'student'      => $registration?->student ?? \Modules\AcademicCore\Models\Student::find($studentId),
+            'school' => $this->schoolBoardInfo(),
+            'student' => $registration?->student ?? Student::find($studentId),
             'registration' => $registration,
-            'exams'        => $exams,
+            'exams' => $exams,
         ];
     }
 

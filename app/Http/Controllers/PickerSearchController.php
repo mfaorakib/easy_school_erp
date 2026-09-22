@@ -41,9 +41,9 @@ class PickerSearchController extends Controller
                     : null;
 
                 return [
-                    'id'    => $s->id,
+                    'id' => $s->id,
                     'label' => $s->full_name,
-                    'sub'   => trim(($s->admission_no ? '#'.$s->admission_no : '').($context ? ' · '.$context : '')),
+                    'sub' => trim(($s->admission_no ? '#'.$s->admission_no : '').($context ? ' · '.$context : '')),
                 ];
             });
 
@@ -68,9 +68,9 @@ class PickerSearchController extends Controller
             ->limit(20)
             ->get()
             ->map(fn (Staff $s) => [
-                'id'    => $s->id,
+                'id' => $s->id,
                 'label' => $s->displayName(),
-                'sub'   => trim(($s->staff_no ? '#'.$s->staff_no : '').(optional($s->designation)->name ? ' · '.$s->designation->name : '')),
+                'sub' => trim(($s->staff_no ? '#'.$s->staff_no : '').(optional($s->designation)->name ? ' · '.$s->designation->name : '')),
             ]);
 
         return response()->json($results);

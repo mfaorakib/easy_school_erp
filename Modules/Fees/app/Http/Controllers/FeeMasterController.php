@@ -86,9 +86,9 @@ class FeeMasterController extends Controller implements HasMiddleware
     private function formData(FeeMaster $master): array
     {
         return [
-            'master'  => $master,
-            'groups'  => FeeGroup::where('is_active', true)->orderBy('name')->get(),
-            'types'   => FeeType::where('is_active', true)->orderBy('name')->get(),
+            'master' => $master,
+            'groups' => FeeGroup::where('is_active', true)->orderBy('name')->get(),
+            'types' => FeeType::where('is_active', true)->orderBy('name')->get(),
             'classes' => SchoolClass::active()->orderBy('name')->get(),
         ];
     }
@@ -97,12 +97,12 @@ class FeeMasterController extends Controller implements HasMiddleware
     {
         return $request->validate([
             'fee_group_id' => ['required', 'integer', 'exists:fee_groups,id'],
-            'fee_type_id'  => ['required', 'integer', 'exists:fee_types,id'],
-            'class_id'     => ['nullable', 'integer', 'exists:classes,id'],
-            'amount'       => ['required', 'numeric', 'min:0'],
-            'due_date'     => ['nullable', 'date'],
-            'fine_type'    => ['required', 'in:none,percentage,fixed'],
-            'fine_value'   => ['nullable', 'numeric', 'min:0'],
+            'fee_type_id' => ['required', 'integer', 'exists:fee_types,id'],
+            'class_id' => ['nullable', 'integer', 'exists:classes,id'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'due_date' => ['nullable', 'date'],
+            'fine_type' => ['required', 'in:none,percentage,fixed'],
+            'fine_value' => ['nullable', 'numeric', 'min:0'],
         ]);
     }
 }

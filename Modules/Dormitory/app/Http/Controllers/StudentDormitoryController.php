@@ -28,7 +28,7 @@ class StudentDormitoryController extends Controller implements HasMiddleware
     {
         return view('dormitory::students.index', [
             'hasStudents' => Student::where('is_active', true)->exists(),
-            'rooms'       => DormitoryRoom::where('is_active', true)->with('dormitory')->get(),
+            'rooms' => DormitoryRoom::where('is_active', true)->with('dormitory')->get(),
             'allocations' => StudentDormitory::with(['student', 'room.dormitory'])->paginate(20),
         ]);
     }
@@ -36,8 +36,8 @@ class StudentDormitoryController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'student_id'         => ['required', 'exists:students,id'],
-            'dormitory_room_id'  => ['required', 'exists:dormitory_rooms,id'],
+            'student_id' => ['required', 'exists:students,id'],
+            'dormitory_room_id' => ['required', 'exists:dormitory_rooms,id'],
         ]);
 
         try {

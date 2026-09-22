@@ -35,7 +35,7 @@ class BoardSettingController extends Controller implements HasMiddleware
     public function edit(SettingsService $settings)
     {
         return view('settings::board', [
-            's'      => $settings->group('board'),
+            's' => $settings->group('board'),
             'boards' => self::BOARDS,
         ]);
     }
@@ -45,12 +45,12 @@ class BoardSettingController extends Controller implements HasMiddleware
         $request->validate([
             // EIIN is the ministry's 6-digit institution number; digits only so a
             // typo'd letter can't reach a board submission.
-            'eiin'                 => ['nullable', 'digits_between:4,10'],
-            'board'                => ['nullable', 'string', 'max:40'],
-            'school_code'          => ['nullable', 'string', 'max:20'],
-            'centre_name'          => ['nullable', 'string', 'max:150'],
-            'centre_code'          => ['nullable', 'string', 'max:20'],
-            'registration_prefix'  => ['nullable', 'string', 'max:20'],
+            'eiin' => ['nullable', 'digits_between:4,10'],
+            'board' => ['nullable', 'string', 'max:40'],
+            'school_code' => ['nullable', 'string', 'max:20'],
+            'centre_name' => ['nullable', 'string', 'max:150'],
+            'centre_code' => ['nullable', 'string', 'max:20'],
+            'registration_prefix' => ['nullable', 'string', 'max:20'],
         ]);
 
         $settings->setMany($request->only(

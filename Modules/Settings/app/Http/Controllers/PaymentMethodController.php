@@ -60,9 +60,9 @@ class PaymentMethodController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         $request->validate([
-            'name'     => ['required', 'string', 'max:80'],
+            'name' => ['required', 'string', 'max:80'],
             'position' => ['nullable', 'integer', 'min:0'],
-            'driver'   => ['required', 'string', 'in:manual,stripe,bkash,nagad'],
+            'driver' => ['required', 'string', 'in:manual,stripe,bkash,nagad'],
         ]);
 
         $data = $request->only('name', 'position', 'driver');
@@ -71,9 +71,9 @@ class PaymentMethodController extends Controller implements HasMiddleware
 
         $data['config'] = match ($request->input('driver')) {
             'stripe' => $request->only(['secret_key', 'publishable_key', 'webhook_secret', 'currency']),
-            'bkash'  => ['app_key' => $request->input('app_key'), 'app_secret' => $request->input('app_secret'), 'username' => $request->input('username'), 'password' => $request->input('password'), 'sandbox' => $request->boolean('sandbox')],
-            'nagad'  => ['merchant_id' => $request->input('merchant_id'), 'merchant_private_key' => $request->input('merchant_private_key'), 'pg_public_key' => $request->input('pg_public_key'), 'sandbox' => $request->boolean('sandbox')],
-            default  => null,
+            'bkash' => ['app_key' => $request->input('app_key'), 'app_secret' => $request->input('app_secret'), 'username' => $request->input('username'), 'password' => $request->input('password'), 'sandbox' => $request->boolean('sandbox')],
+            'nagad' => ['merchant_id' => $request->input('merchant_id'), 'merchant_private_key' => $request->input('merchant_private_key'), 'pg_public_key' => $request->input('pg_public_key'), 'sandbox' => $request->boolean('sandbox')],
+            default => null,
         };
 
         return $data;

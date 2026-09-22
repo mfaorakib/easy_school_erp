@@ -2,6 +2,7 @@
 
 namespace Modules\Fees\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\AcademicCore\Models\Student;
@@ -41,9 +42,9 @@ class StudentFineService
         return StudentFine::create([
             'student_id' => $student->id,
             'receipt_no' => $this->generateReceiptNo(),
-            'reason'     => $reason,
-            'amount'     => $amount,
-            'fine_date'  => $date ?? now()->toDateString(),
+            'reason' => $reason,
+            'amount' => $amount,
+            'fine_date' => $date ?? now()->toDateString(),
             'imposed_by' => Auth::id(),
         ]);
     }
@@ -78,7 +79,7 @@ class StudentFineService
     }
 
     /** Fines list filtered by student class/section and collection status. */
-    public function filterStudentFines(?int $classId, ?int $sectionId, ?string $status): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    public function filterStudentFines(?int $classId, ?int $sectionId, ?string $status): LengthAwarePaginator
     {
         $query = StudentFine::with([
             'student.records' => fn ($q) => $q->live()->with(['schoolClass', 'section']),

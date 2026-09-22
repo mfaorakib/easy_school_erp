@@ -35,10 +35,10 @@ class QbChapterController extends Controller implements HasMiddleware
             ->get();
 
         return view('questionbank::chapters.index', [
-            'chapters'  => $chapters,
-            'classes'   => SchoolClass::orderBy('name')->get(),
-            'subjects'  => Subject::orderBy('name')->get(),
-            'classId'   => $classId,
+            'chapters' => $chapters,
+            'classes' => SchoolClass::orderBy('name')->get(),
+            'subjects' => Subject::orderBy('name')->get(),
+            'classId' => $classId,
             'subjectId' => $subjectId,
         ]);
     }
@@ -46,8 +46,8 @@ class QbChapterController extends Controller implements HasMiddleware
     public function create()
     {
         return view('questionbank::chapters.form', [
-            'chapter'  => new QbChapter,
-            'classes'  => SchoolClass::orderBy('name')->get(),
+            'chapter' => new QbChapter,
+            'classes' => SchoolClass::orderBy('name')->get(),
             'subjects' => Subject::orderBy('name')->get(),
         ]);
     }
@@ -62,8 +62,8 @@ class QbChapterController extends Controller implements HasMiddleware
     public function edit(QbChapter $chapter)
     {
         return view('questionbank::chapters.form', [
-            'chapter'  => $chapter,
-            'classes'  => SchoolClass::orderBy('name')->get(),
+            'chapter' => $chapter,
+            'classes' => SchoolClass::orderBy('name')->get(),
             'subjects' => Subject::orderBy('name')->get(),
         ]);
     }
@@ -86,9 +86,9 @@ class QbChapterController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'class_id'   => ['required', 'exists:classes,id'],
+            'class_id' => ['required', 'exists:classes,id'],
             'subject_id' => ['required', 'exists:subjects,id'],
-            'name'       => ['required', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150'],
         ]);
     }
 }

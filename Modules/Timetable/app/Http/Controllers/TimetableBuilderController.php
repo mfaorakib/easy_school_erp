@@ -32,20 +32,20 @@ class TimetableBuilderController extends Controller implements HasMiddleware
         $clashes = ($classId && $sectionId) ? $timetable->clashesFor($classId, $sectionId) : [];
 
         return view('timetable::builder', compact('classId', 'sectionId', 'grid', 'clashes') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
             'subjects' => Subject::active()->orderBy('name')->get(),
             'teachers' => Staff::where('is_active', true)->orderBy('full_name')->get(),
-            'rooms'    => Classroom::active()->orderBy('room_no')->get(),
+            'rooms' => Classroom::active()->orderBy('room_no')->get(),
         ]);
     }
 
     public function update(Request $request, TimetableService $timetable)
     {
         $request->validate([
-            'class_id'   => ['required', 'exists:classes,id'],
+            'class_id' => ['required', 'exists:classes,id'],
             'section_id' => ['required', 'exists:sections,id'],
-            'entries'    => ['array'],
+            'entries' => ['array'],
         ]);
 
         $entries = $request->input('entries', []);
@@ -58,8 +58,8 @@ class TimetableBuilderController extends Controller implements HasMiddleware
                     $day,
                     (int) $periodId,
                     [
-                        'subject_id'   => $cell['subject_id'] ?? null,
-                        'teacher_id'   => $cell['teacher_id'] ?? null,
+                        'subject_id' => $cell['subject_id'] ?? null,
+                        'teacher_id' => $cell['teacher_id'] ?? null,
                         'classroom_id' => $cell['classroom_id'] ?? null,
                     ]
                 );

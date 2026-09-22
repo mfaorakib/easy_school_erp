@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
@@ -28,7 +29,7 @@ class PromotionController extends Controller implements HasMiddleware
 
     public function create(Request $request)
     {
-        $fromClass   = $request->integer('from_class') ?: null;
+        $fromClass = $request->integer('from_class') ?: null;
         $fromSection = $request->integer('from_section') ?: null;
 
         $students = collect();
@@ -43,22 +44,22 @@ class PromotionController extends Controller implements HasMiddleware
         }
 
         return view('academiccore::promotion.create', [
-            'classes'     => SchoolClass::active()->orderBy('name')->get(),
-            'sections'    => Section::active()->orderBy('name')->get(),
-            'years'       => AcademicYear::orderByDesc('id')->get(),
-            'fromClass'   => $fromClass,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'years' => AcademicYear::orderByDesc('id')->get(),
+            'fromClass' => $fromClass,
             'fromSection' => $fromSection,
-            'students'    => $students,
+            'students' => $students,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'to_year_id'    => ['required', 'integer', 'exists:academic_years,id'],
-            'to_class_id'   => ['required', 'integer', 'exists:classes,id'],
+            'to_year_id' => ['required', 'integer', 'exists:academic_years,id'],
+            'to_class_id' => ['required', 'integer', 'exists:classes,id'],
             'to_section_id' => ['required', 'integer', 'exists:sections,id'],
-            'student_ids'   => ['required', 'array', 'min:1'],
+            'student_ids' => ['required', 'array', 'min:1'],
             'student_ids.*' => ['integer', 'exists:students,id'],
         ]);
 
@@ -66,9 +67,9 @@ class PromotionController extends Controller implements HasMiddleware
 
         $items = array_map(fn ($id) => [
             'student_id' => (int) $id,
-            'class_id'   => (int) $data['to_class_id'],
+            'class_id' => (int) $data['to_class_id'],
             'section_id' => (int) $data['to_section_id'],
-            'result'     => $failedStudentIds->contains((int) $id) ? 'F' : 'P',
+            'result' => $failedStudentIds->contains((int) $id) ? 'F' : 'P',
         ], $data['student_ids']);
 
         $result = $this->service->promote(
@@ -91,7 +92,7 @@ class PromotionController extends Controller implements HasMiddleware
      * tell a genuine promotion apart from a repeat instead of always saying
      * "P" regardless of how the student actually did.
      */
-    private function studentsWhoFailedThisYear(array $studentIds): \Illuminate\Support\Collection
+    private function studentsWhoFailedThisYear(array $studentIds): Collection
     {
         return ExamResult::whereIn('student_id', $studentIds)
             ->where('is_pass', false)
@@ -107,13 +108,13 @@ class PromotionController extends Controller implements HasMiddleware
     public function graduate(Request $request)
     {
         $data = $request->validate([
-            'student_ids'   => ['required', 'array', 'min:1'],
+            'student_ids' => ['required', 'array', 'min:1'],
             'student_ids.*' => ['integer', 'exists:students,id'],
         ]);
 
         $items = array_map(fn ($id) => [
             'student_id' => (int) $id,
-            'class_id'   => null,
+            'class_id' => null,
             'section_id' => null,
         ], $data['student_ids']);
 

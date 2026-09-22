@@ -40,13 +40,13 @@ class LeaveService
         }
 
         return LeaveApplication::create([
-            'staff_id'      => $data['staff_id'],
+            'staff_id' => $data['staff_id'],
             'leave_type_id' => $data['leave_type_id'],
-            'from_date'     => $data['from_date'],
-            'to_date'       => $data['to_date'],
-            'days'          => $this->dayCount($data['from_date'], $data['to_date']),
-            'reason'        => $data['reason'] ?? null,
-            'status'        => LeaveApplication::STATUS_PENDING,
+            'from_date' => $data['from_date'],
+            'to_date' => $data['to_date'],
+            'days' => $this->dayCount($data['from_date'], $data['to_date']),
+            'reason' => $data['reason'] ?? null,
+            'status' => LeaveApplication::STATUS_PENDING,
         ]);
     }
 
@@ -66,7 +66,7 @@ class LeaveService
         }
 
         $application->update([
-            'status'      => $status,
+            'status' => $status,
             'review_note' => $note,
             'reviewed_by' => Auth::id(),
         ]);
@@ -121,13 +121,13 @@ class LeaveService
         $total = count($scores) ? round(array_sum($scores) / count($scores), 2) : 0.0;
 
         return TeacherEvaluation::create([
-            'staff_id'        => $data['staff_id'],
-            'term'            => $data['term'] ?? null,
+            'staff_id' => $data['staff_id'],
+            'term' => $data['term'] ?? null,
             'evaluation_date' => $data['evaluation_date'] ?? now()->toDateString(),
-            'criteria'        => $criteria,
-            'total_score'     => $total,
-            'remarks'         => $data['remarks'] ?? null,
-            'evaluated_by'    => Auth::id(),
+            'criteria' => $criteria,
+            'total_score' => $total,
+            'remarks' => $data['remarks'] ?? null,
+            'evaluated_by' => Auth::id(),
         ]);
     }
 }

@@ -36,20 +36,20 @@ class BoardRegistrationController extends Controller implements HasMiddleware
     {
         $examType = $request->get('exam_type') ?: 'SSC';
         $examYear = $request->integer('exam_year') ?: (int) date('Y');
-        $classId  = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
 
         return view('examination::board.index', [
             'candidates' => $this->board->candidates($examType, $examYear, $classId),
-            'sittings'   => $this->board->sittings(),
-            'school'     => $this->board->schoolBoardInfo(),
-            'examTypes'  => BoardRegistration::EXAM_TYPES,
-            'statuses'   => BoardRegistration::STATUSES,
-            'boards'     => BoardSettingController::BOARDS,
-            'classes'    => SchoolClass::active()->orderBy('name')->get(),
-            'sections'   => Section::active()->orderBy('name')->get(),
-            'examType'   => $examType,
-            'examYear'   => $examYear,
-            'classId'    => $classId,
+            'sittings' => $this->board->sittings(),
+            'school' => $this->board->schoolBoardInfo(),
+            'examTypes' => BoardRegistration::EXAM_TYPES,
+            'statuses' => BoardRegistration::STATUSES,
+            'boards' => BoardSettingController::BOARDS,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'examType' => $examType,
+            'examYear' => $examYear,
+            'classId' => $classId,
         ]);
     }
 
@@ -57,14 +57,14 @@ class BoardRegistrationController extends Controller implements HasMiddleware
     public function registerClass(Request $request)
     {
         $data = $request->validate([
-            'exam_type'   => ['required', Rule::in(BoardRegistration::EXAM_TYPES)],
+            'exam_type' => ['required', Rule::in(BoardRegistration::EXAM_TYPES)],
             // A board sitting is never decades away; bound it so a typo'd year
             // cannot create an unreachable batch.
-            'exam_year'   => ['required', 'integer', 'min:2000', 'max:'.((int) date('Y') + 2)],
-            'class_id'    => ['nullable', 'integer', 'exists:classes,id'],
-            'section_id'  => ['nullable', 'integer', 'exists:sections,id'],
-            'group_name'  => ['nullable', 'string', 'max:40'],
-            'session'     => ['nullable', 'string', 'max:20'],
+            'exam_year' => ['required', 'integer', 'min:2000', 'max:'.((int) date('Y') + 2)],
+            'class_id' => ['nullable', 'integer', 'exists:classes,id'],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
+            'group_name' => ['nullable', 'string', 'max:40'],
+            'session' => ['nullable', 'string', 'max:20'],
         ]);
 
         $count = $this->board->registerClass(
@@ -84,7 +84,7 @@ class BoardRegistrationController extends Controller implements HasMiddleware
         $data = $request->validate([
             'registration_no' => ['nullable', 'string', 'max:40'],
             // Unique within this sitting only — another year may reuse the roll.
-            'board_roll'      => [
+            'board_roll' => [
                 'nullable', 'string', 'max:40',
                 Rule::unique('board_registrations', 'board_roll')
                     ->where(fn ($q) => $q->where('exam_type', $registration->exam_type)
@@ -92,13 +92,13 @@ class BoardRegistrationController extends Controller implements HasMiddleware
                         ->whereNull('deleted_at'))
                     ->ignore($registration->id),
             ],
-            'group_name'      => ['nullable', 'string', 'max:40'],
-            'session'         => ['nullable', 'string', 'max:20'],
-            'board'           => ['nullable', 'string', 'max:40'],
-            'centre_name'     => ['nullable', 'string', 'max:150'],
-            'centre_code'     => ['nullable', 'string', 'max:20'],
-            'status'          => ['required', Rule::in(BoardRegistration::STATUSES)],
-            'note'            => ['nullable', 'string', 'max:500'],
+            'group_name' => ['nullable', 'string', 'max:40'],
+            'session' => ['nullable', 'string', 'max:20'],
+            'board' => ['nullable', 'string', 'max:40'],
+            'centre_name' => ['nullable', 'string', 'max:150'],
+            'centre_code' => ['nullable', 'string', 'max:20'],
+            'status' => ['required', Rule::in(BoardRegistration::STATUSES)],
+            'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $registration->update($data);

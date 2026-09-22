@@ -54,10 +54,10 @@ class GuardianPortalDatabaseSeeder extends Seeder
             $balance = $fees->balance($assignment->fresh());
             if ($balance['due'] > 0) {
                 $fees->collect($assignment, [
-                    'amount'      => round($balance['due'] / 2, 2),
-                    'method'      => 'Cash',
-                    'reference'   => 'DEMO-CASH-001',
-                    'note'        => 'Partial payment collected at the front desk.',
+                    'amount' => round($balance['due'] / 2, 2),
+                    'method' => 'Cash',
+                    'reference' => 'DEMO-CASH-001',
+                    'note' => 'Partial payment collected at the front desk.',
                     'received_by' => $admin->id,
                 ]);
             }

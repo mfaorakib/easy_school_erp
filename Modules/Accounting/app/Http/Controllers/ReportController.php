@@ -39,14 +39,14 @@ class ReportController extends Controller implements HasMiddleware
         $filter = $this->academicYearFilter($request);
 
         $from = $request->input('from') ?: null;
-        $to   = $request->input('to') ?: null;
+        $to = $request->input('to') ?: null;
 
         $data = $accounting->summary($from, $to, $filter['yearId']);
 
         return view('accounting::summary', $filter + [
             'data' => $data,
             'from' => $from,
-            'to'   => $to,
+            'to' => $to,
         ]);
     }
 }

@@ -16,7 +16,7 @@ use Modules\Foundation\Models\BaseSetup;
  */
 class Student extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'user_id', 'guardian_id', 'admission_no', 'unique_id', 'admission_date',
@@ -28,9 +28,9 @@ class Student extends Model
     ];
 
     protected $casts = [
-        'is_active'      => 'boolean',
+        'is_active' => 'boolean',
         'admission_date' => 'date',
-        'date_of_birth'  => 'date',
+        'date_of_birth' => 'date',
     ];
 
     public function user(): BelongsTo

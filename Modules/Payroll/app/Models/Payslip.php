@@ -15,9 +15,10 @@ use Modules\HumanResource\Models\Staff;
 /** A generated payslip for one staff member for one month. Year-scoped. */
 class Payslip extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const STATUS_GENERATED = 'generated';
+
     public const STATUS_PAID = 'paid';
 
     protected $fillable = [
@@ -27,12 +28,12 @@ class Payslip extends Model
     ];
 
     protected $casts = [
-        'basic_salary'      => 'decimal:2',
-        'gross_earnings'    => 'decimal:2',
-        'total_deductions'  => 'decimal:2',
-        'net_pay'           => 'decimal:2',
+        'basic_salary' => 'decimal:2',
+        'gross_earnings' => 'decimal:2',
+        'total_deductions' => 'decimal:2',
+        'net_pay' => 'decimal:2',
         'advance_deduction' => 'decimal:2',
-        'paid_on'           => 'date',
+        'paid_on' => 'date',
     ];
 
     public function staff(): BelongsTo

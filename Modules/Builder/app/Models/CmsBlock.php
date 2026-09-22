@@ -11,13 +11,13 @@ use Modules\Builder\Services\BuilderService;
 /** A typed content section. `data` holds content fields; `settings` holds style. */
 class CmsBlock extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['page_id', 'type', 'position', 'data', 'settings', 'is_visible'];
 
     protected $casts = [
-        'data'       => 'array',
-        'settings'   => 'array',
+        'data' => 'array',
+        'settings' => 'array',
         'is_visible' => 'boolean',
     ];
 
@@ -50,13 +50,13 @@ class CmsBlock extends Model
         $s = $this->settings ?? [];
 
         $bgType = $s['bg_type'] ?? 'none';
-        $padY   = $s['pad_y'] ?? 'lg';
-        $width  = $s['width'] ?? 'boxed';
-        $align  = $s['align'] ?? 'left';
-        $theme  = $s['text_theme'] ?? 'auto';
+        $padY = $s['pad_y'] ?? 'lg';
+        $width = $s['width'] ?? 'boxed';
+        $align = $s['align'] ?? 'left';
+        $theme = $s['text_theme'] ?? 'auto';
 
         $classes = ['cms-section', 'pad-'.$padY, 'align-'.$align];
-        $styles  = [];
+        $styles = [];
 
         if ($bgType === 'color') {
             $styles[] = 'background:'.(($s['bg_color'] ?? '') ?: '#ffffff');
@@ -89,10 +89,10 @@ class CmsBlock extends Model
 
         return [
             'classes' => implode(' ', $classes),
-            'style'   => implode(';', $styles),
-            'width'   => $width,
-            'align'   => $align,
-            'anchor'  => $s['anchor'] ?? null,
+            'style' => implode(';', $styles),
+            'width' => $width,
+            'align' => $align,
+            'anchor' => $s['anchor'] ?? null,
         ];
     }
 

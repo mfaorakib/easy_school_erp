@@ -16,7 +16,7 @@ use Modules\Foundation\Models\BaseSetup;
 /** A public admission application, pending staff review. */
 class AdmissionApplication extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
 
@@ -34,7 +34,7 @@ class AdmissionApplication extends Model
 
     protected $casts = [
         'date_of_birth' => 'date',
-        'reviewed_at'   => 'datetime',
+        'reviewed_at' => 'datetime',
     ];
 
     public function desiredClass(): BelongsTo

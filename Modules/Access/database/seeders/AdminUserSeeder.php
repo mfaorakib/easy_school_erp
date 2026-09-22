@@ -23,8 +23,8 @@ class AdminUserSeeder extends Seeder
         $isNew = ! $admin->exists;
 
         $admin->fill([
-            'name'      => $admin->name ?: 'Super Admin',
-            'username'  => $admin->username ?: 'admin',
+            'name' => $admin->name ?: 'Super Admin',
+            'username' => $admin->username ?: 'admin',
             'is_active' => true,
         ]);
 

@@ -61,7 +61,7 @@ class ClassroomController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'room_no'  => ['required', 'string', 'max:50'],
+            'room_no' => ['required', 'string', 'max:50'],
             'capacity' => ['nullable', 'integer', 'min:0'],
         ]);
 

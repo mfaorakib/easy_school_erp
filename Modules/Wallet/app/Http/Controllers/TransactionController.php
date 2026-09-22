@@ -26,7 +26,7 @@ class TransactionController extends Controller implements HasMiddleware
     public function index()
     {
         $wallets = Wallet::with('user')->where('is_active', true)->get();
-        $recent  = WalletTransaction::with('wallet.user')->latest('id')->paginate(20);
+        $recent = WalletTransaction::with('wallet.user')->latest('id')->paginate(20);
 
         return view('wallet::transactions.index', compact('wallets', 'recent'));
     }
@@ -34,10 +34,10 @@ class TransactionController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'wallet_id'     => ['required', 'exists:wallets,id'],
-            'type'          => ['required', 'in:credit,debit'],
-            'amount'        => ['required', 'numeric', 'min:0.01'],
-            'note'          => ['nullable', 'string', 'max:255'],
+            'wallet_id' => ['required', 'exists:wallets,id'],
+            'type' => ['required', 'in:credit,debit'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'note' => ['nullable', 'string', 'max:255'],
             // A record of something that already happened — a future date is a typo.
             'transacted_on' => ['required', 'date', 'before_or_equal:today'],
         ]);

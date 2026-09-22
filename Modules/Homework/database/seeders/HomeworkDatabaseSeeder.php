@@ -12,7 +12,7 @@ class HomeworkDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $class   = SchoolClass::where('name', 'Class 1')->first();
+        $class = SchoolClass::where('name', 'Class 1')->first();
         $section = Section::where('name', 'A')->first();
         $subject = Subject::where('name', 'English')->first();
 
@@ -20,9 +20,9 @@ class HomeworkDatabaseSeeder extends Seeder
             Homework::firstOrCreate(
                 ['title' => 'Essay: My School', 'class_id' => $class->id, 'section_id' => $section->id, 'subject_id' => $subject->id],
                 [
-                    'description'      => 'Write a 200-word essay about your school.',
-                    'homework_date'    => now()->toDateString(),
-                    'submission_date'  => now()->addDays(3)->toDateString(),
+                    'description' => 'Write a 200-word essay about your school.',
+                    'homework_date' => now()->toDateString(),
+                    'submission_date' => now()->addDays(3)->toDateString(),
                     'evaluation_marks' => 10,
                 ],
             );

@@ -32,7 +32,7 @@ class PortalPaymentController extends Controller
         $data = $request->validate([
             'fee_assignment_id' => ['required', 'integer', 'exists:fee_assignments,id'],
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
-            'amount'             => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
         ]);
 
         $assignment = FeeAssignment::findOrFail($data['fee_assignment_id']);

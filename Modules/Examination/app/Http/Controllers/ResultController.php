@@ -26,8 +26,8 @@ class ResultController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $examId    = $request->integer('exam_id') ?: null;
-        $classId   = $request->integer('class_id') ?: null;
+        $examId = $request->integer('exam_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
         $results = collect();
@@ -37,23 +37,23 @@ class ResultController extends Controller implements HasMiddleware
         }
 
         return view('examination::results.index', [
-            'exams'     => Exam::active()->orderBy('name')->get(),
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'examId'    => $examId,
-            'classId'   => $classId,
+            'exams' => Exam::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'examId' => $examId,
+            'classId' => $classId,
             'sectionId' => $sectionId,
-            'results'   => $results,
+            'results' => $results,
         ]);
     }
 
     public function compute(Request $request)
     {
         $data = $request->validate([
-            'exam_id'    => ['required', 'integer', 'exists:exams,id'],
-            'class_id'   => ['required', 'integer', 'exists:classes,id'],
+            'exam_id' => ['required', 'integer', 'exists:exams,id'],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
             'section_id' => ['required', 'integer', 'exists:sections,id'],
-            'force'      => ['sometimes', 'boolean'],
+            'force' => ['sometimes', 'boolean'],
         ]);
 
         if (! $request->boolean('force')) {

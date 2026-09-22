@@ -31,11 +31,11 @@ class Asset extends Model
     ];
 
     protected $casts = [
-        'purchase_date'      => 'date',
-        'disposed_at'        => 'date',
-        'purchase_cost'      => 'decimal:2',
-        'salvage_value'      => 'decimal:2',
-        'useful_life_years'  => 'integer',
+        'purchase_date' => 'date',
+        'disposed_at' => 'date',
+        'purchase_cost' => 'decimal:2',
+        'salvage_value' => 'decimal:2',
+        'useful_life_years' => 'integer',
     ];
 
     public function category(): BelongsTo

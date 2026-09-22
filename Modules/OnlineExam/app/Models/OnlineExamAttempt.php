@@ -15,7 +15,9 @@ class OnlineExamAttempt extends Model
     use BelongsToAcademicYear, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_SUBMITTED = 'submitted';
+
     public const STATUS_MARKED = 'marked';
 
     protected $fillable = [
@@ -24,7 +26,7 @@ class OnlineExamAttempt extends Model
     ];
 
     protected $casts = [
-        'total_marks'  => 'decimal:2',
+        'total_marks' => 'decimal:2',
         'submitted_at' => 'datetime',
     ];
 

@@ -36,11 +36,11 @@ class SeatPlanController extends Controller implements HasMiddleware
     public function generate(Request $request)
     {
         $data = $request->validate([
-            'exam_id'          => ['required', 'integer', 'exists:exams,id'],
-            'classroom_ids'    => ['required', 'array', 'min:1'],
-            'classroom_ids.*'  => ['integer', 'exists:classrooms,id'],
-            'seats_per_bench'  => ['required', 'integer', 'min:1', 'max:4'],
-            'mix_classes'      => ['nullable'],
+            'exam_id' => ['required', 'integer', 'exists:exams,id'],
+            'classroom_ids' => ['required', 'array', 'min:1'],
+            'classroom_ids.*' => ['integer', 'exists:classrooms,id'],
+            'seats_per_bench' => ['required', 'integer', 'min:1', 'max:4'],
+            'mix_classes' => ['nullable'],
         ]);
 
         $exam = Exam::findOrFail($data['exam_id']);
@@ -62,7 +62,7 @@ class SeatPlanController extends Controller implements HasMiddleware
         if ($plan) {
             foreach ($plan->rooms as $planRoom) {
                 $rooms[] = [
-                    'classroom'   => $planRoom->classroom,
+                    'classroom' => $planRoom->classroom,
                     'assignments' => $this->service->assignmentsForRoom($plan, $planRoom->classroom_id),
                 ];
             }

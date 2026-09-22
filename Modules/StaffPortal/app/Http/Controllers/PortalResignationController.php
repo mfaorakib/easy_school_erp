@@ -13,9 +13,7 @@ use Modules\StaffPortal\Services\StaffPortalService;
 /** Staff self-service — submit and track my own resignation requests. */
 class PortalResignationController extends Controller
 {
-    public function __construct(protected StaffPortalService $portal)
-    {
-    }
+    public function __construct(protected StaffPortalService $portal) {}
 
     public function index(Request $request): View
     {
@@ -49,7 +47,7 @@ class PortalResignationController extends Controller
 
         $data = $request->validate([
             'intended_last_day' => ['required', 'date', 'after:today'],
-            'reason'             => ['nullable', 'string', 'max:500'],
+            'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         $service->apply($staff->id, $data['intended_last_day'], $data['reason'] ?? null);

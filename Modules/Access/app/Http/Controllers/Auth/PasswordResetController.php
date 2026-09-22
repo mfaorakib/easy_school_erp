@@ -50,8 +50,8 @@ class PasswordResetController extends Controller
     public function reset(Request $request)
     {
         $data = $request->validate([
-            'token'    => ['required'],
-            'email'    => ['required', 'email'],
+            'token' => ['required'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 

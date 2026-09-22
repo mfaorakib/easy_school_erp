@@ -37,13 +37,13 @@ class BanglaPdf
         }
 
         $config = [
-            'mode'             => 'utf-8',
-            'format'           => $paper.('L' === strtoupper($orientation) ? '-L' : ''),
-            'tempDir'          => $tmp,
-            'margin_top'       => 10,
-            'margin_bottom'    => 10,
-            'margin_left'      => 10,
-            'margin_right'     => 10,
+            'mode' => 'utf-8',
+            'format' => $paper.(strtoupper($orientation) === 'L' ? '-L' : ''),
+            'tempDir' => $tmp,
+            'margin_top' => 10,
+            'margin_bottom' => 10,
+            'margin_left' => 10,
+            'margin_right' => 10,
         ];
 
         // Deliberately NOT setting autoScriptToLang + autoLangToFont: with BOTH
@@ -84,7 +84,7 @@ class BanglaPdf
         $pdf = self::make($html, $paper, $orientation)->Output('', Destination::STRING_RETURN);
 
         return response($pdf, 200, [
-            'Content-Type'        => 'application/pdf',
+            'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.self::safeName($filename).'"',
         ]);
     }

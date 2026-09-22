@@ -13,12 +13,12 @@ class NotificationController extends Controller
     {
         $notifications = $request->user()->notifications()->latest()->take(10)->get()
             ->map(fn ($n) => [
-                'id'         => $n->id,
-                'icon'       => $n->data['icon'] ?? 'fa-solid fa-bell',
-                'title'      => $n->data['title'] ?? '',
-                'body'       => $n->data['body'] ?? null,
-                'url'        => $n->data['url'] ?? null,
-                'is_read'    => $n->read_at !== null,
+                'id' => $n->id,
+                'icon' => $n->data['icon'] ?? 'fa-solid fa-bell',
+                'title' => $n->data['title'] ?? '',
+                'body' => $n->data['body'] ?? null,
+                'url' => $n->data['url'] ?? null,
+                'is_read' => $n->read_at !== null,
                 'created_at' => $n->created_at->diffForHumans(),
             ]);
 

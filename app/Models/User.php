@@ -7,13 +7,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Modules\Access\Enums\Role;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles, SoftDeletes, HasPushSubscriptions;
+    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -35,15 +36,15 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password'          => 'hashed',
-            'is_active'         => 'boolean',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 
     /** Super admin bypasses every permission check (the reference system role_id 1). */
     public function isSuperAdmin(): bool
     {
-        return $this->hasRole(\Modules\Access\Enums\Role::SuperAdmin->value);
+        return $this->hasRole(Role::SuperAdmin->value);
     }
 
     /** Absolute URL for the avatar, or null if none uploaded — the caller falls back to an initial-letter avatar in that case. */

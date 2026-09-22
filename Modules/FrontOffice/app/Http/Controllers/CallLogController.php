@@ -63,15 +63,15 @@ class CallLogController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'                => ['required', 'string', 'max:255'],
-            'phone'               => ['required', 'string', 'max:40'],
-            'call_type'           => ['required', 'in:incoming,outgoing'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:40'],
+            'call_type' => ['required', 'in:incoming,outgoing'],
             // A record of something that already happened — a future date is a typo.
-            'call_date'           => ['required', 'date', 'before_or_equal:today'],
-            'call_duration'       => ['nullable', 'string', 'max:40'],
-            'description'         => ['nullable', 'string'],
+            'call_date' => ['required', 'date', 'before_or_equal:today'],
+            'call_duration' => ['nullable', 'string', 'max:40'],
+            'description' => ['nullable', 'string'],
             'next_follow_up_date' => ['nullable', 'date'],
-            'note'                => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
     }
 }

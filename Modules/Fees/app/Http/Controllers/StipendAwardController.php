@@ -32,7 +32,7 @@ class StipendAwardController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $programId = $request->integer('program_id') ?: null;
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
 
         $awards = StipendAward::with(['program', 'student', 'disbursements'])
             ->when($programId, fn ($q) => $q->where('stipend_program_id', $programId))
@@ -45,12 +45,12 @@ class StipendAwardController extends Controller implements HasMiddleware
             ->withQueryString();
 
         return view('fees::stipends.awards.index', [
-            'awards'    => $awards,
-            'programs'  => StipendProgram::active()->orderBy('name')->get(),
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
+            'awards' => $awards,
+            'programs' => StipendProgram::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
             'programId' => $programId,
-            'classId'   => $classId,
+            'classId' => $classId,
         ]);
     }
 
@@ -59,13 +59,13 @@ class StipendAwardController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'stipend_program_id' => ['required', 'integer', 'exists:stipend_programs,id'],
-            'student_id'         => ['required', 'integer', 'exists:students,id'],
-            'amount'             => ['nullable', 'numeric', 'min:0'],
-            'awarded_on'         => ['nullable', 'date', 'before_or_equal:today'],
-            'payee_name'         => ['nullable', 'string', 'max:150'],
-            'payee_account'      => ['nullable', 'string', 'max:60'],
-            'payee_method'       => ['nullable', 'string', 'max:30'],
-            'note'               => ['nullable', 'string', 'max:500'],
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
+            'awarded_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'payee_name' => ['nullable', 'string', 'max:150'],
+            'payee_account' => ['nullable', 'string', 'max:60'],
+            'payee_method' => ['nullable', 'string', 'max:30'],
+            'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $program = StipendProgram::findOrFail($data['stipend_program_id']);
@@ -79,8 +79,8 @@ class StipendAwardController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'stipend_program_id' => ['required', 'integer', 'exists:stipend_programs,id'],
-            'class_id'           => ['nullable', 'integer', 'exists:classes,id'],
-            'section_id'         => ['nullable', 'integer', 'exists:sections,id'],
+            'class_id' => ['nullable', 'integer', 'exists:classes,id'],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
         ]);
 
         $program = StipendProgram::findOrFail($data['stipend_program_id']);
@@ -99,12 +99,12 @@ class StipendAwardController extends Controller implements HasMiddleware
     public function update(Request $request, StipendAward $award)
     {
         $data = $request->validate([
-            'amount'        => ['nullable', 'numeric', 'min:0'],
-            'payee_name'    => ['nullable', 'string', 'max:150'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
+            'payee_name' => ['nullable', 'string', 'max:150'],
             'payee_account' => ['nullable', 'string', 'max:60'],
-            'payee_method'  => ['nullable', 'string', 'max:30'],
-            'status'        => ['required', 'in:active,suspended,ended'],
-            'note'          => ['nullable', 'string', 'max:500'],
+            'payee_method' => ['nullable', 'string', 'max:30'],
+            'status' => ['required', 'in:active,suspended,ended'],
+            'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $award->update($data);
@@ -116,13 +116,13 @@ class StipendAwardController extends Controller implements HasMiddleware
     public function disburse(Request $request, StipendAward $award)
     {
         $data = $request->validate([
-            'amount'    => ['nullable', 'numeric', 'min:0.01'],
+            'amount' => ['nullable', 'numeric', 'min:0.01'],
             // Money already handed over, so it cannot be dated in the future.
-            'paid_on'   => ['required', 'date', 'before_or_equal:today'],
-            'period'    => ['nullable', 'string', 'max:40'],
-            'method'    => ['required', 'string', 'max:30'],
+            'paid_on' => ['required', 'date', 'before_or_equal:today'],
+            'period' => ['nullable', 'string', 'max:40'],
+            'method' => ['required', 'string', 'max:30'],
             'reference' => ['nullable', 'string', 'max:100'],
-            'note'      => ['nullable', 'string', 'max:500'],
+            'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $this->service->disburse($award, $data);

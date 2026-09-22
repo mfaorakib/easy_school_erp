@@ -12,7 +12,7 @@ use Modules\AcademicCore\Models\Student;
 /** A student's route + vehicle assignment for the active academic year. */
 class StudentTransport extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['student_id', 'transport_route_id', 'vehicle_id', 'academic_year_id'];
 

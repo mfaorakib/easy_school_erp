@@ -87,15 +87,15 @@ class PostalController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         $request->validate([
-            'type'         => ['required', 'in:dispatch,receive'],
-            'title'        => ['required', 'string', 'max:255'],
-            'party'        => ['nullable', 'string', 'max:255'],
+            'type' => ['required', 'in:dispatch,receive'],
+            'title' => ['required', 'string', 'max:255'],
+            'party' => ['nullable', 'string', 'max:255'],
             'reference_no' => ['nullable', 'string', 'max:255'],
-            'address'      => ['nullable', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
             // A record of something that already happened — a future date is a typo.
-            'postal_date'  => ['required', 'date', 'before_or_equal:today'],
-            'note'         => ['nullable', 'string'],
-            'attachment'   => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
+            'postal_date' => ['required', 'date', 'before_or_equal:today'],
+            'note' => ['nullable', 'string'],
+            'attachment' => ['nullable', 'file', 'max:4096', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
         ]);
 
         $data = $request->only('type', 'title', 'party', 'reference_no', 'address', 'postal_date', 'note');

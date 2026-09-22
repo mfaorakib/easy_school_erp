@@ -38,10 +38,10 @@ class AssetController extends Controller implements HasMiddleware
             ->withQueryString();
 
         return view('asset::assets.index', [
-            'assets'     => $assets,
+            'assets' => $assets,
             'categories' => AssetCategory::active()->orderBy('name')->get(),
             'categoryId' => $categoryId,
-            'status'     => $status,
+            'status' => $status,
         ]);
     }
 
@@ -92,8 +92,8 @@ class AssetController extends Controller implements HasMiddleware
     public function dispose(Request $request, Asset $asset)
     {
         $data = $request->validate([
-            'disposed_at'      => ['required', 'date'],
-            'disposal_reason'  => ['required', 'string', 'max:255'],
+            'disposed_at' => ['required', 'date'],
+            'disposal_reason' => ['required', 'string', 'max:255'],
         ]);
 
         $asset->update($data + ['status' => Asset::STATUS_DISPOSED]);
@@ -112,28 +112,28 @@ class AssetController extends Controller implements HasMiddleware
     {
         return [
             'categories' => AssetCategory::active()->orderBy('name')->get(),
-            'locations'  => AssetLocation::active()->orderBy('name')->get(),
-            'staff'      => Staff::where('is_active', true)->orderBy('full_name')->get(),
+            'locations' => AssetLocation::active()->orderBy('name')->get(),
+            'staff' => Staff::where('is_active', true)->orderBy('full_name')->get(),
         ];
     }
 
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'               => ['required', 'string', 'max:200'],
-            'asset_category_id'  => ['required', 'exists:asset_categories,id'],
-            'asset_location_id'  => ['nullable', 'exists:asset_locations,id'],
-            'assigned_to'        => ['nullable', 'exists:staff,id'],
-            'purchase_date'      => ['required', 'date', 'before_or_equal:today'],
-            'purchase_cost'      => ['required', 'numeric', 'min:0'],
+            'name' => ['required', 'string', 'max:200'],
+            'asset_category_id' => ['required', 'exists:asset_categories,id'],
+            'asset_location_id' => ['nullable', 'exists:asset_locations,id'],
+            'assigned_to' => ['nullable', 'exists:staff,id'],
+            'purchase_date' => ['required', 'date', 'before_or_equal:today'],
+            'purchase_cost' => ['required', 'numeric', 'min:0'],
             // lte:purchase_cost — a salvage value above the purchase cost makes
             // (cost − salvage) / life negative, so depreciation ran backwards
             // and inflated the asset's book value above what was paid for it.
-            'salvage_value'      => ['nullable', 'numeric', 'min:0', 'lte:purchase_cost'],
-            'useful_life_years'  => ['required', 'integer', 'min:1', 'max:100'],
-            'supplier'           => ['nullable', 'string', 'max:200'],
-            'status'             => ['required', 'in:in_use,under_repair,disposed'],
-            'notes'              => ['nullable', 'string'],
+            'salvage_value' => ['nullable', 'numeric', 'min:0', 'lte:purchase_cost'],
+            'useful_life_years' => ['required', 'integer', 'min:1', 'max:100'],
+            'supplier' => ['nullable', 'string', 'max:200'],
+            'status' => ['required', 'in:in_use,under_repair,disposed'],
+            'notes' => ['nullable', 'string'],
         ]);
     }
 }

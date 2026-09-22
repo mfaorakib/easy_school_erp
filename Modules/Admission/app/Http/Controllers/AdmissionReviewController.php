@@ -22,13 +22,13 @@ class AdmissionReviewController extends Controller implements HasMiddleware
     public function confirm(Request $request, AdmissionApplication $application, AdmissionService $svc)
     {
         $data = $request->validate([
-            'class_id'   => ['nullable', 'integer', 'exists:classes,id'],
+            'class_id' => ['nullable', 'integer', 'exists:classes,id'],
             'section_id' => ['required', 'integer', 'exists:sections,id'],
-            'photo'      => ['nullable', 'image', 'max:2048'],
+            'photo' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $placement = [
-            'class_id'   => $data['class_id'] ?? null,
+            'class_id' => $data['class_id'] ?? null,
             'section_id' => $data['section_id'],
         ];
 

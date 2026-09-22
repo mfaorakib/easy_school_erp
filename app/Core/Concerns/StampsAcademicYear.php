@@ -3,8 +3,8 @@
 namespace App\Core\Concerns;
 
 use App\Core\Scopes\AcademicYearScope;
-use Modules\Foundation\Models\AcademicYear;
 use App\Core\Support\Context;
+use Modules\Foundation\Models\AcademicYear;
 
 /**
  * For models that RECORD which academic year they belong to, but must stay

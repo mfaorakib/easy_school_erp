@@ -30,6 +30,7 @@ class TimetableService
 
     /**
      * The weekly grid for a class/section.
+     *
      * @return array{periods:Collection, days:array, entries:Collection} entries keyed by "periodId|day"
      */
     public function classGrid(int $classId, int $sectionId): array
@@ -45,14 +46,15 @@ class TimetableService
 
     /**
      * Upsert one cell. An empty subject clears (deletes) the slot.
-     * @param array{subject_id?:?int, teacher_id?:?int, classroom_id?:?int} $data
+     *
+     * @param  array{subject_id?:?int, teacher_id?:?int, classroom_id?:?int}  $data
      */
     public function setEntry(int $classId, int $sectionId, string $day, int $periodId, array $data): ?TimetableEntry
     {
         $key = [
-            'class_id'        => $classId,
-            'section_id'      => $sectionId,
-            'day'             => $day,
+            'class_id' => $classId,
+            'section_id' => $sectionId,
+            'day' => $day,
             'class_period_id' => $periodId,
         ];
 
@@ -63,8 +65,8 @@ class TimetableService
         }
 
         return TimetableEntry::updateOrCreate($key, [
-            'subject_id'   => $data['subject_id'],
-            'teacher_id'   => $data['teacher_id'] ?? null,
+            'subject_id' => $data['subject_id'],
+            'teacher_id' => $data['teacher_id'] ?? null,
             'classroom_id' => $data['classroom_id'] ?? null,
         ]);
     }
@@ -72,6 +74,7 @@ class TimetableService
     /**
      * Teacher double-bookings within a class/section's saved grid: any entry whose
      * teacher is also booked by a *different* class/section at the same day+period.
+     *
      * @return array<int, array{entry:TimetableEntry, conflict:TimetableEntry}>
      */
     public function clashesFor(int $classId, int $sectionId): array
@@ -101,6 +104,7 @@ class TimetableService
 
     /**
      * A teacher's own weekly schedule.
+     *
      * @return array{periods:Collection, days:array, entries:Collection} entries keyed by "periodId|day"
      */
     public function teacherGrid(int $teacherId): array

@@ -5,14 +5,14 @@ namespace Modules\Dashboard\Services;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Modules\AcademicCore\Models\ClassTeacherAssignment;
 use Modules\AcademicCore\Models\Guardian;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Models\BankAccount;
 use Modules\Accounting\Services\AccountingService;
-use Modules\AcademicCore\Models\ClassTeacherAssignment;
-use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Attendance\Enums\AttendanceStatus;
 use Modules\Attendance\Models\StaffAttendance;
 use Modules\Attendance\Models\StudentAttendance;
@@ -21,9 +21,10 @@ use Modules\Communication\Models\Notice;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamResult;
 use Modules\Examination\Models\GradeScale;
-use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeePayment;
 use Modules\Fees\Services\FeeService;
+use Modules\FrontOffice\Models\AdmissionEnquiry;
+use Modules\FrontOffice\Models\Complaint;
 use Modules\HumanResource\Models\Staff;
 
 /**
@@ -49,11 +50,11 @@ class DashboardService
     public function kpis(): array
     {
         return Cache::remember('dashboard:kpis', self::CACHE_TTL, fn () => [
-            'students'  => (int) StudentRecord::live()->distinct('student_id')->count('student_id'),
-            'teachers'  => (int) Staff::teachers()->count(),
-            'staff'     => (int) Staff::where('is_active', true)->count(),
+            'students' => (int) StudentRecord::live()->distinct('student_id')->count('student_id'),
+            'teachers' => (int) Staff::teachers()->count(),
+            'staff' => (int) Staff::where('is_active', true)->count(),
             'guardians' => (int) Guardian::count(),
-            'classes'   => (int) SchoolClass::count(),
+            'classes' => (int) SchoolClass::count(),
         ]);
     }
 
@@ -70,8 +71,8 @@ class DashboardService
             for ($i = $months - 1; $i >= 0; $i--) {
                 $month = Carbon::now()->startOfMonth()->subMonths($i);
                 $series[] = [
-                    'label'   => $month->format('M'),
-                    'income'  => $this->sum('income', $month),
+                    'label' => $month->format('M'),
+                    'income' => $this->sum('income', $month),
                     'expense' => $this->sum('expense', $month),
                 ];
             }
@@ -83,11 +84,11 @@ class DashboardService
             $bank = (float) BankAccount::all()->sum(fn ($a) => $this->accounting->bankBalance($a));
 
             return [
-                'series'        => $series,
-                'income_month'  => $this->sum('income', $thisMonth),
+                'series' => $series,
+                'income_month' => $this->sum('income', $thisMonth),
                 'expense_month' => $this->sum('expense', $thisMonth),
-                'fees_month'    => round($feesMonth, 2),
-                'bank_balance'  => round($bank, 2),
+                'fees_month' => round($feesMonth, 2),
+                'bank_balance' => round($bank, 2),
             ];
         });
     }
@@ -212,8 +213,10 @@ class DashboardService
             $rows = $byDay->get($day->toDateString(), collect())
                 ->mapWithKeys(fn ($r) => [self::statusKey($r->status) => (int) $r->total]);
 
-            $p = (int) ($rows['P'] ?? 0); $l = (int) ($rows['L'] ?? 0);
-            $a = (int) ($rows['A'] ?? 0); $f = (int) ($rows['F'] ?? 0);
+            $p = (int) ($rows['P'] ?? 0);
+            $l = (int) ($rows['L'] ?? 0);
+            $a = (int) ($rows['A'] ?? 0);
+            $f = (int) ($rows['F'] ?? 0);
             $total = $p + $l + $a + $f;
             $rate = $total > 0 ? round(($p + $l + $f * 0.5) / $total * 100, 1) : 0.0;
 
@@ -234,6 +237,7 @@ class DashboardService
      * app's existing GradeScale::orderByDesc('mark_from') convention), plus
      * an overall pass rate. $classIds narrows to a teacher's own classes;
      * empty means school-wide.
+     *
      * @return array{exam:?Exam, labels:array<int,string>, counts:array<int,int>, pass:int, fail:int, total:int, pass_rate:float}
      */
     public function examResultDistribution(?int $examId = null, array $classIds = []): array
@@ -264,12 +268,12 @@ class DashboardService
             $total = (int) $byGrade->sum();
 
             return [
-                'exam'      => $exam,
-                'labels'    => $labels->all(),
-                'counts'    => $labels->map(fn ($g) => (int) ($byGrade[$g] ?? 0))->all(),
-                'pass'      => $pass,
-                'fail'      => $total - $pass,
-                'total'     => $total,
+                'exam' => $exam,
+                'labels' => $labels->all(),
+                'counts' => $labels->map(fn ($g) => (int) ($byGrade[$g] ?? 0))->all(),
+                'pass' => $pass,
+                'fail' => $total - $pass,
+                'total' => $total,
                 'pass_rate' => $total > 0 ? round($pass / $total * 100, 1) : 0.0,
             ];
         });
@@ -280,6 +284,7 @@ class DashboardService
      * school-wide when $classIds is empty, else scoped to those classes'
      * live roster. Built on FeeService::ledgersFor(), the same per-assignment
      * balance() used by the guardian portal and fee-collect screens.
+     *
      * @return array{paid:int, partial:int, unpaid:int, total_due:float, students_with_due:int}
      */
     public function feeDueStatus(array $classIds = []): array
@@ -306,10 +311,10 @@ class DashboardService
                 ->count();
 
             return [
-                'paid'              => $rows->where('status', 'paid')->count(),
-                'partial'           => $rows->where('status', 'partial')->count(),
-                'unpaid'            => $rows->where('status', 'unpaid')->count(),
-                'total_due'         => round($totalDue, 2),
+                'paid' => $rows->where('status', 'paid')->count(),
+                'partial' => $rows->where('status', 'partial')->count(),
+                'unpaid' => $rows->where('status', 'unpaid')->count(),
+                'total_due' => round($totalDue, 2),
                 'students_with_due' => $studentsWithDue,
             ];
         });
@@ -349,13 +354,14 @@ class DashboardService
 
     /**
      * A merged recent-activity feed from a few modules.
-     * @return array<int,array{icon:string,text:string,time:?\Illuminate\Support\Carbon,url?:string}>
+     *
+     * @return array<int,array{icon:string,text:string,time:?Carbon,url?:string}>
      */
     public function recentActivity(int $limit = 6): array
     {
         $items = collect();
 
-        foreach (\Modules\FrontOffice\Models\AdmissionEnquiry::latest('id')->take(4)->get() as $e) {
+        foreach (AdmissionEnquiry::latest('id')->take(4)->get() as $e) {
             $items->push(['icon' => 'fa-solid fa-pen-to-square', 'text' => 'Admission enquiry — '.$e->name, 'time' => $e->created_at]);
         }
         foreach (FeePayment::with('assignment.student')->latest('id')->take(4)->get() as $p) {
@@ -367,7 +373,7 @@ class DashboardService
             }
             $items->push($item);
         }
-        foreach (\Modules\FrontOffice\Models\Complaint::latest('id')->take(3)->get() as $c) {
+        foreach (Complaint::latest('id')->take(3)->get() as $c) {
             $items->push(['icon' => 'fa-solid fa-triangle-exclamation', 'text' => 'Complaint — '.$c->complainant_name, 'time' => $c->created_at]);
         }
 

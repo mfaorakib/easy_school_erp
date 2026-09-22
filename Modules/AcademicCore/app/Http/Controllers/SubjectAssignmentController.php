@@ -8,9 +8,9 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
+use Modules\AcademicCore\Models\StudentGroup;
 use Modules\AcademicCore\Models\Subject;
 use Modules\AcademicCore\Models\SubjectAssignment;
-use Modules\AcademicCore\Models\StudentGroup;
 use Modules\AcademicCore\Services\SubjectAssignmentService;
 use Modules\HumanResource\Models\Staff;
 
@@ -28,7 +28,7 @@ class SubjectAssignmentController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
         $existing = collect();
@@ -40,33 +40,33 @@ class SubjectAssignmentController extends Controller implements HasMiddleware
         }
 
         return view('academiccore::subject_assignments.index', [
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'subjects'  => Subject::active()->orderBy('name')->get(),
-            'teachers'  => Staff::teachers()->get(),
-            'groups'    => StudentGroup::orderBy('name')->get(),
-            'classId'   => $classId,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'subjects' => Subject::active()->orderBy('name')->get(),
+            'teachers' => Staff::teachers()->get(),
+            'groups' => StudentGroup::orderBy('name')->get(),
+            'classId' => $classId,
             'sectionId' => $sectionId,
-            'existing'  => $existing,
+            'existing' => $existing,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'class_id'    => ['required', 'integer', 'exists:classes,id'],
-            'section_id'  => ['nullable', 'integer', 'exists:sections,id'],
-            'subjects'    => ['required', 'array', 'min:1'],
-            'subjects.*'  => ['integer', 'exists:subjects,id'],
-            'teachers'    => ['array'],
-            'groups'      => ['array'],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
+            'subjects' => ['required', 'array', 'min:1'],
+            'subjects.*' => ['integer', 'exists:subjects,id'],
+            'teachers' => ['array'],
+            'groups' => ['array'],
         ]);
 
         $teachers = $request->input('teachers', []); // subject_id => teacher_id
-        $groups   = $request->input('groups', []);   // subject_id => student_group_id ("" = every student)
+        $groups = $request->input('groups', []);   // subject_id => student_group_id ("" = every student)
         $pairs = array_map(fn ($subjectId) => [
-            'subject_id'       => (int) $subjectId,
-            'teacher_id'       => ! empty($teachers[$subjectId]) ? (int) $teachers[$subjectId] : null,
+            'subject_id' => (int) $subjectId,
+            'teacher_id' => ! empty($teachers[$subjectId]) ? (int) $teachers[$subjectId] : null,
             'student_group_id' => ! empty($groups[$subjectId]) ? (int) $groups[$subjectId] : null,
         ], $data['subjects']);
 

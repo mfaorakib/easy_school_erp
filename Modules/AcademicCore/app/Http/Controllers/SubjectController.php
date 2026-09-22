@@ -61,11 +61,11 @@ class SubjectController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'      => ['required', 'string', 'max:150'],
-            'code'      => ['nullable', 'string', 'max:50'],
-            'type'          => ['required', 'in:theory,practical'],
+            'name' => ['required', 'string', 'max:150'],
+            'code' => ['nullable', 'string', 'max:50'],
+            'type' => ['required', 'in:theory,practical'],
             'has_practical' => ['nullable', 'boolean'],
-            'pass_mark'     => ['nullable', 'numeric', 'min:0'],
+            'pass_mark' => ['nullable', 'numeric', 'min:0'],
         ]);
     }
 }

@@ -32,9 +32,9 @@ class NotificationsHealth extends Command
         $this->newLine();
 
         // --- Web push -------------------------------------------------------
-        $public  = (string) config('webpush.vapid.public_key');
+        $public = (string) config('webpush.vapid.public_key');
         $private = (string) config('webpush.vapid.private_key');
-        $keysOk  = $public !== '' && $private !== '';
+        $keysOk = $public !== '' && $private !== '';
 
         $problems += $this->row('VAPID keys', $keysOk, $keysOk ? 'set' : 'missing — web push cannot be sent');
 
@@ -53,8 +53,8 @@ class NotificationsHealth extends Command
         // Notifications here implement ShouldQueue, so without a worker they
         // are only ever written to the jobs table.
         $connection = (string) config('queue.default');
-        $queued     = $connection === 'database' ? $this->countOrNull('jobs') : null;
-        $failed     = $this->countOrNull('failed_jobs');
+        $queued = $connection === 'database' ? $this->countOrNull('jobs') : null;
+        $failed = $this->countOrNull('failed_jobs');
 
         $this->row('Queue connection', true, $connection);
 
@@ -73,7 +73,7 @@ class NotificationsHealth extends Command
 
         // --- Mail -----------------------------------------------------------
         $mailer = (string) config('mail.default');
-        $host   = (string) config('mail.mailers.smtp.host');
+        $host = (string) config('mail.mailers.smtp.host');
         $mailOk = $mailer !== 'smtp' || $host !== '';
 
         $problems += $this->row('Mail', $mailOk, $mailer === 'smtp'

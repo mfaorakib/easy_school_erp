@@ -18,7 +18,7 @@ class StipendDisbursement extends Model
     ];
 
     protected $casts = [
-        'amount'  => 'decimal:2',
+        'amount' => 'decimal:2',
         'paid_on' => 'date',
     ];
 

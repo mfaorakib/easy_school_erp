@@ -14,10 +14,10 @@ class AcademicYearSeeder extends Seeder
         AcademicYear::updateOrCreate(
             ['year' => $year],
             [
-                'title'      => $year,
+                'title' => $year,
                 'start_date' => "$year-01-01",
-                'end_date'   => "$year-12-31",
-                'is_active'  => true,
+                'end_date' => "$year-12-31",
+                'is_active' => true,
             ]
         );
     }

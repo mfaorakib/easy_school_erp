@@ -13,6 +13,7 @@ class ChatGroupMember extends Model
     use LogsActivity;
 
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_MEMBER = 'member';
 
     protected $fillable = ['group_id', 'user_id', 'role', 'last_read_at'];

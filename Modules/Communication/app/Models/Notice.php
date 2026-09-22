@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Notice extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'title', 'description', 'notice_date', 'publish_date',
@@ -19,9 +19,9 @@ class Notice extends Model
     ];
 
     protected $casts = [
-        'notice_date'  => 'date',
+        'notice_date' => 'date',
         'publish_date' => 'date',
-        'audiences'    => 'array',
+        'audiences' => 'array',
         'is_published' => 'boolean',
     ];
 
@@ -40,7 +40,7 @@ class Notice extends Model
     {
         return $q->where(function ($w) use ($role) {
             $w->whereJsonContains('audiences', 'all')
-              ->orWhereJsonContains('audiences', $role);
+                ->orWhereJsonContains('audiences', $role);
         });
     }
 }

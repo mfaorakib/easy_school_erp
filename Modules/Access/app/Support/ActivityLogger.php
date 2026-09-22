@@ -18,14 +18,14 @@ class ActivityLogger
         $user = Auth::user();
 
         return ActivityLog::create([
-            'causer_id'    => $user?->id,
-            'causer_name'  => $user?->name,
-            'action'       => $action,
+            'causer_id' => $user?->id,
+            'causer_name' => $user?->name,
+            'action' => $action,
             'subject_type' => $subject?->getMorphClass(),
-            'subject_id'   => $subject?->getKey(),
-            'description'  => $description,
-            'properties'   => $properties,
-            'ip_address'   => request()->ip(),
+            'subject_id' => $subject?->getKey(),
+            'description' => $description,
+            'properties' => $properties,
+            'ip_address' => request()->ip(),
         ]);
     }
 }

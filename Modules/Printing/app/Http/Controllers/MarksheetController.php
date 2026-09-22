@@ -41,8 +41,8 @@ class MarksheetController extends Controller implements HasMiddleware
             : collect();
 
         return view('printing::marksheet', compact('examId', 'classId', 'sectionId', 'students') + [
-            'exams'    => Exam::with('type')->latest()->get(),
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'exams' => Exam::with('type')->latest()->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }
@@ -50,8 +50,8 @@ class MarksheetController extends Controller implements HasMiddleware
     public function generate(Request $request, PrintService $print)
     {
         $request->validate([
-            'exam_id'      => ['required', 'exists:exams,id'],
-            'holder_ids'   => ['required', 'array', 'min:1'],
+            'exam_id' => ['required', 'exists:exams,id'],
+            'holder_ids' => ['required', 'array', 'min:1'],
             'holder_ids.*' => ['integer'],
         ]);
 

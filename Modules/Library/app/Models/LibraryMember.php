@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\AcademicCore\Models\Student;
+use Modules\HumanResource\Models\Staff;
 
 class LibraryMember extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['user_id', 'member_no', 'type', 'joined_on', 'is_active'];
 
@@ -35,12 +37,12 @@ class LibraryMember extends Model
 
     public function student(): HasOne
     {
-        return $this->hasOne(\Modules\AcademicCore\Models\Student::class, 'user_id', 'user_id');
+        return $this->hasOne(Student::class, 'user_id', 'user_id');
     }
 
     public function staff(): HasOne
     {
-        return $this->hasOne(\Modules\HumanResource\Models\Staff::class, 'user_id', 'user_id');
+        return $this->hasOne(Staff::class, 'user_id', 'user_id');
     }
 
     public function scopeStudents($q)

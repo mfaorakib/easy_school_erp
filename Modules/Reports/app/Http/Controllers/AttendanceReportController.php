@@ -32,7 +32,7 @@ class AttendanceReportController extends Controller implements HasMiddleware
             : null;
 
         return view('reports::attendance', compact('summary', 'classId', 'sectionId', 'from', 'to') + [
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }

@@ -25,9 +25,9 @@ class PaymentGatewayManager
 
         return match ($key) {
             PaymentMethod::DRIVER_STRIPE => $this->stripe,
-            PaymentMethod::DRIVER_BKASH  => $this->bkash,
-            PaymentMethod::DRIVER_NAGAD  => $this->nagad,
-            default                      => $this->manual,
+            PaymentMethod::DRIVER_BKASH => $this->bkash,
+            PaymentMethod::DRIVER_NAGAD => $this->nagad,
+            default => $this->manual,
         };
     }
 }

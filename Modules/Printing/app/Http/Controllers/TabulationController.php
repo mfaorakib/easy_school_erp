@@ -24,8 +24,8 @@ class TabulationController extends Controller implements HasMiddleware
     public function index()
     {
         return view('printing::tabulation', [
-            'exams'    => Exam::with('type')->latest()->get(),
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'exams' => Exam::with('type')->latest()->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ]);
     }
@@ -33,8 +33,8 @@ class TabulationController extends Controller implements HasMiddleware
     public function generate(Request $request, PrintService $print)
     {
         $request->validate([
-            'exam_id'    => ['required', 'exists:exams,id'],
-            'class_id'   => ['required', 'exists:classes,id'],
+            'exam_id' => ['required', 'exists:exams,id'],
+            'class_id' => ['required', 'exists:classes,id'],
             'section_id' => ['required', 'exists:sections,id'],
         ]);
 

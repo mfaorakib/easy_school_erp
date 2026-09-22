@@ -3,6 +3,7 @@
 namespace Modules\Settings\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\FeatureLicense;
 use App\Support\SidebarNav;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -31,9 +32,8 @@ class SidebarManagerController extends Controller implements HasMiddleware
         protected SidebarNav $nav,
         protected SidebarPositionService $positions,
         protected SidebarVisibilityService $visibility,
-        protected \App\Support\FeatureLicense $licence,
-    ) {
-    }
+        protected FeatureLicense $licence,
+    ) {}
 
     public function edit()
     {
@@ -62,6 +62,7 @@ class SidebarManagerController extends Controller implements HasMiddleware
                 $this->positions->orderedKeys($section['key'], $section['groups']),
                 fn ($k) => isset($groupLabels[$k])
             ));
+
             return $section;
         }, $sections);
 
@@ -117,9 +118,9 @@ class SidebarManagerController extends Controller implements HasMiddleware
         }
 
         SidebarSection::create([
-            'key'   => $key,
+            'key' => $key,
             'label' => $request->string('label'),
-            'icon'  => $request->input('icon') ?: '📁',
+            'icon' => $request->input('icon') ?: '📁',
         ]);
 
         return back()->with('status', __('ui.order_saved'));
@@ -139,7 +140,7 @@ class SidebarManagerController extends Controller implements HasMiddleware
     public function assignGroup(Request $request)
     {
         $request->validate([
-            'item_key'    => ['required', 'string'],
+            'item_key' => ['required', 'string'],
             'section_key' => ['required', 'string'],
         ]);
 

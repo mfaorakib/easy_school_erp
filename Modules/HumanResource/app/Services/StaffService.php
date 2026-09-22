@@ -27,11 +27,11 @@ class StaffService
             $fullName = trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? ''));
 
             $user = User::create([
-                'name'      => $fullName,
-                'username'  => $this->uniqueUsername($data['mobile'] ?? $data['email'] ?? null),
-                'email'     => $data['email'] ?? null,
-                'phone'     => $data['mobile'] ?? null,
-                'password'  => Hash::make(self::DEFAULT_PASSWORD),
+                'name' => $fullName,
+                'username' => $this->uniqueUsername($data['mobile'] ?? $data['email'] ?? null),
+                'email' => $data['email'] ?? null,
+                'phone' => $data['mobile'] ?? null,
+                'password' => Hash::make(self::DEFAULT_PASSWORD),
                 'is_active' => true,
             ]);
             $user->syncRoles([$this->role($data)]);
@@ -108,7 +108,7 @@ class StaffService
 
             if ($staff->user) {
                 $staff->user->update([
-                    'name'  => $fullName,
+                    'name' => $fullName,
                     'email' => $data['email'] ?? $staff->user->email,
                     'phone' => $data['mobile'] ?? $staff->user->phone,
                 ]);
@@ -130,21 +130,21 @@ class StaffService
     private function attributes(array $data, string $fullName, ?int $userId): array
     {
         return [
-            'user_id'         => $userId,
-            'first_name'      => $data['first_name'] ?? null,
-            'last_name'       => $data['last_name'] ?? null,
-            'full_name'       => $fullName,
-            'designation_id'  => $data['designation_id'] ?? null,
-            'department_id'   => $data['department_id'] ?? null,
-            'gender_id'       => $data['gender_id'] ?? null,
-            'date_of_birth'   => $data['date_of_birth'] ?? null,
+            'user_id' => $userId,
+            'first_name' => $data['first_name'] ?? null,
+            'last_name' => $data['last_name'] ?? null,
+            'full_name' => $fullName,
+            'designation_id' => $data['designation_id'] ?? null,
+            'department_id' => $data['department_id'] ?? null,
+            'gender_id' => $data['gender_id'] ?? null,
+            'date_of_birth' => $data['date_of_birth'] ?? null,
             'date_of_joining' => $data['date_of_joining'] ?? null,
-            'mobile'          => $data['mobile'] ?? null,
-            'email'           => $data['email'] ?? null,
-            'qualification'   => $data['qualification'] ?? null,
+            'mobile' => $data['mobile'] ?? null,
+            'email' => $data['email'] ?? null,
+            'qualification' => $data['qualification'] ?? null,
             'current_address' => $data['current_address'] ?? null,
-            'basic_salary'    => $data['basic_salary'] ?? null,
-            'is_active'       => $data['is_active'] ?? true,
+            'basic_salary' => $data['basic_salary'] ?? null,
+            'is_active' => $data['is_active'] ?? true,
         ];
     }
 

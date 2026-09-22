@@ -60,40 +60,40 @@ class QbPaperTemplateController extends Controller implements HasMiddleware
         $questions = $paper->exists ? $paper->questions()->with('options')->get() : collect();
 
         return view('questionbank::papers.print', [
-            'paper'     => $paper,
+            'paper' => $paper,
             'questions' => $questions,
-            'template'  => $template,
-            'preview'   => true,
+            'template' => $template,
+            'preview' => true,
         ]);
     }
 
     private function data(Request $request): array
     {
         $request->validate([
-            'accent_color'    => ['nullable', 'string', 'max:7'],
-            'font_family'     => ['nullable', 'in:sans,serif,bangla'],
-            'columns'         => ['nullable', 'integer', 'in:1,2'],
-            'footer_note'     => ['nullable', 'string', 'max:255'],
-            'show_watermark'  => ['nullable', 'boolean'],
-            'watermark_text'  => ['nullable', 'string', 'max:60'],
-            'logo'            => ['nullable', 'image', 'max:2048'],
+            'accent_color' => ['nullable', 'string', 'max:7'],
+            'font_family' => ['nullable', 'in:sans,serif,bangla'],
+            'columns' => ['nullable', 'integer', 'in:1,2'],
+            'footer_note' => ['nullable', 'string', 'max:255'],
+            'show_watermark' => ['nullable', 'boolean'],
+            'watermark_text' => ['nullable', 'string', 'max:60'],
+            'logo' => ['nullable', 'image', 'max:2048'],
         ]);
 
         return [
-            'accent_color'    => $request->input('accent_color') ?: '#4f46e5',
-            'font_family'     => $request->input('font_family', 'bangla'),
-            'columns'         => $request->integer('columns') ?: 1,
-            'footer_note'     => $request->input('footer_note'),
-            'show_watermark'  => $request->boolean('show_watermark'),
-            'watermark_text'  => $request->input('watermark_text'),
+            'accent_color' => $request->input('accent_color') ?: '#4f46e5',
+            'font_family' => $request->input('font_family', 'bangla'),
+            'columns' => $request->integer('columns') ?: 1,
+            'footer_note' => $request->input('footer_note'),
+            'show_watermark' => $request->boolean('show_watermark'),
+            'watermark_text' => $request->input('watermark_text'),
         ];
     }
 
     private function samplePaper(): QbPaper
     {
         $paper = new QbPaper([
-            'name'         => 'Sample Paper',
-            'total_marks'  => 100,
+            'name' => 'Sample Paper',
+            'total_marks' => 100,
             'instructions' => 'Answer all questions.',
         ]);
         $paper->id = 0;

@@ -3,6 +3,7 @@
 namespace Modules\Homework\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Homework\Models\Homework;
 use Modules\Homework\Models\HomeworkStudent;
@@ -14,7 +15,7 @@ use Modules\Homework\Models\HomeworkStudent;
  */
 class HomeworkService
 {
-    /** @return array<int,array{student:\Modules\AcademicCore\Models\Student, roll_no:?int, eval:?HomeworkStudent}> */
+    /** @return array<int,array{student:Student, roll_no:?int, eval:?HomeworkStudent}> */
     public function evaluationRoster(Homework $homework): array
     {
         $records = StudentRecord::live()
@@ -27,7 +28,7 @@ class HomeworkService
         return $records->map(fn ($r) => [
             'student' => $r->student,
             'roll_no' => $r->roll_no,
-            'eval'    => $evals->get($r->student_id),
+            'eval' => $evals->get($r->student_id),
         ])->filter(fn ($x) => $x['student'])->values()->all();
     }
 
@@ -40,10 +41,10 @@ class HomeworkService
                 HomeworkStudent::updateOrCreate(
                     ['homework_id' => $homework->id, 'student_id' => (int) $studentId],
                     [
-                        'is_complete'    => ! empty($row['complete']),
+                        'is_complete' => ! empty($row['complete']),
                         'obtained_marks' => $row['marks'] ?? null,
-                        'comment'        => $row['comment'] ?? null,
-                        'evaluated_on'   => now()->toDateString(),
+                        'comment' => $row['comment'] ?? null,
+                        'evaluated_on' => now()->toDateString(),
                     ],
                 );
                 $n++;

@@ -3,13 +3,14 @@
 namespace Modules\Library\Models;
 
 use App\Core\Concerns\LogsActivity;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BookIssue extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'book_id', 'library_member_id', 'issue_date', 'due_date',
@@ -18,13 +19,13 @@ class BookIssue extends Model
     ];
 
     protected $casts = [
-        'issue_date'         => 'date',
-        'due_date'           => 'date',
-        'return_date'        => 'date',
-        'fine'               => 'decimal:2',
-        'is_returned'        => 'boolean',
-        'fine_collected'     => 'boolean',
-        'fine_collected_at'  => 'datetime',
+        'issue_date' => 'date',
+        'due_date' => 'date',
+        'return_date' => 'date',
+        'fine' => 'decimal:2',
+        'is_returned' => 'boolean',
+        'fine_collected' => 'boolean',
+        'fine_collected_at' => 'datetime',
     ];
 
     public function book(): BelongsTo
@@ -39,7 +40,7 @@ class BookIssue extends Model
 
     public function issuedBy(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\User::class, 'issued_by');
+        return $this->belongsTo(User::class, 'issued_by');
     }
 
     public function activityLabel(): string

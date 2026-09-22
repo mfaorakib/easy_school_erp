@@ -69,7 +69,7 @@ class HomeworkController extends Controller implements HasMiddleware
     {
         return [
             'homework' => $homework,
-            'classes'  => SchoolClass::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
             'subjects' => Subject::active()->orderBy('name')->get(),
             'teachers' => Staff::teachers()->get(),
@@ -79,14 +79,14 @@ class HomeworkController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'class_id'         => ['required', 'exists:classes,id'],
-            'section_id'       => ['required', 'exists:sections,id'],
-            'subject_id'       => ['required', 'exists:subjects,id'],
-            'teacher_id'       => ['nullable', 'exists:staff,id'],
-            'title'            => ['required', 'string', 'max:200'],
-            'description'      => ['nullable', 'string'],
-            'homework_date'    => ['required', 'date'],
-            'submission_date'  => ['required', 'date', 'after_or_equal:homework_date'],
+            'class_id' => ['required', 'exists:classes,id'],
+            'section_id' => ['required', 'exists:sections,id'],
+            'subject_id' => ['required', 'exists:subjects,id'],
+            'teacher_id' => ['nullable', 'exists:staff,id'],
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string'],
+            'homework_date' => ['required', 'date'],
+            'submission_date' => ['required', 'date', 'after_or_equal:homework_date'],
             'evaluation_marks' => ['nullable', 'numeric', 'min:0'],
         ]);
     }

@@ -40,12 +40,12 @@ class FeeDueReminder extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            'icon'  => 'fa-solid fa-triangle-exclamation',
+            'icon' => 'fa-solid fa-triangle-exclamation',
             'title' => __('ui.notif_fee_due'),
-            'body'  => __('ui.notif_fee_due_body', [
+            'body' => __('ui.notif_fee_due_body', [
                 'student' => $this->studentName,
-                'amount'  => number_format($this->due, 0),
-                'count'   => $this->feeCount,
+                'amount' => number_format($this->due, 0),
+                'count' => $this->feeCount,
             ]),
             'url' => route('portal.dashboard'),
         ];

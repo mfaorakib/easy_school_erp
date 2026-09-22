@@ -15,9 +15,9 @@ class Setting extends Model
     public function typedValue(): mixed
     {
         return match ($this->type) {
-            'bool'  => filter_var($this->value, FILTER_VALIDATE_BOOLEAN),
-            'int'   => (int) $this->value,
-            'json'  => json_decode($this->value ?? 'null', true),
+            'bool' => filter_var($this->value, FILTER_VALIDATE_BOOLEAN),
+            'int' => (int) $this->value,
+            'json' => json_decode($this->value ?? 'null', true),
             default => $this->value,
         };
     }

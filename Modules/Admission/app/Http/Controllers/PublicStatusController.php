@@ -25,7 +25,7 @@ class PublicStatusController extends Controller
 
         return view('admission::public.status', [
             'application' => $application,
-            'searched'    => $request->reference_no,
+            'searched' => $request->reference_no,
         ]);
     }
 }

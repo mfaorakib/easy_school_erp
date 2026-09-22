@@ -27,8 +27,8 @@ class StaffAttendanceController extends Controller implements HasMiddleware
 
         return view('attendance::staff.index', [
             'statuses' => AttendanceStatus::markable(),
-            'date'     => $date,
-            'roster'   => $this->service->staffRoster($date),
+            'date' => $date,
+            'roster' => $this->service->staffRoster($date),
         ]);
     }
 
@@ -36,10 +36,10 @@ class StaffAttendanceController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             // A record of something that already happened — a future date is a typo.
-            'date'     => ['required', 'date', 'before_or_equal:today'],
-            'status'   => ['required', 'array', 'min:1'],
+            'date' => ['required', 'date', 'before_or_equal:today'],
+            'status' => ['required', 'array', 'min:1'],
             'status.*' => ['required', 'in:P,L,A,F'],
-            'note'     => ['array'],
+            'note' => ['array'],
         ]);
 
         $count = $this->service->saveStaffAttendance($data['date'], $data['status'], $request->input('note', []));

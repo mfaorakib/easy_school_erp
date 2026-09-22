@@ -2,7 +2,6 @@
 
 namespace Modules\Fees\Services;
 
-use App\Core\Support\Context;
 use App\Models\User;
 use App\Notifications\FeePaymentReceived;
 use App\Notifications\PaymentConfirmedForGuardian;
@@ -80,14 +79,14 @@ class FeeService
         $master = $assignment->master
             ?? FeeMaster::withTrashed()->find($assignment->fee_master_id);
 
-        $amount   = (float) ($master->amount ?? 0);
+        $amount = (float) ($master->amount ?? 0);
         $discount = $assignment->discounts->sum(fn ($d) => $d->resolve($amount));
-        $net      = max(0, round($amount - $discount, 2));
+        $net = max(0, round($amount - $discount, 2));
 
-        $paid          = (float) $assignment->payments->sum('amount');
-        $payDiscount   = (float) $assignment->payments->sum('discount');
+        $paid = (float) $assignment->payments->sum('amount');
+        $payDiscount = (float) $assignment->payments->sum('discount');
         $fineCollected = (float) $assignment->payments->sum('fine');
-        $refunded      = (float) $assignment->payments->sum('refunded_amount');
+        $refunded = (float) $assignment->payments->sum('refunded_amount');
 
         // A fine is an EXTRA charge that was never part of `settled` (only
         // `amount` + `discount` pay down tuition). A refund is therefore
@@ -97,8 +96,8 @@ class FeeService
         // already-paid tuition, and a large refund could push `due` above
         // `net`. `principalRefunded` is clamped ≥ 0 so it can't underflow.
         $principalRefunded = max(0, round($refunded - $fineCollected, 2));
-        $settled           = round($paid + $payDiscount - $principalRefunded, 2);
-        $due               = max(0, round($net - $settled, 2));
+        $settled = round($paid + $payDiscount - $principalRefunded, 2);
+        $due = max(0, round($net - $settled, 2));
 
         $fineDue = $due > 0 && $master ? $master->fineFor($on) : 0.0;
 
@@ -152,14 +151,14 @@ class FeeService
             }
 
             $payment = $assignment->payments()->create([
-                'receipt_no'  => $this->generateReceiptNo(),
-                'amount'      => $data['amount'] ?? 0,
-                'fine'        => $data['fine'] ?? 0,
-                'discount'    => $data['discount'] ?? 0,
-                'paid_on'     => $data['paid_on'] ?? now()->toDateString(),
-                'method'      => $data['method'] ?? 'cash',
-                'reference'   => $data['reference'] ?? null,
-                'note'        => $data['note'] ?? null,
+                'receipt_no' => $this->generateReceiptNo(),
+                'amount' => $data['amount'] ?? 0,
+                'fine' => $data['fine'] ?? 0,
+                'discount' => $data['discount'] ?? 0,
+                'paid_on' => $data['paid_on'] ?? now()->toDateString(),
+                'method' => $data['method'] ?? 'cash',
+                'reference' => $data['reference'] ?? null,
+                'note' => $data['note'] ?? null,
                 'received_by' => $data['received_by'] ?? Auth::id(),
             ]);
 
@@ -198,8 +197,8 @@ class FeeService
     private function findRecentDuplicate(FeeAssignment $assignment, array $data): ?FeePayment
     {
         $reference = trim((string) ($data['reference'] ?? ''));
-        $amount    = round((float) ($data['amount'] ?? 0), 2);
-        $paidOn    = $data['paid_on'] ?? now()->toDateString();
+        $amount = round((float) ($data['amount'] ?? 0), 2);
+        $paidOn = $data['paid_on'] ?? now()->toDateString();
 
         return $assignment->payments()
             ->where('amount', $amount)
@@ -231,7 +230,7 @@ class FeeService
             // The refundable check belongs INSIDE the transaction, on a locked
             // row: read outside it, two concurrent refunds could both see the
             // full refundable amount and together refund more than was paid.
-            $locked     = FeePayment::lockForUpdate()->findOrFail($payment->getKey());
+            $locked = FeePayment::lockForUpdate()->findOrFail($payment->getKey());
             $refundable = $locked->refundableAmount();
 
             if ($amount > $refundable) {
@@ -259,7 +258,7 @@ class FeeService
         // receipt_no under the UNIQUE index, so excluding them would recompute
         // an already-taken number and 500 on the next collect (mirrors
         // StudentFineService's withTrashed() approach).
-        $seq     = FeePayment::withTrashed()->whereNotNull('receipt_no')->count() + 1;
+        $seq = FeePayment::withTrashed()->whereNotNull('receipt_no')->count() + 1;
 
         return IdPattern::format($pattern, (int) date('Y'), $seq);
     }

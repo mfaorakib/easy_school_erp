@@ -14,7 +14,7 @@ use Modules\HumanResource\Models\Staff;
 /** An admission enquiry / lead. Year-scoped. */
 class AdmissionEnquiry extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'name', 'phone', 'email', 'address', 'description', 'class_id', 'source',
@@ -23,7 +23,7 @@ class AdmissionEnquiry extends Model
     ];
 
     protected $casts = [
-        'enquiry_date'        => 'date',
+        'enquiry_date' => 'date',
         'next_follow_up_date' => 'date',
     ];
 

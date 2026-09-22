@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\URL;
 use Modules\Fees\Models\FeePaymentIntent;
 use Modules\Fees\Services\Gateways\Contracts\PaymentGatewayDriver;
 use Modules\Settings\Models\PaymentMethod;
-use Stripe\Checkout\Session as StripeSession;
 use Stripe\StripeClient;
 use Stripe\Webhook as StripeWebhook;
 
@@ -29,19 +28,19 @@ class StripeGatewayDriver implements PaymentGatewayDriver
         $client = new StripeClient($method->configValue('secret_key'));
 
         $session = $client->checkout->sessions->create([
-            'mode'                => 'payment',
-            'line_items'          => [[
+            'mode' => 'payment',
+            'line_items' => [[
                 'price_data' => [
-                    'currency'     => $method->configValue('currency', 'usd'),
-                    'unit_amount'  => (int) round(((float) $intent->amount) * 100),
+                    'currency' => $method->configValue('currency', 'usd'),
+                    'unit_amount' => (int) round(((float) $intent->amount) * 100),
                     'product_data' => ['name' => 'School Fee Payment — Ref '.$intent->token],
                 ],
                 'quantity' => 1,
             ]],
-            'success_url'         => URL::route('portal.pay.return', ['token' => $intent->token]).'&session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url'          => URL::route('portal.pay.return', ['token' => $intent->token, 'cancelled' => 1]),
+            'success_url' => URL::route('portal.pay.return', ['token' => $intent->token]).'&session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => URL::route('portal.pay.return', ['token' => $intent->token, 'cancelled' => 1]),
             'client_reference_id' => $intent->token,
-            'metadata'            => ['intent_token' => $intent->token],
+            'metadata' => ['intent_token' => $intent->token],
         ]);
 
         $intent->update(['gateway_reference' => $session->id]);
@@ -70,10 +69,10 @@ class StripeGatewayDriver implements PaymentGatewayDriver
             $session = $event->data->object;
 
             return [
-                'success'           => $event->type === 'checkout.session.completed' && $session->payment_status === 'paid',
+                'success' => $event->type === 'checkout.session.completed' && $session->payment_status === 'paid',
                 'gateway_reference' => $session->payment_intent ?? $session->id,
-                'message'           => null,
-                'raw'               => $session->toArray(),
+                'message' => null,
+                'raw' => $session->toArray(),
             ];
         }
 
@@ -86,10 +85,10 @@ class StripeGatewayDriver implements PaymentGatewayDriver
         $session = $client->checkout->sessions->retrieve($sessionId);
 
         return [
-            'success'           => $session->payment_status === 'paid',
+            'success' => $session->payment_status === 'paid',
             'gateway_reference' => $session->payment_intent ?? $session->id,
-            'message'           => $session->payment_status !== 'paid' ? 'Payment not completed.' : null,
-            'raw'               => $session->toArray(),
+            'message' => $session->payment_status !== 'paid' ? 'Payment not completed.' : null,
+            'raw' => $session->toArray(),
         ];
     }
 }

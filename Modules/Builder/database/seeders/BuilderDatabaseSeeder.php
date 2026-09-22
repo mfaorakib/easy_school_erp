@@ -14,17 +14,17 @@ class BuilderDatabaseSeeder extends Seeder
     {
         // --- Branding / settings ---
         SiteSetting::current()->update([
-            'site_name'       => 'EasySchool',
-            'tagline'         => 'Nurturing curious minds for a brighter tomorrow.',
-            'primary_color'   => '#4f46e5',
+            'site_name' => 'EasySchool',
+            'tagline' => 'Nurturing curious minds for a brighter tomorrow.',
+            'primary_color' => '#4f46e5',
             'secondary_color' => '#0ea5e9',
-            'phone'           => '+880 1700-000000',
-            'email'           => 'hello@easyschool.test',
-            'address'         => '12 Learning Avenue, Dhaka 1207',
-            'facebook'        => 'https://facebook.com',
-            'twitter'         => 'https://x.com',
-            'youtube'         => 'https://youtube.com',
-            'footer_text'     => 'A modern school committed to excellence in learning, character and community.',
+            'phone' => '+880 1700-000000',
+            'email' => 'hello@easyschool.test',
+            'address' => '12 Learning Avenue, Dhaka 1207',
+            'facebook' => 'https://facebook.com',
+            'twitter' => 'https://x.com',
+            'youtube' => 'https://youtube.com',
+            'footer_text' => 'A modern school committed to excellence in learning, character and community.',
         ]);
 
         $home = CmsPage::firstOrCreate(
@@ -177,10 +177,10 @@ class BuilderDatabaseSeeder extends Seeder
     {
         foreach ($blocks as $i => [$type, $data, $settings]) {
             $page->blocks()->create([
-                'type'       => $type,
-                'position'   => $i + 1,
-                'data'       => $data,
-                'settings'   => $settings,
+                'type' => $type,
+                'position' => $i + 1,
+                'data' => $data,
+                'settings' => $settings,
                 'is_visible' => true,
             ]);
         }

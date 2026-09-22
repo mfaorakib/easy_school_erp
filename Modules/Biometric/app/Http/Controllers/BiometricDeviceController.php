@@ -70,7 +70,7 @@ class BiometricDeviceController extends Controller implements HasMiddleware
             $version = $client->getVersion();
             $client->disconnect();
 
-            $message = "Connected. Firmware: ".($version ?: 'unknown').
+            $message = 'Connected. Firmware: '.($version ?: 'unknown').
                 ". Logs on device: {$sizes['records']}, enrolled users: {$sizes['users']}, fingerprints: {$sizes['fingers']}.";
 
             return back()->with('status', $message);
@@ -97,12 +97,12 @@ class BiometricDeviceController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'name'                   => ['required', 'string', 'max:150'],
-            'location'               => ['nullable', 'string', 'max:150'],
-            'ip_address'             => ['required', 'ip'],
-            'port'                   => ['required', 'integer', 'min:1', 'max:65535'],
-            'comm_key'               => ['nullable', 'integer', 'min:0'],
-            'sync_interval_minutes'  => ['required', 'integer', 'min:1', 'max:1440'],
+            'name' => ['required', 'string', 'max:150'],
+            'location' => ['nullable', 'string', 'max:150'],
+            'ip_address' => ['required', 'ip'],
+            'port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'comm_key' => ['nullable', 'integer', 'min:0'],
+            'sync_interval_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
         ]);
 
         $data['comm_key'] = $data['comm_key'] ?? 0;

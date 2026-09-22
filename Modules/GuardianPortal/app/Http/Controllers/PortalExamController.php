@@ -38,9 +38,9 @@ class PortalExamController extends Controller
         }
 
         return view('guardianportal::exams', [
-            'student'  => $student,
-            'exams'    => $exams,
-            'examId'   => $examId,
+            'student' => $student,
+            'exams' => $exams,
+            'examId' => $examId,
             'schedule' => $examId ? $this->routine->forStudent($student, $examId) : collect(),
         ]);
     }

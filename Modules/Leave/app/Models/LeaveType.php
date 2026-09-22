@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A leave category with an annual day quota. Year-scoped. */
 class LeaveType extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = ['name', 'days_allowed', 'is_active', 'academic_year_id'];
 

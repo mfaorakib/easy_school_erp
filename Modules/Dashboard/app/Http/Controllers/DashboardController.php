@@ -3,6 +3,7 @@
 namespace Modules\Dashboard\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -35,20 +36,20 @@ class DashboardController extends Controller implements HasMiddleware
         $classIds = $isTeacherOnly ? $this->teacherClassIds($user, $dashboard, $staffPortal) : [];
 
         return view('dashboard::index', [
-            'viewMode'            => $isTeacherOnly ? 'teacher' : 'admin',
-            'kpis'                => $dashboard->kpis(),
-            'finance'             => $dashboard->finance(),
-            'attendance'          => $dashboard->attendanceToday($classIds),
-            'staffAttendance'     => $dashboard->staffAttendanceToday(),
-            'attendanceTrend'     => $dashboard->attendanceTrend(7, $classIds),
-            'feeCollectionTrend'  => $dashboard->feeCollectionTrend(),
-            'studentsByClass'     => $dashboard->studentsByClass($classIds),
-            'examResults'         => $dashboard->examResultDistribution(null, $classIds),
-            'feeDueStatus'        => $dashboard->feeDueStatus($classIds),
-            'notices'             => $dashboard->notices(),
-            'events'              => $dashboard->upcomingEvents(),
-            'activity'            => $dashboard->recentActivity(),
-            'todos'               => Todo::forUser(auth()->id())->get(),
+            'viewMode' => $isTeacherOnly ? 'teacher' : 'admin',
+            'kpis' => $dashboard->kpis(),
+            'finance' => $dashboard->finance(),
+            'attendance' => $dashboard->attendanceToday($classIds),
+            'staffAttendance' => $dashboard->staffAttendanceToday(),
+            'attendanceTrend' => $dashboard->attendanceTrend(7, $classIds),
+            'feeCollectionTrend' => $dashboard->feeCollectionTrend(),
+            'studentsByClass' => $dashboard->studentsByClass($classIds),
+            'examResults' => $dashboard->examResultDistribution(null, $classIds),
+            'feeDueStatus' => $dashboard->feeDueStatus($classIds),
+            'notices' => $dashboard->notices(),
+            'events' => $dashboard->upcomingEvents(),
+            'activity' => $dashboard->recentActivity(),
+            'todos' => Todo::forUser(auth()->id())->get(),
         ]);
     }
 
@@ -66,9 +67,9 @@ class DashboardController extends Controller implements HasMiddleware
         $classIds = $this->isTeacherOnly($user) ? $this->teacherClassIds($user, $dashboard, $staffPortal) : [];
 
         return match ($request->string('widget')->toString()) {
-            'finance'          => response()->json($dashboard->finance($request->integer('months', 6))),
+            'finance' => response()->json($dashboard->finance($request->integer('months', 6))),
             'attendance-trend' => response()->json($dashboard->attendanceTrend($request->integer('days', 7), $classIds)),
-            'fee-trend'        => response()->json($dashboard->feeCollectionTrend($request->integer('days', 14))),
+            'fee-trend' => response()->json($dashboard->feeCollectionTrend($request->integer('days', 14))),
         };
     }
 
@@ -79,13 +80,13 @@ class DashboardController extends Controller implements HasMiddleware
      * role for convenience must still see everything, so this only narrows
      * scope when Teacher is the user's ONLY relevant role.
      */
-    private function isTeacherOnly(?\App\Models\User $user): bool
+    private function isTeacherOnly(?User $user): bool
     {
         return (bool) ($user?->hasRole(Role::Teacher->value)
             && ! $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value, Role::Accountant->value]));
     }
 
-    private function teacherClassIds(\App\Models\User $user, DashboardService $dashboard, StaffPortalService $staffPortal): array
+    private function teacherClassIds(User $user, DashboardService $dashboard, StaffPortalService $staffPortal): array
     {
         $staff = $staffPortal->staffFor($user);
 
@@ -97,8 +98,8 @@ class DashboardController extends Controller implements HasMiddleware
         $request->validate(['title' => ['required', 'string', 'max:255']]);
 
         Todo::create([
-            'user_id'  => auth()->id(),
-            'title'    => $request->title,
+            'user_id' => auth()->id(),
+            'title' => $request->title,
             'position' => (int) Todo::where('user_id', auth()->id())->max('position') + 1,
         ]);
 

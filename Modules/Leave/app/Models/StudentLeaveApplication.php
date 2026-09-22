@@ -13,10 +13,12 @@ use Modules\AcademicCore\Models\Student;
 /** A student leave/absence request. Year-scoped. */
 class StudentLeaveApplication extends Model
 {
-    use BelongsToAcademicYear, SoftDeletes, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_REJECTED = 'rejected';
 
     protected $fillable = [
@@ -26,7 +28,7 @@ class StudentLeaveApplication extends Model
 
     protected $casts = [
         'from_date' => 'date',
-        'to_date'   => 'date',
+        'to_date' => 'date',
     ];
 
     public function student(): BelongsTo

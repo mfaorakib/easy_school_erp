@@ -25,17 +25,17 @@ class AccountingService
     public function record(array $data): AccountTransaction
     {
         return AccountTransaction::create([
-            'type'             => $data['type'],
-            'account_head_id'  => $data['account_head_id'],
-            'bank_account_id'  => $data['bank_account_id'] ?? null,
-            'title'            => $data['title'],
-            'amount'           => $data['amount'],
+            'type' => $data['type'],
+            'account_head_id' => $data['account_head_id'],
+            'bank_account_id' => $data['bank_account_id'] ?? null,
+            'title' => $data['title'],
+            'amount' => $data['amount'],
             'transaction_date' => $data['transaction_date'] ?? now()->toDateString(),
-            'payment_method'   => $data['payment_method'] ?? 'cash',
-            'reference'        => $data['reference'] ?? null,
-            'note'             => $data['note'] ?? null,
-            'attachment_path'  => $data['attachment_path'] ?? null,
-            'created_by'       => Auth::id(),
+            'payment_method' => $data['payment_method'] ?? 'cash',
+            'reference' => $data['reference'] ?? null,
+            'note' => $data['note'] ?? null,
+            'attachment_path' => $data['attachment_path'] ?? null,
+            'created_by' => Auth::id(),
         ]);
     }
 
@@ -84,16 +84,16 @@ class AccountingService
         $head = AccountHead::firstOrCreate(['name' => $headName, 'type' => $type], ['type' => $type]);
 
         return AccountTransaction::create([
-            'type'             => $type,
-            'account_head_id'  => $head->id,
-            'bank_account_id'  => $bankAccountId,
-            'title'            => $title ?? $headName,
-            'amount'           => $amount,
+            'type' => $type,
+            'account_head_id' => $head->id,
+            'bank_account_id' => $bankAccountId,
+            'title' => $title ?? $headName,
+            'amount' => $amount,
             'transaction_date' => $date,
-            'payment_method'   => $bankAccountId ? 'bank' : 'cash',
-            'source_module'    => $sourceModule,
-            'source_id'        => $sourceId,
-            'created_by'       => Auth::id(),
+            'payment_method' => $bankAccountId ? 'bank' : 'cash',
+            'source_module' => $sourceModule,
+            'source_id' => $sourceId,
+            'created_by' => Auth::id(),
         ]);
     }
 
@@ -149,17 +149,17 @@ class AccountingService
         $head = AccountHead::firstOrCreate(['name' => $headName, 'type' => $reversedType], ['type' => $reversedType]);
 
         return AccountTransaction::create([
-            'type'                  => $reversedType,
-            'account_head_id'       => $head->id,
-            'bank_account_id'       => $bankAccountId,
-            'title'                 => 'Adjustment — '.$reason,
-            'amount'                => $amount,
-            'transaction_date'      => $date ?? now()->toDateString(),
-            'payment_method'        => $bankAccountId ? 'bank' : 'cash',
-            'is_adjustment'         => true,
-            'adjustment_reason'     => $reason,
+            'type' => $reversedType,
+            'account_head_id' => $head->id,
+            'bank_account_id' => $bankAccountId,
+            'title' => 'Adjustment — '.$reason,
+            'amount' => $amount,
+            'transaction_date' => $date ?? now()->toDateString(),
+            'payment_method' => $bankAccountId ? 'bank' : 'cash',
+            'is_adjustment' => true,
+            'adjustment_reason' => $reason,
             'parent_transaction_id' => $original->id,
-            'created_by'            => Auth::id(),
+            'created_by' => Auth::id(),
         ]);
     }
 
@@ -189,11 +189,11 @@ class AccountingService
 
             return AccountTransfer::create([
                 'from_bank_account_id' => $fromId,
-                'to_bank_account_id'   => $toId,
-                'amount'               => $amount,
-                'purpose'              => $purpose,
-                'transfer_date'        => $date ?? now()->toDateString(),
-                'created_by'           => Auth::id(),
+                'to_bank_account_id' => $toId,
+                'amount' => $amount,
+                'purpose' => $purpose,
+                'transfer_date' => $date ?? now()->toDateString(),
+                'created_by' => Auth::id(),
             ]);
         });
     }
@@ -214,12 +214,12 @@ class AccountingService
     {
         $scoped = fn ($q) => $q->when($academicYearId, fn ($w) => $w->where('academic_year_id', $academicYearId));
 
-        $income   = (float) $scoped($account->transactions()->type(AccountTransaction::TYPE_INCOME))->sum('amount');
-        $expense  = (float) $scoped($account->transactions()->type(AccountTransaction::TYPE_EXPENSE))->sum('amount');
+        $income = (float) $scoped($account->transactions()->type(AccountTransaction::TYPE_INCOME))->sum('amount');
+        $expense = (float) $scoped($account->transactions()->type(AccountTransaction::TYPE_EXPENSE))->sum('amount');
         $transfIn = (float) $scoped(AccountTransfer::where('to_bank_account_id', $account->id))->sum('amount');
         $transfOut = (float) $scoped(AccountTransfer::where('from_bank_account_id', $account->id))->sum('amount');
 
-        $in  = $income + $transfIn;
+        $in = $income + $transfIn;
         $out = $expense + $transfOut;
 
         return ['in' => round($in, 2), 'out' => round($out, 2), 'net' => round($in - $out, 2)];
@@ -231,10 +231,10 @@ class AccountingService
      */
     public function bankBalance(BankAccount $account): float
     {
-        $income  = (float) $account->transactions()->type(AccountTransaction::TYPE_INCOME)->sum('amount');
+        $income = (float) $account->transactions()->type(AccountTransaction::TYPE_INCOME)->sum('amount');
         $expense = (float) $account->transactions()->type(AccountTransaction::TYPE_EXPENSE)->sum('amount');
-        $in      = (float) AccountTransfer::where('to_bank_account_id', $account->id)->sum('amount');
-        $out     = (float) AccountTransfer::where('from_bank_account_id', $account->id)->sum('amount');
+        $in = (float) AccountTransfer::where('to_bank_account_id', $account->id)->sum('amount');
+        $out = (float) AccountTransfer::where('from_bank_account_id', $account->id)->sum('amount');
 
         return round((float) $account->opening_balance + $income + $in - $expense - $out, 2);
     }
@@ -261,7 +261,7 @@ class AccountingService
             ->when($from && $to, fn ($q) => $q->whereBetween('transaction_date', [$from, $to]))
             ->get();
 
-        $income  = (float) $rows->where('type', 'income')->sum('amount');
+        $income = (float) $rows->where('type', 'income')->sum('amount');
         $expense = (float) $rows->where('type', 'expense')->sum('amount');
 
         $byHead = fn (string $type) => $rows->where('type', $type)
@@ -271,10 +271,10 @@ class AccountingService
             ->all();
 
         return [
-            'income'          => round($income, 2),
-            'expense'         => round($expense, 2),
-            'net'             => round($income - $expense, 2),
-            'income_by_head'  => $byHead('income'),
+            'income' => round($income, 2),
+            'expense' => round($expense, 2),
+            'net' => round($income - $expense, 2),
+            'income_by_head' => $byHead('income'),
             'expense_by_head' => $byHead('expense'),
         ];
     }

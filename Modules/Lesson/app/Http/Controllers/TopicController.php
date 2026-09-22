@@ -29,7 +29,7 @@ class TopicController extends Controller implements HasMiddleware
         $lessonId = $request->integer('lesson_id') ?: null;
 
         $lessons = Lesson::with(['schoolClass', 'section', 'subject'])->latest()->get();
-        $lesson  = $lessonId ? Lesson::with('topics')->find($lessonId) : null;
+        $lesson = $lessonId ? Lesson::with('topics')->find($lessonId) : null;
 
         return view('lesson::topics.index', compact('lessons', 'lesson'));
     }
@@ -38,7 +38,7 @@ class TopicController extends Controller implements HasMiddleware
     {
         $request->validate([
             'lesson_id' => ['required', 'exists:lessons,id'],
-            'title'     => ['required', 'string', 'max:200'],
+            'title' => ['required', 'string', 'max:200'],
         ]);
 
         $lesson = Lesson::findOrFail($request->integer('lesson_id'));

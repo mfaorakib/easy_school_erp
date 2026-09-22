@@ -15,9 +15,9 @@ class OnlineExamAnswer extends Model
 
     protected $casts = [
         'selected_options' => 'array',
-        'bool_answer'      => 'boolean',
-        'obtain_marks'     => 'decimal:2',
-        'is_correct'       => 'boolean',
+        'bool_answer' => 'boolean',
+        'obtain_marks' => 'decimal:2',
+        'is_correct' => 'boolean',
     ];
 
     public function attempt(): BelongsTo

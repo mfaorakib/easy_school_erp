@@ -31,7 +31,7 @@ class CertificateTemplateController extends Controller implements HasMiddleware
     public function create(DocumentService $documents)
     {
         return view('documents::certificate-templates.form', [
-            'template'     => new CertificateTemplate,
+            'template' => new CertificateTemplate,
             'placeholders' => $documents->placeholders(),
         ]);
     }
@@ -48,7 +48,7 @@ class CertificateTemplateController extends Controller implements HasMiddleware
     public function edit(CertificateTemplate $certificateTemplate, DocumentService $documents)
     {
         return view('documents::certificate-templates.form', [
-            'template'     => $certificateTemplate,
+            'template' => $certificateTemplate,
             'placeholders' => $documents->placeholders(),
         ]);
     }
@@ -79,20 +79,20 @@ class CertificateTemplateController extends Controller implements HasMiddleware
     public function preview(Request $request, DocumentService $documents)
     {
         $request->validate([
-            'holder_type'           => ['required', 'in:student,staff,general'],
-            'document_prefix'       => ['nullable', 'string', 'max:20'],
-            'heading'               => ['nullable', 'string', 'max:255'],
-            'body'                  => ['nullable', 'string'],
-            'orientation'           => ['required', 'in:portrait,landscape'],
-            'accent_color'          => ['nullable', 'string', 'max:7'],
-            'font_family'           => ['nullable', 'in:serif,sans,elegant'],
-            'border_style'          => ['nullable', 'in:classic,simple,none'],
-            'signature_left_label'  => ['nullable', 'string', 'max:100'],
+            'holder_type' => ['required', 'in:student,staff,general'],
+            'document_prefix' => ['nullable', 'string', 'max:20'],
+            'heading' => ['nullable', 'string', 'max:255'],
+            'body' => ['nullable', 'string'],
+            'orientation' => ['required', 'in:portrait,landscape'],
+            'accent_color' => ['nullable', 'string', 'max:7'],
+            'font_family' => ['nullable', 'in:serif,sans,elegant'],
+            'border_style' => ['nullable', 'in:classic,simple,none'],
+            'signature_left_label' => ['nullable', 'string', 'max:100'],
             'signature_right_label' => ['nullable', 'string', 'max:100'],
-            'header_image'          => ['nullable', 'image', 'max:4096'],
-            'background_image'      => ['nullable', 'image', 'max:4096'],
-            'signature_left'        => ['nullable', 'image', 'max:2048'],
-            'signature_right'       => ['nullable', 'image', 'max:2048'],
+            'header_image' => ['nullable', 'image', 'max:4096'],
+            'background_image' => ['nullable', 'image', 'max:4096'],
+            'signature_left' => ['nullable', 'image', 'max:2048'],
+            'signature_right' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $template = new CertificateTemplate($request->only(
@@ -107,10 +107,10 @@ class CertificateTemplateController extends Controller implements HasMiddleware
             : null;
 
         $imageColumns = [
-            'header_image'     => 'header_image_path',
+            'header_image' => 'header_image_path',
             'background_image' => 'background_image_path',
-            'signature_left'   => 'signature_left_path',
-            'signature_right'  => 'signature_right_path',
+            'signature_left' => 'signature_left_path',
+            'signature_right' => 'signature_right_path',
         ];
 
         foreach ($imageColumns as $field => $column) {
@@ -123,7 +123,7 @@ class CertificateTemplateController extends Controller implements HasMiddleware
         }
 
         return view('documents::print.certificate', [
-            'template'  => $template,
+            'template' => $template,
             'documents' => [[
                 'name' => 'Preview',
                 'body' => $documents->previewBody($template),
@@ -134,21 +134,21 @@ class CertificateTemplateController extends Controller implements HasMiddleware
     private function data(Request $request, ?CertificateTemplate $template = null): array
     {
         $request->validate([
-            'name'                  => ['required', 'string', 'max:255'],
-            'holder_type'           => ['required', 'in:student,staff,general'],
-            'document_prefix'       => ['nullable', 'string', 'max:20'],
-            'heading'               => ['nullable', 'string', 'max:255'],
-            'body'                  => ['nullable', 'string'],
-            'orientation'           => ['required', 'in:portrait,landscape'],
-            'accent_color'          => ['nullable', 'string', 'max:7'],
-            'font_family'           => ['nullable', 'in:serif,sans,elegant'],
-            'border_style'          => ['nullable', 'in:classic,simple,none'],
-            'signature_left_label'  => ['nullable', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:255'],
+            'holder_type' => ['required', 'in:student,staff,general'],
+            'document_prefix' => ['nullable', 'string', 'max:20'],
+            'heading' => ['nullable', 'string', 'max:255'],
+            'body' => ['nullable', 'string'],
+            'orientation' => ['required', 'in:portrait,landscape'],
+            'accent_color' => ['nullable', 'string', 'max:7'],
+            'font_family' => ['nullable', 'in:serif,sans,elegant'],
+            'border_style' => ['nullable', 'in:classic,simple,none'],
+            'signature_left_label' => ['nullable', 'string', 'max:100'],
             'signature_right_label' => ['nullable', 'string', 'max:100'],
-            'header_image'          => ['nullable', 'image', 'max:4096'],
-            'background_image'      => ['nullable', 'image', 'max:4096'],
-            'signature_left'        => ['nullable', 'image', 'max:2048'],
-            'signature_right'       => ['nullable', 'image', 'max:2048'],
+            'header_image' => ['nullable', 'image', 'max:4096'],
+            'background_image' => ['nullable', 'image', 'max:4096'],
+            'signature_left' => ['nullable', 'image', 'max:2048'],
+            'signature_right' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $data = $request->only(
@@ -168,10 +168,10 @@ class CertificateTemplateController extends Controller implements HasMiddleware
         $data['is_active'] = $request->boolean('is_active');
 
         $uploads = [
-            'header_image'     => 'header_image_path',
+            'header_image' => 'header_image_path',
             'background_image' => 'background_image_path',
-            'signature_left'   => 'signature_left_path',
-            'signature_right'  => 'signature_right_path',
+            'signature_left' => 'signature_left_path',
+            'signature_right' => 'signature_right_path',
         ];
 
         foreach ($uploads as $field => $column) {

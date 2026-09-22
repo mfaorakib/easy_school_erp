@@ -2,8 +2,11 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Modules\Access\Enums\Role;
+use Modules\Settings\Models\SidebarGroupAssignment;
+use Modules\Settings\Models\SidebarSection;
 use Modules\Settings\Services\SidebarPositionService;
 use Modules\Settings\Services\SidebarVisibilityService;
 
@@ -34,54 +37,54 @@ class SidebarNav
      */
     private const GROUP_ICONS = [
         // Academic
-        'academic'               => 'fa-solid fa-chalkboard-user',
-        'students'               => 'fa-solid fa-user-graduate',
+        'academic' => 'fa-solid fa-chalkboard-user',
+        'students' => 'fa-solid fa-user-graduate',
         'admission_applications' => 'fa-solid fa-file-signature',
-        'timetable'              => 'fa-solid fa-calendar-days',
+        'timetable' => 'fa-solid fa-calendar-days',
 
         // Examinations
-        'examination'   => 'fa-solid fa-file-pen',
-        'online_exam'   => 'fa-solid fa-laptop-file',
+        'examination' => 'fa-solid fa-file-pen',
+        'online_exam' => 'fa-solid fa-laptop-file',
         'question_bank' => 'fa-solid fa-file-circle-question',
 
         // Teaching
-        'homework'        => 'fa-solid fa-book',
-        'lesson'          => 'fa-solid fa-house-laptop',
+        'homework' => 'fa-solid fa-book',
+        'lesson' => 'fa-solid fa-house-laptop',
         'download_center' => 'fa-solid fa-cloud-arrow-down',
 
         // Human resource
-        'hr'      => 'fa-solid fa-id-card-clip',
-        'leave'   => 'fa-solid fa-plane-departure',
+        'hr' => 'fa-solid fa-id-card-clip',
+        'leave' => 'fa-solid fa-plane-departure',
         'payroll' => 'fa-solid fa-money-check-dollar',
 
         // Finance
-        'fees'       => 'fa-solid fa-money-bill-transfer',
+        'fees' => 'fa-solid fa-money-bill-transfer',
         'accounting' => 'fa-solid fa-book-bookmark',
-        'wallet'     => 'fa-solid fa-wallet',
-        'assets'     => 'fa-solid fa-couch',
-        'inventory'  => 'fa-solid fa-boxes-stacked',
+        'wallet' => 'fa-solid fa-wallet',
+        'assets' => 'fa-solid fa-couch',
+        'inventory' => 'fa-solid fa-boxes-stacked',
 
         // Student services
-        'library'   => 'fa-solid fa-book-open-reader',
+        'library' => 'fa-solid fa-book-open-reader',
         'transport' => 'fa-solid fa-bus',
         'dormitory' => 'fa-solid fa-bed',
         'behaviour' => 'fa-solid fa-face-smile',
-        'alumni'    => 'fa-solid fa-user-group',
+        'alumni' => 'fa-solid fa-user-group',
 
         // Communication
         'communication' => 'fa-solid fa-newspaper',
-        'chat'          => 'fa-solid fa-comments',
-        'front_office'  => 'fa-solid fa-bell-concierge',
+        'chat' => 'fa-solid fa-comments',
+        'front_office' => 'fa-solid fa-bell-concierge',
 
         // Documents, reports, website
-        'documents'       => 'fa-solid fa-id-card',
-        'print_center'    => 'fa-solid fa-print',
-        'reports'         => 'fa-solid fa-chart-bar',
-        'builder'         => 'fa-solid fa-globe',
+        'documents' => 'fa-solid fa-id-card',
+        'print_center' => 'fa-solid fa-print',
+        'reports' => 'fa-solid fa-chart-bar',
+        'builder' => 'fa-solid fa-globe',
 
         // System
-        'settings'  => 'fa-solid fa-sliders',
-        'roles'     => 'fa-solid fa-user-shield',
+        'settings' => 'fa-solid fa-sliders',
+        'roles' => 'fa-solid fa-user-shield',
         'biometric' => 'fa-solid fa-fingerprint',
     ];
 
@@ -103,96 +106,96 @@ class SidebarNav
     private const SEARCH_SYNONYMS = [
         // Attendance -- "হাজিরা" is the everyday word; the labels say "উপস্থিতি".
         'student_attendance' => 'হাজিরা ছাত্র হাজিরা attendance roll call',
-        'staff_attendance'   => 'হাজিরা শিক্ষক হাজিরা কর্মচারী attendance',
-        'attendance_report'  => 'হাজিরা রিপোর্ট attendance',
-        'biometric_logs'     => 'হাজিরা ফিঙ্গারপ্রিন্ট আঙুলের ছাপ fingerprint punch',
-        'biometric_devices'  => 'ফিঙ্গারপ্রিন্ট আঙুলের ছাপ মেশিন fingerprint device',
+        'staff_attendance' => 'হাজিরা শিক্ষক হাজিরা কর্মচারী attendance',
+        'attendance_report' => 'হাজিরা রিপোর্ট attendance',
+        'biometric_logs' => 'হাজিরা ফিঙ্গারপ্রিন্ট আঙুলের ছাপ fingerprint punch',
+        'biometric_devices' => 'ফিঙ্গারপ্রিন্ট আঙুলের ছাপ মেশিন fingerprint device',
 
         // Payroll -- "বেতন" is in the labels, but staff also say "স্যালারি"/"মাইনে".
-        'staff_salaries'   => 'স্যালারি মাইনে বেতন salary',
+        'staff_salaries' => 'স্যালারি মাইনে বেতন salary',
         'salary_templates' => 'স্যালারি মাইনে বেতন কাঠামো salary structure',
         'generate_payroll' => 'স্যালারি মাইনে বেতন তৈরি payroll',
-        'payslips'         => 'স্যালারি স্লিপ বেতন পত্র payslip',
-        'salary_advances'  => 'অগ্রিম আগাম স্যালারি advance',
+        'payslips' => 'স্যালারি স্লিপ বেতন পত্র payslip',
+        'salary_advances' => 'অগ্রিম আগাম স্যালারি advance',
 
         // Fees -- "ফি" is the label; parents and clerks say "টাকা"/"বকেয়া".
-        'fee_collect'        => 'টাকা আদায় কালেকশন collect payment',
-        'fees_due_report'    => 'বকেয়া বাকি পাওনা due outstanding arrear',
-        'student_fines'      => 'জরিমানা ফাইন penalty',
-        'fee_discounts'      => 'ছাড় মওকুফ ডিসকাউন্ট waiver',
-        'stipend_awards'     => 'উপবৃত্তি বৃত্তি stipend scholarship',
-        'stipend_programs'   => 'উপবৃত্তি বৃত্তি stipend scholarship',
-        'stipend_report'     => 'উপবৃত্তি বৃত্তি stipend scholarship',
+        'fee_collect' => 'টাকা আদায় কালেকশন collect payment',
+        'fees_due_report' => 'বকেয়া বাকি পাওনা due outstanding arrear',
+        'student_fines' => 'জরিমানা ফাইন penalty',
+        'fee_discounts' => 'ছাড় মওকুফ ডিসকাউন্ট waiver',
+        'stipend_awards' => 'উপবৃত্তি বৃত্তি stipend scholarship',
+        'stipend_programs' => 'উপবৃত্তি বৃত্তি stipend scholarship',
+        'stipend_report' => 'উপবৃত্তি বৃত্তি stipend scholarship',
 
         // Exams -- "রেজাল্ট" and "পরীক্ষা" are typed far more than the labels.
-        'results'           => 'রেজাল্ট ফল result',
+        'results' => 'রেজাল্ট ফল result',
         'exam_result_report' => 'রেজাল্ট ফল result',
-        'marks_entry'       => 'নম্বর মার্কস নাম্বার marks',
-        'exam_schedule'     => 'রুটিন সময়সূচি routine',
-        'grades'            => 'গ্রেড জিপিএ gpa grade point',
-        'board_exam'        => 'বোর্ড এসএসসি জেএসসি রেজিস্ট্রেশন ssc jsc board',
-        'seat_plan'         => 'সিট আসন বিন্যাস seat',
-        'class_routine'     => 'রুটিন ক্লাস রুটিন routine',
+        'marks_entry' => 'নম্বর মার্কস নাম্বার marks',
+        'exam_schedule' => 'রুটিন সময়সূচি routine',
+        'grades' => 'গ্রেড জিপিএ gpa grade point',
+        'board_exam' => 'বোর্ড এসএসসি জেএসসি রেজিস্ট্রেশন ssc jsc board',
+        'seat_plan' => 'সিট আসন বিন্যাস seat',
+        'class_routine' => 'রুটিন ক্লাস রুটিন routine',
         'teacher_timetable' => 'রুটিন শিক্ষক রুটিন routine',
 
         // Students / staff -- the two words most often typed first.
         'all_students' => 'ছাত্র ছাত্রী শিক্ষার্থী student',
-        'admission'    => 'ভর্তি নতুন ছাত্র admission enroll',
+        'admission' => 'ভর্তি নতুন ছাত্র admission enroll',
         'applications' => 'ভর্তি আবেদন admission application',
-        'promotion'    => 'ক্লাস উন্নীত প্রমোশন promote',
-        'staff'        => 'শিক্ষক কর্মচারী টিচার teacher employee',
+        'promotion' => 'ক্লাস উন্নীত প্রমোশন promote',
+        'staff' => 'শিক্ষক কর্মচারী টিচার teacher employee',
         'designations' => 'পদবি পদ designation',
 
         // Money -- "খরচ"/"আয়" are the words used, not the accounting labels.
-        'income'        => 'আয় জমা income',
-        'expense'       => 'খরচ ব্যয় expense cost',
+        'income' => 'আয় জমা income',
+        'expense' => 'খরচ ব্যয় expense cost',
         'bank_accounts' => 'ব্যাংক হিসাব account',
 
         // Documents and printing.
-        'id_cards'     => 'আইডি কার্ড পরিচয়পত্র id card',
+        'id_cards' => 'আইডি কার্ড পরিচয়পত্র id card',
         'certificates' => 'সার্টিফিকেট সনদ প্রশংসাপত্র certificate',
-        'marksheet'    => 'মার্কশিট নম্বরপত্র marksheet',
+        'marksheet' => 'মার্কশিট নম্বরপত্র marksheet',
         'fee_statement' => 'বিল রসিদ statement invoice',
 
         // Communication.
-        'notices'  => 'নোটিশ বিজ্ঞপ্তি ঘোষণা notice announcement',
+        'notices' => 'নোটিশ বিজ্ঞপ্তি ঘোষণা notice announcement',
         'messages' => 'মেসেজ বার্তা চ্যাট message chat',
         'sms_settings' => 'এসএমএস মোবাইল বার্তা sms',
         'email_settings' => 'ইমেইল মেইল email',
 
         // Library / transport / dormitory.
-        'books'           => 'বই পুস্তক লাইব্রেরি book library',
-        'issue_return'    => 'বই ইস্যু ফেরত issue return',
+        'books' => 'বই পুস্তক লাইব্রেরি book library',
+        'issue_return' => 'বই ইস্যু ফেরত issue return',
         'transport_routes' => 'গাড়ি বাস রুট transport bus',
-        'vehicles'        => 'গাড়ি বাস যানবাহন vehicle bus',
-        'rooms'           => 'রুম কক্ষ হোস্টেল room hostel',
-        'dormitories'     => 'হোস্টেল ছাত্রাবাস dormitory hostel',
+        'vehicles' => 'গাড়ি বাস যানবাহন vehicle bus',
+        'rooms' => 'রুম কক্ষ হোস্টেল room hostel',
+        'dormitories' => 'হোস্টেল ছাত্রাবাস dormitory hostel',
 
         // System.
-        'users'            => 'ইউজার ব্যবহারকারী user account',
-        'roles'            => 'রোল ভূমিকা অনুমতি role permission',
-        'activity_log'     => 'লগ ইতিহাস অডিট log audit history',
+        'users' => 'ইউজার ব্যবহারকারী user account',
+        'roles' => 'রোল ভূমিকা অনুমতি role permission',
+        'activity_log' => 'লগ ইতিহাস অডিট log audit history',
         'general_settings' => 'সেটিংস সেটিং settings config',
-        'holidays'         => 'ছুটি বন্ধ holiday',
-        'board_settings'   => 'বোর্ড ইআইআইএন eiin board',
+        'holidays' => 'ছুটি বন্ধ holiday',
+        'board_settings' => 'বোর্ড ইআইআইএন eiin board',
 
         // "Question bank" means two different screens here -- Online Exam's
         // on-screen MCQs, and the printed paper module's written questions.
         // Staff type the same words for both, so each keeps the shared terms
         // AND the ones that tell them apart.
-        'question_bank'    => 'প্রশ্ন ব্যাংক এমসিকিউ নৈর্ব্যক্তিক বহুনির্বাচনী mcq question bank objective online',
-        'question_groups'  => 'প্রশ্ন গ্রুপ এমসিকিউ বিভাগ mcq question group category',
-        'qb_questions'     => 'প্রশ্ন ব্যাংক লিখিত রচনামূলক সৃজনশীল written question bank essay creative',
-        'qb_papers'        => 'প্রশ্নপত্র প্রশ্ন পত্র সেট question paper set',
-        'qb_chapters'      => 'অধ্যায় চ্যাপ্টার পাঠ chapter',
-        'qb_ai_generate'   => 'এআই কৃত্রিম বুদ্ধিমত্তা পিডিএফ অটো ai pdf generate auto',
-        'licences'         => 'লাইসেন্স মেয়াদ কেনা সাবস্ক্রিপশন licence license subscription expiry',
+        'question_bank' => 'প্রশ্ন ব্যাংক এমসিকিউ নৈর্ব্যক্তিক বহুনির্বাচনী mcq question bank objective online',
+        'question_groups' => 'প্রশ্ন গ্রুপ এমসিকিউ বিভাগ mcq question group category',
+        'qb_questions' => 'প্রশ্ন ব্যাংক লিখিত রচনামূলক সৃজনশীল written question bank essay creative',
+        'qb_papers' => 'প্রশ্নপত্র প্রশ্ন পত্র সেট question paper set',
+        'qb_chapters' => 'অধ্যায় চ্যাপ্টার পাঠ chapter',
+        'qb_ai_generate' => 'এআই কৃত্রিম বুদ্ধিমত্তা পিডিএফ অটো ai pdf generate auto',
+        'licences' => 'লাইসেন্স মেয়াদ কেনা সাবস্ক্রিপশন licence license subscription expiry',
     ];
 
     public function __construct(
         private readonly SidebarPositionService $positions,
         private readonly SidebarVisibilityService $visibility,
-        private readonly \App\Support\FeatureLicense $licence,
+        private readonly FeatureLicense $licence,
     ) {}
 
     /** Every leaf sub-group (label + real links), keyed by a stable slug. Each link is [slug, label, url, active, permission]. */
@@ -461,7 +464,7 @@ class SidebarNav
     /** Admin-created sections beyond the 10 built-in ones, each starting with no sub-groups (nothing assigned to it yet). */
     public function customSections(): array
     {
-        return \Modules\Settings\Models\SidebarSection::orderBy('id')->get()->map(fn ($s) => [
+        return SidebarSection::orderBy('id')->get()->map(fn ($s) => [
             'key' => $s->key, 'label' => $s->label, 'icon' => $s->icon, 'groups' => [], 'is_custom' => true,
         ])->all();
     }
@@ -509,7 +512,7 @@ class SidebarNav
             $sections[$s['key']] = $s;
         }
 
-        $overrides = \Modules\Settings\Models\SidebarGroupAssignment::pluck('section_key', 'item_key');
+        $overrides = SidebarGroupAssignment::pluck('section_key', 'item_key');
 
         foreach (array_keys($this->groups()) as $itemKey) {
             $targetKey = $overrides->get($itemKey) ?? $this->defaultSectionKeyFor($itemKey);
@@ -594,7 +597,7 @@ class SidebarNav
      * renders). The Sidebar Manager itself does NOT use this —
      * it calls orderedGroupKeys()/groups() directly and unfiltered.
      */
-    public function renderableSubgroups(array $section): \Illuminate\Support\Collection
+    public function renderableSubgroups(array $section): Collection
     {
         $groupsByKey = $this->groups();
 

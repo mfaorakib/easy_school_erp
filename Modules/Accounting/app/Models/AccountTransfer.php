@@ -2,8 +2,8 @@
 
 namespace Modules\Accounting\Models;
 
-use App\Core\Concerns\StampsAcademicYear;
 use App\Core\Concerns\LogsActivity;
+use App\Core\Concerns\StampsAcademicYear;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** A money transfer between two bank accounts. Visible in every year — see StampsAcademicYear. */
 class AccountTransfer extends Model
 {
-    use StampsAcademicYear, SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes, StampsAcademicYear;
 
     protected $fillable = [
         'from_bank_account_id', 'to_bank_account_id', 'amount',
@@ -19,7 +19,7 @@ class AccountTransfer extends Model
     ];
 
     protected $casts = [
-        'amount'        => 'decimal:2',
+        'amount' => 'decimal:2',
         'transfer_date' => 'date',
     ];
 

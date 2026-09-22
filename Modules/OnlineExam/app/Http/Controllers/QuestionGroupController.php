@@ -67,7 +67,7 @@ class QuestionGroupController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'title'     => ['required', 'string', 'max:200'],
+            'title' => ['required', 'string', 'max:200'],
             'is_active' => ['nullable', 'boolean'],
         ]);
     }
