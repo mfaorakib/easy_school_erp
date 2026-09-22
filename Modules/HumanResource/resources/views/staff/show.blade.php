@@ -8,11 +8,10 @@
         <span class="badge">{{ $staff->is_active ? __('ui.active') : __('ui.inactive') }}</span>
     </h1>
     <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
-        @php($apptTemplateId = \Modules\Documents\Models\CertificateTemplate::where('name', 'Appointment Letter')->value('id'))
-        @if($apptTemplateId)
+        @if($appointmentTemplateId)
             <form method="POST" action="{{ route('documents.certificates.generate') }}" target="_blank" style="display:inline">
                 @csrf
-                <input type="hidden" name="template_id" value="{{ $apptTemplateId }}">
+                <input type="hidden" name="template_id" value="{{ $appointmentTemplateId }}">
                 <input type="hidden" name="holder_ids[]" value="{{ $staff->id }}">
                 <button class="btn btn-sm" type="submit">Print Appointment Letter</button>
             </form>

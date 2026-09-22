@@ -10,6 +10,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
 use Modules\Access\Enums\Role;
 use Modules\Attendance\Models\StaffAttendance;
+use Modules\Documents\Models\CertificateTemplate;
 use Modules\Foundation\Models\AcademicYear;
 use Modules\Foundation\Models\BaseGroup;
 use Modules\Foundation\Models\Department;
@@ -41,7 +42,7 @@ class StaffController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $staff = Staff::with(['user', 'designation', 'department'])->orderByDesc('id')->paginate(20);
+        $staff = Staff::with(['user.roles', 'designation', 'department'])->orderByDesc('id')->paginate(20);
 
         return view('humanresource::staff.index', compact('staff'));
     }
@@ -49,7 +50,7 @@ class StaffController extends Controller implements HasMiddleware
     /** Same query as index(), minus pagination — every staff member, not just the current page. */
     public function export(string $format, TableExporter $exporter)
     {
-        $staff = Staff::with(['user', 'designation', 'department'])->orderByDesc('id')->get();
+        $staff = Staff::with(['user.roles', 'designation', 'department'])->orderByDesc('id')->get();
 
         $headers = [__('ui.name'), 'Role', 'Designation', 'Department', 'Mobile'];
         $rows = $staff->map(fn ($member) => [
@@ -113,9 +114,18 @@ class StaffController extends Controller implements HasMiddleware
                 ->get()
             : collect();
 
+        // Resolved here rather than in the Blade template, which used to run
+        // this query itself. Matching on the English display name means a
+        // school that renames or translates the template loses the button
+        // silently, so fall back to the slug-ish name too.
+        $appointmentTemplateId = CertificateTemplate::query()
+            ->whereIn('name', ['Appointment Letter', 'appointment_letter'])
+            ->value('id');
+
         return view('humanresource::staff.show', compact(
             'staff', 'academicYears', 'year',
             'attendance', 'attendanceSummary', 'payslips', 'leaveApplications',
+            'appointmentTemplateId',
         ));
     }
 
@@ -155,12 +165,12 @@ class StaffController extends Controller implements HasMiddleware
         $genderGroup = BaseGroup::where('slug', 'gender')->first();
 
         return [
-            'staff'        => $staff,
+            'staff' => $staff,
             'designations' => Designation::where('is_active', true)->orderBy('title')->get(),
-            'departments'  => Department::where('is_active', true)->orderBy('name')->get(),
-            'genders'      => $genderGroup ? $genderGroup->setups()->get() : collect(),
-            'roles'        => self::STAFF_ROLES,
-            'currentRole'  => $staff->user?->getRoleNames()->first(),
+            'departments' => Department::where('is_active', true)->orderBy('name')->get(),
+            'genders' => $genderGroup ? $genderGroup->setups()->get() : collect(),
+            'roles' => self::STAFF_ROLES,
+            'currentRole' => $staff->user?->getRoleNames()->first(),
         ];
     }
 
@@ -175,24 +185,24 @@ class StaffController extends Controller implements HasMiddleware
         $ownUserId = $staff?->user_id;
 
         $data = $request->validate([
-            'first_name'      => ['required', 'string', 'max:100'],
-            'last_name'       => ['nullable', 'string', 'max:100'],
-            'role'            => ['required', 'string'],
-            'designation_id'  => ['nullable', 'integer', 'exists:designations,id'],
-            'department_id'   => ['nullable', 'integer', 'exists:departments,id'],
-            'gender_id'       => ['nullable', 'integer', 'exists:base_setups,id'],
-            'email'           => ['nullable', 'email', 'max:120', Rule::unique('users', 'email')->ignore($ownUserId)],
-            'mobile'          => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($ownUserId)],
-            'date_of_birth'   => ['nullable', 'date', 'before_or_equal:today'],
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['nullable', 'string', 'max:100'],
+            'role' => ['required', 'string'],
+            'designation_id' => ['nullable', 'integer', 'exists:designations,id'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'gender_id' => ['nullable', 'integer', 'exists:base_setups,id'],
+            'email' => ['nullable', 'email', 'max:120', Rule::unique('users', 'email')->ignore($ownUserId)],
+            'mobile' => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($ownUserId)],
+            'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
             'date_of_joining' => ['nullable', 'date', 'before_or_equal:today'],
-            'leaving_date'    => ['nullable', 'date'],
-            'qualification'   => ['nullable', 'string', 'max:200'],
+            'leaving_date' => ['nullable', 'date'],
+            'qualification' => ['nullable', 'string', 'max:200'],
             'current_address' => ['nullable', 'string', 'max:500'],
-            'basic_salary'    => ['nullable', 'numeric', 'min:0'],
-            'bank_name'       => ['nullable', 'string', 'max:150'],
+            'basic_salary' => ['nullable', 'numeric', 'min:0'],
+            'bank_name' => ['nullable', 'string', 'max:150'],
             'bank_account_no' => ['nullable', 'string', 'max:60'],
-            'bank_branch'     => ['nullable', 'string', 'max:150'],
-            'is_active'       => ['sometimes', 'boolean'],
+            'bank_branch' => ['nullable', 'string', 'max:150'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
         // A checkbox that is unchecked is simply absent from the request, so `sometimes`

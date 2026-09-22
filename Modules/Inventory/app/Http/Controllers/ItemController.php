@@ -23,7 +23,7 @@ class ItemController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $items = Item::with('category')
+        $items = Item::with('category')->withStockSums()
             ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
             ->orderBy('name')
             ->paginate(20)
@@ -66,10 +66,10 @@ class ItemController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name'             => ['required', 'string', 'max:200'],
+            'name' => ['required', 'string', 'max:200'],
             'item_category_id' => ['nullable', 'exists:item_categories,id'],
-            'unit'             => ['nullable', 'string', 'max:30'],
-            'description'      => ['nullable', 'string', 'max:255'],
+            'unit' => ['nullable', 'string', 'max:30'],
+            'description' => ['nullable', 'string', 'max:255'],
         ]);
     }
 }

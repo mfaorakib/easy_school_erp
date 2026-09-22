@@ -5,6 +5,7 @@ namespace Modules\Attendance\Services;
 use App\Core\Support\Context;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Attendance\Enums\AttendanceStatus;
 use Modules\Attendance\Models\StaffAttendance;
@@ -21,7 +22,8 @@ class AttendanceService
 {
     /**
      * Live students of a class/section with their status for a given date.
-     * @return Collection<int,array{student:\Modules\AcademicCore\Models\Student, status:?string, note:?string}>
+     *
+     * @return Collection<int,array{student:Student, status:?string, note:?string}>
      */
     public function studentRoster(int $classId, int $sectionId, string $date, ?int $subjectId = null): Collection
     {
@@ -42,13 +44,14 @@ class AttendanceService
         return $records->map(fn ($r) => [
             'student' => $r->student,
             'roll_no' => $r->roll_no,
-            'status'  => optional($existing->get($r->student_id))->status?->value,
-            'note'    => optional($existing->get($r->student_id))->note,
+            'status' => optional($existing->get($r->student_id))->status?->value,
+            'note' => optional($existing->get($r->student_id))->note,
         ])->filter(fn ($row) => $row['student'] !== null)->values();
     }
 
     /**
      * Save a class/section day. $statuses = [student_id => code].
+     *
      * @return int number of rows written
      */
     public function saveStudentAttendance(int $classId, int $sectionId, string $date, array $statuses, array $notes = [], ?int $subjectId = null): int
@@ -72,11 +75,11 @@ class AttendanceService
                 StudentAttendance::updateOrCreate(
                     ['student_id' => (int) $studentId, 'date' => $date, 'subject_id' => $subjectId],
                     [
-                        'class_id'         => $classId,
-                        'section_id'       => $sectionId,
+                        'class_id' => $classId,
+                        'section_id' => $sectionId,
                         'academic_year_id' => $yearId,
-                        'status'           => $code,
-                        'note'             => $notes[$studentId] ?? null,
+                        'status' => $code,
+                        'note' => $notes[$studentId] ?? null,
                     ],
                 );
                 $count++;
@@ -88,6 +91,7 @@ class AttendanceService
 
     /**
      * One student's own attendance history (latest first) plus a simple summary.
+     *
      * @return array{rows: Collection, present: int, total: int, percent: float}
      */
     public function historyForStudent(int $studentId): array
@@ -105,9 +109,9 @@ class AttendanceService
         $present = $rows->filter(fn ($r) => $r->status?->isPresent())->count();
 
         return [
-            'rows'    => $rows,
+            'rows' => $rows,
             'present' => $present,
-            'total'   => $total,
+            'total' => $total,
             'percent' => $total > 0 ? round($present / $total * 100, 1) : 0.0,
         ];
     }
@@ -141,14 +145,14 @@ class AttendanceService
     /** Active staff with their status for a date. */
     public function staffRoster(string $date): Collection
     {
-        $staff = Staff::where('is_active', true)->with('user')->orderBy('full_name')->get();
+        $staff = Staff::where('is_active', true)->with('user.roles')->orderBy('full_name')->get();
 
         $existing = StaffAttendance::where('date', $date)->get()->keyBy('staff_id');
 
         return $staff->map(fn ($s) => [
-            'staff'  => $s,
+            'staff' => $s,
             'status' => optional($existing->get($s->id))->status?->value,
-            'note'   => optional($existing->get($s->id))->note,
+            'note' => optional($existing->get($s->id))->note,
         ]);
     }
 

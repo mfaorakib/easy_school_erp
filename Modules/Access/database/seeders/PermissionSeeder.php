@@ -70,9 +70,22 @@ class PermissionSeeder extends Seeder
 
         foreach ($defaults as $roleName => $permissions) {
             $role = Role::where('name', $roleName)->first();
-            if ($role) {
-                $role->syncPermissions($permissions);
+
+            if (! $role) {
+                continue;
             }
+
+            // Only ever SEED a role — never re-impose the defaults on one a
+            // school has already tuned. This seeder runs on every container
+            // boot (docker/entrypoint.sh), and syncPermissions() is a full
+            // replace, so the previous behaviour silently undid every change
+            // made in the Role & Permission screen on the next deploy or
+            // restart. A role that already carries permissions is left alone.
+            if ($role->permissions()->exists()) {
+                continue;
+            }
+
+            $role->syncPermissions($permissions);
         }
     }
 }

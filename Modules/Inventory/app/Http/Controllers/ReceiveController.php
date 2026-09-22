@@ -27,24 +27,24 @@ class ReceiveController extends Controller implements HasMiddleware
     public function index()
     {
         return view('inventory::receive.index', [
-            'items'     => Item::where('is_active', true)->orderBy('name')->get(),
-            'stores'    => ItemStore::orderBy('name')->get(),
+            'items' => Item::withStockSums()->where('is_active', true)->orderBy('name')->get(),
+            'stores' => ItemStore::orderBy('name')->get(),
             'suppliers' => Supplier::orderBy('name')->get(),
-            'recent'    => ItemReceive::with(['item', 'store', 'supplier'])->latest()->limit(20)->get(),
-            'today'     => now()->toDateString(),
+            'recent' => ItemReceive::with(['item', 'store', 'supplier'])->latest()->limit(20)->get(),
+            'today' => now()->toDateString(),
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'item_id'       => ['required', 'integer', 'exists:items,id'],
+            'item_id' => ['required', 'integer', 'exists:items,id'],
             'item_store_id' => ['nullable', 'integer', 'exists:item_stores,id'],
-            'supplier_id'   => ['nullable', 'integer', 'exists:suppliers,id'],
-            'quantity'      => ['required', 'integer', 'min:1'],
-            'unit_price'    => ['nullable', 'numeric', 'min:0'],
-            'received_on'   => ['required', 'date'],
-            'note'          => ['nullable', 'string'],
+            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'unit_price' => ['nullable', 'numeric', 'min:0'],
+            'received_on' => ['required', 'date'],
+            'note' => ['nullable', 'string'],
         ]);
 
         app(InventoryService::class)->receive($data);
@@ -63,7 +63,7 @@ class ReceiveController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'return_quantity' => ['required', 'integer', 'min:1'],
-            'reason'          => ['required', 'string', 'max:255'],
+            'reason' => ['required', 'string', 'max:255'],
         ]);
 
         try {

@@ -28,7 +28,7 @@ services:
     envVars:
       # --- Application ---
       - key: APP_NAME
-        value: Laravel
+        value: EasySchool ERP
       - key: APP_ENV
         value: production
       - key: APP_KEY

@@ -26,26 +26,26 @@ class SellController extends Controller implements HasMiddleware
     public function index()
     {
         return view('inventory::sell.index', [
-            'items'  => Item::where('is_active', true)->orderBy('name')->get(),
+            'items' => Item::withStockSums()->where('is_active', true)->orderBy('name')->get(),
             'stores' => ItemStore::orderBy('name')->get(),
-            'users'  => User::where('is_active', true)->orderBy('name')->get(),
+            'users' => User::where('is_active', true)->orderBy('name')->get(),
             'recent' => ItemSell::with(['item', 'soldTo'])->latest()->limit(20)->get(),
-            'today'  => now()->toDateString(),
+            'today' => now()->toDateString(),
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'item_id'       => ['required', 'integer', 'exists:items,id'],
+            'item_id' => ['required', 'integer', 'exists:items,id'],
             'item_store_id' => ['nullable', 'integer', 'exists:item_stores,id'],
-            'sold_to'       => ['nullable', 'integer', 'exists:users,id'],
-            'buyer_name'    => ['nullable', 'string', 'max:150'],
+            'sold_to' => ['nullable', 'integer', 'exists:users,id'],
+            'buyer_name' => ['nullable', 'string', 'max:150'],
             'buyer_contact' => ['nullable', 'string', 'max:40'],
-            'quantity'      => ['required', 'integer', 'min:1'],
-            'unit_price'    => ['nullable', 'numeric', 'min:0'],
-            'sold_on'       => ['required', 'date'],
-            'note'          => ['nullable', 'string'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'unit_price' => ['nullable', 'numeric', 'min:0'],
+            'sold_on' => ['required', 'date'],
+            'note' => ['nullable', 'string'],
         ]);
 
         try {
@@ -68,7 +68,7 @@ class SellController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'return_quantity' => ['required', 'integer', 'min:1'],
-            'reason'          => ['required', 'string', 'max:255'],
+            'reason' => ['required', 'string', 'max:255'],
         ]);
 
         try {

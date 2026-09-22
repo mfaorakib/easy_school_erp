@@ -2,6 +2,7 @@
 
 namespace Modules\Chat\Services;
 
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -60,14 +61,38 @@ class ChatService
         }
 
         return ChatMessage::create([
-            'sender_id'       => $senderId,
-            'recipient_id'    => $recipientId,
-            'body'            => $data['body'] ?? null,
-            'message_type'    => $data['message_type'] ?? 'text',
+            'sender_id' => $senderId,
+            'recipient_id' => $recipientId,
+            'body' => $data['body'] ?? null,
+            'message_type' => $data['message_type'] ?? 'text',
             'attachment_path' => $data['attachment_path'] ?? null,
             'attachment_name' => $data['attachment_name'] ?? null,
-            'reply_to_id'     => $data['reply_to_id'] ?? null,
+            'reply_to_id' => $this->replyIdWithinThread($data['reply_to_id'] ?? null, $senderId, $recipientId),
         ]);
+    }
+
+    /**
+     * A reply id is only accepted when it names a message from THIS thread.
+     *
+     * The id arrives straight from the form, and the quoted message's text is
+     * rendered back above the reply — so without this check any chat user
+     * could name a message id from a conversation between two other people
+     * and read it back, walking the whole table id by id. Silently dropping a
+     * foreign id (rather than erroring) keeps a stale reply box from blocking
+     * a legitimate message.
+     */
+    private function replyIdWithinThread(mixed $replyToId, int $senderId, int $recipientId): ?int
+    {
+        if (empty($replyToId)) {
+            return null;
+        }
+
+        $belongs = ChatMessage::whereKey((int) $replyToId)
+            ->whereIn('sender_id', [$senderId, $recipientId])
+            ->whereIn('recipient_id', [$senderId, $recipientId])
+            ->exists();
+
+        return $belongs ? (int) $replyToId : null;
     }
 
     /**
@@ -76,6 +101,7 @@ class ChatService
      * fetch the next older page — used by the conversation view's
      * "load older messages" button so opening a years-old thread only ever
      * loads a bounded page, not the entire history.
+     *
      * @return array{messages: Collection, hasMore: bool}
      */
     public function conversation(int $userId, int $otherId, ?int $beforeId = null, int $perPage = 50): array
@@ -108,7 +134,8 @@ class ChatService
      * the user has ever sent or received — a user with years of chat
      * history previously paid for a full table scan just to render their
      * inbox list.
-     * @return Collection<int,array{user:\App\Models\User, last:ChatMessage, unread:int}>
+     *
+     * @return Collection<int,array{user:User, last:ChatMessage, unread:int}>
      */
     public function directThreads(int $userId): Collection
     {
@@ -144,8 +171,8 @@ class ChatService
                 $other = $last->sender_id === $userId ? $last->recipient : $last->sender;
 
                 return $other ? [
-                    'user'   => $other,
-                    'last'   => $last,
+                    'user' => $other,
+                    'last' => $last,
                     'unread' => (int) ($unreadByPartner[$partnerId] ?? 0),
                 ] : null;
             })
@@ -163,20 +190,21 @@ class ChatService
 
     /**
      * Create a group, making the creator an admin and adding the given members.
-     * @param array{name:string, description?:?string, type?:string, class_id?:?int, section_id?:?int, subject_id?:?int, photo_path?:?string} $data
+     *
+     * @param  array{name:string, description?:?string, type?:string, class_id?:?int, section_id?:?int, subject_id?:?int, photo_path?:?string}  $data
      */
     public function createGroup(array $data, int $creatorId, array $memberIds = []): ChatGroup
     {
         return DB::transaction(function () use ($data, $creatorId, $memberIds) {
             $group = ChatGroup::create([
-                'name'        => $data['name'],
+                'name' => $data['name'],
                 'description' => $data['description'] ?? null,
-                'type'        => $data['type'] ?? ChatGroup::TYPE_OPEN,
-                'photo_path'  => $data['photo_path'] ?? null,
-                'created_by'  => $creatorId,
-                'class_id'    => $data['class_id'] ?? null,
-                'section_id'  => $data['section_id'] ?? null,
-                'subject_id'  => $data['subject_id'] ?? null,
+                'type' => $data['type'] ?? ChatGroup::TYPE_OPEN,
+                'photo_path' => $data['photo_path'] ?? null,
+                'created_by' => $creatorId,
+                'class_id' => $data['class_id'] ?? null,
+                'section_id' => $data['section_id'] ?? null,
+                'subject_id' => $data['subject_id'] ?? null,
             ]);
 
             $this->addMember($group, $creatorId, ChatGroupMember::ROLE_ADMIN);
@@ -281,10 +309,10 @@ class ChatService
         }
 
         $message = ChatGroupMessage::create([
-            'group_id'        => $group->id,
-            'sender_id'       => $senderId,
-            'body'            => $data['body'] ?? null,
-            'message_type'    => $data['message_type'] ?? 'text',
+            'group_id' => $group->id,
+            'sender_id' => $senderId,
+            'body' => $data['body'] ?? null,
+            'message_type' => $data['message_type'] ?? 'text',
             'attachment_path' => $data['attachment_path'] ?? null,
             'attachment_name' => $data['attachment_name'] ?? null,
         ]);
@@ -299,6 +327,7 @@ class ChatService
      * The most recent page of a group's messages, oldest-first for display —
      * see conversation()'s docblock for why this is paginated rather than
      * loading a group's entire history on every open.
+     *
      * @return array{messages: Collection, hasMore: bool}
      */
     public function groupMessages(ChatGroup $group, ?int $beforeId = null, int $perPage = 50): array
@@ -337,6 +366,7 @@ class ChatService
 
     /**
      * Groups the user belongs to, with last message + unread count, newest activity first.
+     *
      * @return Collection<int,array{group:ChatGroup, last:?ChatGroupMessage, unread:int}>
      */
     public function userGroups(int $userId): Collection
@@ -347,8 +377,8 @@ class ChatService
             ->with(['messages' => fn ($q) => $q->latest('id')->limit(1)])
             ->get()
             ->map(fn ($group) => [
-                'group'  => $group,
-                'last'   => $group->messages->first(),
+                'group' => $group,
+                'last' => $group->messages->first(),
                 'unread' => $this->groupUnread($group, $userId),
             ])
             ->sortByDesc(fn ($row) => optional($row['last'])->id ?? 0)

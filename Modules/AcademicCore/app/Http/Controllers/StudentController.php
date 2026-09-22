@@ -17,6 +17,7 @@ use Modules\AcademicCore\Models\StudentRecord;
 use Modules\AcademicCore\Services\StudentAdmissionService;
 use Modules\Attendance\Models\StudentAttendance;
 use Modules\Examination\Models\ExamResult;
+use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Services\FeeService;
 use Modules\Foundation\Models\AcademicYear;
 use Modules\Foundation\Models\BaseGroup;
@@ -36,7 +37,7 @@ class StudentController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
         $students = Student::with(['liveRecord.schoolClass', 'liveRecord.section', 'guardian'])
@@ -50,10 +51,10 @@ class StudentController extends Controller implements HasMiddleware
             ->withQueryString();
 
         return view('academiccore::students.index', [
-            'students'  => $students,
-            'classes'   => SchoolClass::active()->orderBy('name')->get(),
-            'sections'  => Section::active()->orderBy('name')->get(),
-            'classId'   => $classId,
+            'students' => $students,
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
+            'classId' => $classId,
             'sectionId' => $sectionId,
         ]);
     }
@@ -61,34 +62,38 @@ class StudentController extends Controller implements HasMiddleware
     /** Same query (incl. class/section filter) as index(), minus pagination — every matching active student, not just the current page. */
     public function export(string $format, TableExporter $exporter, Request $request)
     {
-        $classId   = $request->integer('class_id') ?: null;
+        $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
-        // cursor() streams rows from the DB one at a time instead of
-        // hydrating every active student into memory at once before
-        // mapping — TableExporter itself still needs the full array (its
-        // csv/excel/pdf writers are shared by every module's export action),
-        // so this only trims the peak memory of the query+map step.
-        $rows = Student::with(['liveRecord.schoolClass', 'liveRecord.section', 'guardian'])
+        // chunked, NOT cursor(): cursor() streams one model at a time and so
+        // cannot satisfy an eager load, which turned the with() below into a
+        // lazy load per row — 135 students cost 257 queries instead of 4, and
+        // it grew with the roster. chunk() keeps memory bounded (500 rows at a
+        // time, and TableExporter needs the full array anyway) while letting
+        // each chunk resolve its relations in one query apiece.
+        $rows = [];
+
+        Student::with(['liveRecord.schoolClass', 'liveRecord.section', 'guardian'])
             ->where('is_active', true)
             ->when($classId || $sectionId, fn ($q) => $q->whereHas('liveRecord', function ($r) use ($classId, $sectionId) {
                 $r->when($classId, fn ($rr) => $rr->where('class_id', $classId))
                     ->when($sectionId, fn ($rr) => $rr->where('section_id', $sectionId));
             }))
             ->orderByDesc('id')
-            ->cursor()
-            ->map(function ($student) {
-                $rec = $student->liveRecord->first();
+            ->chunk(500, function ($students) use (&$rows) {
+                foreach ($students as $student) {
+                    $rec = $student->liveRecord->first();
 
-                return [
-                    $student->admission_no,
-                    $student->full_name,
-                    optional(optional($rec)->schoolClass)->name,
-                    optional(optional($rec)->section)->name,
-                    optional($rec)->roll_no,
-                    optional($student->guardian)->guardian_name,
-                ];
-            })->all();
+                    $rows[] = [
+                        $student->admission_no,
+                        $student->full_name,
+                        optional(optional($rec)->schoolClass)->name,
+                        optional(optional($rec)->section)->name,
+                        optional($rec)->roll_no,
+                        optional($student->guardian)->guardian_name,
+                    ];
+                }
+            });
 
         $headers = ['Adm #', 'Name', 'Class', 'Section', 'Roll', 'Guardian'];
 
@@ -134,7 +139,7 @@ class StudentController extends Controller implements HasMiddleware
         $attendanceSummary = $attendance->groupBy(fn ($a) => $a->status instanceof \BackedEnum ? $a->status->value : $a->status)->map->count();
 
         $feeAssignments = $year
-            ? \Modules\Fees\Models\FeeAssignment::allYears()
+            ? FeeAssignment::allYears()
                 ->where('student_id', $student->id)
                 ->where('academic_year_id', $year->id)
                 ->with(['master.type', 'discounts', 'payments'])
@@ -167,22 +172,22 @@ class StudentController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'first_name'      => ['required', 'string', 'max:70'],
-            'last_name'       => ['nullable', 'string', 'max:70'],
-            'gender_id'       => ['nullable', 'integer', 'exists:base_setups,id'],
-            'date_of_birth'   => ['nullable', 'date', 'before_or_equal:today'],
-            'email'           => ['nullable', 'email', 'max:120', 'unique:users,username', 'unique:users,email'],
-            'mobile'          => ['nullable', 'string', 'max:30', 'unique:users,username'],
-            'admission_no'    => ['nullable', 'integer', 'min:1', 'unique:students,admission_no'],
-            'roll_no'         => ['nullable', 'integer', 'min:1'],
-            'class_id'        => ['required', 'integer', 'exists:classes,id'],
-            'section_id'      => ['required', 'integer', 'exists:sections,id'],
+            'first_name' => ['required', 'string', 'max:70'],
+            'last_name' => ['nullable', 'string', 'max:70'],
+            'gender_id' => ['nullable', 'integer', 'exists:base_setups,id'],
+            'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
+            'email' => ['nullable', 'email', 'max:120', 'unique:users,username', 'unique:users,email'],
+            'mobile' => ['nullable', 'string', 'max:30', 'unique:users,username'],
+            'admission_no' => ['nullable', 'integer', 'min:1', 'unique:students,admission_no'],
+            'roll_no' => ['nullable', 'integer', 'min:1'],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'section_id' => ['required', 'integer', 'exists:sections,id'],
             'student_category_id' => ['nullable', 'integer', 'exists:student_categories,id'],
-            'student_group_id'    => ['nullable', 'integer', 'exists:student_groups,id'],
-            'photo'           => ['nullable', 'image', 'max:2048'],
-            'guardian_name'   => ['nullable', 'string', 'max:120'],
+            'student_group_id' => ['nullable', 'integer', 'exists:student_groups,id'],
+            'photo' => ['nullable', 'image', 'max:2048'],
+            'guardian_name' => ['nullable', 'string', 'max:120'],
             'guardian_mobile' => ['nullable', 'string', 'max:30'],
-            'guardian_email'  => ['nullable', 'email', 'max:120'],
+            'guardian_email' => ['nullable', 'email', 'max:120'],
             'guardian_relation' => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -206,22 +211,22 @@ class StudentController extends Controller implements HasMiddleware
     public function update(Request $request, Student $student)
     {
         $data = $request->validate([
-            'first_name'      => ['required', 'string', 'max:70'],
-            'last_name'       => ['nullable', 'string', 'max:70'],
-            'gender_id'       => ['nullable', 'integer', 'exists:base_setups,id'],
-            'date_of_birth'   => ['nullable', 'date', 'before_or_equal:today'],
-            'email'           => ['nullable', 'email', 'max:120',
+            'first_name' => ['required', 'string', 'max:70'],
+            'last_name' => ['nullable', 'string', 'max:70'],
+            'gender_id' => ['nullable', 'integer', 'exists:base_setups,id'],
+            'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
+            'email' => ['nullable', 'email', 'max:120',
                 Rule::unique('users', 'username')->ignore($student->user_id),
                 Rule::unique('users', 'email')->ignore($student->user_id),
             ],
-            'mobile'          => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($student->user_id)],
+            'mobile' => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($student->user_id)],
             'student_category_id' => ['nullable', 'integer', 'exists:student_categories,id'],
-            'student_group_id'    => ['nullable', 'integer', 'exists:student_groups,id'],
-            'roll_no'         => ['nullable', 'integer', 'min:1'],
-            'photo'           => ['nullable', 'image', 'max:2048'],
-            'guardian_name'   => ['nullable', 'string', 'max:120'],
+            'student_group_id' => ['nullable', 'integer', 'exists:student_groups,id'],
+            'roll_no' => ['nullable', 'integer', 'min:1'],
+            'photo' => ['nullable', 'image', 'max:2048'],
+            'guardian_name' => ['nullable', 'string', 'max:120'],
             'guardian_mobile' => ['nullable', 'string', 'max:30'],
-            'guardian_email'  => ['nullable', 'email', 'max:120'],
+            'guardian_email' => ['nullable', 'email', 'max:120'],
             'guardian_relation' => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -240,11 +245,11 @@ class StudentController extends Controller implements HasMiddleware
         $genderGroup = BaseGroup::where('slug', 'gender')->first();
 
         return [
-            'classes'    => SchoolClass::active()->orderBy('name')->get(),
-            'sections'   => Section::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->get(),
+            'sections' => Section::active()->orderBy('name')->get(),
             'categories' => StudentCategory::orderBy('name')->get(),
-            'groups'     => StudentGroup::orderBy('name')->get(),
-            'genders'    => $genderGroup ? $genderGroup->setups()->where('is_active', true)->get() : collect(),
+            'groups' => StudentGroup::orderBy('name')->get(),
+            'genders' => $genderGroup ? $genderGroup->setups()->where('is_active', true)->get() : collect(),
             'nextAdmission' => (int) Student::max('admission_no') + 1,
         ];
     }
