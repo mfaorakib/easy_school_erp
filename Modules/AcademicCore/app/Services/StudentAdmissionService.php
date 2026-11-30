@@ -130,12 +130,15 @@ class StudentAdmissionService
                 ]);
             }
 
-            if ($student->guardian && (isset($data['guardian_name']) || isset($data['guardian_mobile']) || isset($data['guardian_email']) || isset($data['guardian_relation']))) {
+            if ($student->guardian && (isset($data['guardian_name']) || isset($data['guardian_mobile']) || isset($data['guardian_email']) || isset($data['guardian_relation']) || isset($data['father_name']) || isset($data['mother_name']))) {
                 $student->guardian->update(array_filter([
                     'guardian_name' => $data['guardian_name'] ?? null,
                     'guardian_mobile' => $data['guardian_mobile'] ?? null,
                     'guardian_email' => $data['guardian_email'] ?? null,
                     'guardian_relation' => $data['guardian_relation'] ?? null,
+                    // The board data sheet asks for both parents' names.
+                    'father_name' => $data['father_name'] ?? null,
+                    'mother_name' => $data['mother_name'] ?? null,
                 ], fn ($v) => $v !== null));
             }
 

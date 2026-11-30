@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
@@ -50,6 +51,8 @@ class PromotionController extends Controller implements HasMiddleware
             'fromClass' => $fromClass,
             'fromSection' => $fromSection,
             'students' => $students,
+            // Who failed this year, so the list can say so before anyone is moved up.
+            'failedIds' => $this->studentsWhoFailedThisYear($students->pluck('id')->all())->all(),
         ]);
     }
 
@@ -63,12 +66,18 @@ class PromotionController extends Controller implements HasMiddleware
             'student_ids.*' => ['integer', 'exists:students,id'],
         ]);
 
+        $this->assertOnCurrentRoll($data['student_ids']);
+
+        // The classes on this screen belong to the session being closed; the student
+        // is enrolled in the SAME class of the session being opened.
+        [$toClassId, $toSectionId] = $this->placementInYear((int) $data['to_year_id'], (int) $data['to_class_id'], (int) $data['to_section_id']);
+
         $failedStudentIds = $this->studentsWhoFailedThisYear($data['student_ids']);
 
         $items = array_map(fn ($id) => [
             'student_id' => (int) $id,
-            'class_id' => (int) $data['to_class_id'],
-            'section_id' => (int) $data['to_section_id'],
+            'class_id' => $toClassId,
+            'section_id' => $toSectionId,
             'result' => $failedStudentIds->contains((int) $id) ? 'F' : 'P',
         ], $data['student_ids']);
 
@@ -112,6 +121,8 @@ class PromotionController extends Controller implements HasMiddleware
             'student_ids.*' => ['integer', 'exists:students,id'],
         ]);
 
+        $this->assertOnCurrentRoll($data['student_ids']);
+
         $items = array_map(fn ($id) => [
             'student_id' => (int) $id,
             'class_id' => null,
@@ -129,5 +140,56 @@ class PromotionController extends Controller implements HasMiddleware
             'status',
             "Graduation done — graduated: {$result['graduated']}, skipped: {$result['skipped']}."
         );
+    }
+
+    /**
+     * Every student being moved must be on the live roll of the session being closed.
+     * The screen only lists those, but a stale tab or a repeated submit can post
+     * students who were already promoted or have graduated - and those used to be
+     * enrolled again, even a graduate back into a class.
+     */
+    private function assertOnCurrentRoll(array $studentIds): void
+    {
+        $ids = array_map('intval', $studentIds);
+        $onRoll = StudentRecord::live()->whereIn('student_id', $ids)->pluck('student_id')->map(fn ($id) => (int) $id)->all();
+        $missing = array_diff($ids, $onRoll);
+
+        if ($missing) {
+            throw ValidationException::withMessages([
+                'student_ids' => count($missing).' of the selected students are no longer on the current roll (already promoted or graduated). Reload the list and try again.',
+            ]);
+        }
+    }
+
+    /**
+     * The class and section to enrol into in the target session: the same class and
+     * section of THAT session. A session that was never set up has none, which is
+     * said plainly instead of filing the student under a class the session cannot see.
+     *
+     * @return array{0:int,1:int}
+     */
+    private function placementInYear(int $toYearId, int $classId, int $sectionId): array
+    {
+        $class = SchoolClass::allYears()->findOrFail($classId);
+        $section = Section::allYears()->findOrFail($sectionId);
+
+        if ((int) $class->academic_year_id !== $toYearId) {
+            $class = SchoolClass::allYears()->where('academic_year_id', $toYearId)
+                ->where(fn ($q) => $q->where('template_id', $class->id)->orWhere('name', $class->name))
+                ->orderByRaw('template_id is null')
+                ->first();
+        }
+
+        if ((int) $section->academic_year_id !== $toYearId) {
+            $section = Section::allYears()->where('academic_year_id', $toYearId)->where('name', $section->name)->first();
+        }
+
+        if (! $class || ! $section) {
+            throw ValidationException::withMessages([
+                'to_year_id' => 'That session has no matching class or section yet. Open Academic Years and copy the structure into it first.',
+            ]);
+        }
+
+        return [(int) $class->id, (int) $section->id];
     }
 }

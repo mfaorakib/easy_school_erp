@@ -76,6 +76,8 @@
             <div><label>Guardian mobile</label><input name="guardian_mobile" value="{{ old('guardian_mobile') }}"></div>
             <div><label>Guardian email</label><input name="guardian_email" type="email" value="{{ old('guardian_email') }}"></div>
             <div><label>Relation</label><input name="guardian_relation" value="{{ old('guardian_relation') }}"></div>
+            <div><label>Father's name</label><input name="father_name" maxlength="120" value="{{ old('father_name') }}"></div>
+            <div><label>Mother's name</label><input name="mother_name" maxlength="120" value="{{ old('mother_name') }}"></div>
         </div>
     </div>
 

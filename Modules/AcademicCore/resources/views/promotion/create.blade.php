@@ -67,7 +67,7 @@
         <table style="margin-top:1rem">
             <thead><tr>
                 <th><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)"></th>
-                <th>Adm #</th><th>Name</th>
+                <th>Adm #</th><th>Name</th><th>This year's result</th>
             </tr></thead>
             <tbody>
             @foreach($students as $student)
@@ -75,6 +75,13 @@
                     <td><input class="pick" type="checkbox" name="student_ids[]" value="{{ $student->id }}" checked style="width:auto"></td>
                     <td>{{ $student->admission_no }}</td>
                     <td>{{ $student->full_name }}</td>
+                    <td>
+                        @if(in_array($student->id, $failedIds, true))
+                            <span class="badge" style="color:var(--danger)" title="Failed at least one exam this session">Failed</span>
+                        @else
+                            <span class="badge badge-muted">—</span>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
             </tbody>

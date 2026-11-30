@@ -127,23 +127,6 @@ class PromotionService
             ]);
         }
 
-        // 3 & 4. Audit snapshot, from the preloaded student/prior-record.
-        StudentPromotion::create([
-            'student_id' => $studentId,
-            'previous_class_id' => $preRecord?->class_id,
-            'current_class_id' => $classId,
-            'previous_section_id' => $preRecord?->section_id,
-            'current_section_id' => $sectionId,
-            'previous_year_id' => $fromYearId,
-            'current_year_id' => $toYearId,
-            'admission_no' => $student?->admission_no,
-            'previous_roll_no' => $preRecord?->roll_no,
-            'current_roll_no' => $rollNo,
-            'student_info' => $student?->only(['id', 'full_name', 'admission_no']),
-            'result_status' => $result,
-            'academic_year_id' => $toYearId,
-        ]);
-
         // 5. New enrolment for the target year (live).
         $newRecord = $this->enrollment->enroll(
             studentId: $studentId,
@@ -154,6 +137,24 @@ class PromotionService
             isDefault: true,
             isPromote: false,
         );
+
+        // 3 & 4. Audit snapshot, from the preloaded student/prior-record. Written after the
+        // enrolment so it can record the roll the student was actually given.
+        StudentPromotion::create([
+            'student_id' => $studentId,
+            'previous_class_id' => $preRecord?->class_id,
+            'current_class_id' => $classId,
+            'previous_section_id' => $preRecord?->section_id,
+            'current_section_id' => $sectionId,
+            'previous_year_id' => $fromYearId,
+            'current_year_id' => $toYearId,
+            'admission_no' => $student?->admission_no,
+            'previous_roll_no' => $preRecord?->roll_no,
+            'current_roll_no' => $newRecord->roll_no,
+            'student_info' => $student?->only(['id', 'full_name', 'admission_no']),
+            'result_status' => $result,
+            'academic_year_id' => $toYearId,
+        ]);
 
         // Record this promotion's effect so a LATER item in the same batch
         // sees it — enroll() may have auto-assigned the roll (when $rollNo

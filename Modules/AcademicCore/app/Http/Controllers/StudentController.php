@@ -190,6 +190,8 @@ class StudentController extends Controller implements HasMiddleware
             'guardian_mobile' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'guardian_email' => ['nullable', 'email', 'max:120'],
             'guardian_relation' => ['nullable', 'string', 'max:50'],
+            'father_name' => ['nullable', 'string', 'max:120'],
+            'mother_name' => ['nullable', 'string', 'max:120'],
         ]);
 
         if ($request->hasFile('photo')) {
@@ -229,6 +231,8 @@ class StudentController extends Controller implements HasMiddleware
             'guardian_mobile' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'guardian_email' => ['nullable', 'email', 'max:120'],
             'guardian_relation' => ['nullable', 'string', 'max:50'],
+            'father_name' => ['nullable', 'string', 'max:120'],
+            'mother_name' => ['nullable', 'string', 'max:120'],
         ]);
 
         if ($request->hasFile('photo')) {

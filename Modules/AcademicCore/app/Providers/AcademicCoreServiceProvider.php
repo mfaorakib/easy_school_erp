@@ -3,6 +3,8 @@
 namespace Modules\AcademicCore\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\AcademicCore\Services\AcademicStructureCloner;
+use Modules\Foundation\Services\AcademicYearService;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class AcademicCoreServiceProvider extends ModuleServiceProvider
@@ -43,4 +45,16 @@ class AcademicCoreServiceProvider extends ModuleServiceProvider
     // {
     //     $schedule->command('inspire')->hourly();
     // }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // A new session starts with the previous one's classes, sections, subjects and
+        // groups (see AcademicStructureCloner) instead of with none.
+        AcademicYearService::registerCloner(
+            fn (int $from, int $to) => app(AcademicStructureCloner::class)->clone($from, $to),
+            'academic-structure',
+        );
+    }
 }
