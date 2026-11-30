@@ -9,7 +9,9 @@
 <div class="widget">
   <div class="widget-title">
      <span>{{ __('ui.staff_attendance_today') }}</span>
-     <a href="{{ route('attendance.staff.index') }}">{{ __('ui.view_all') }}</a>
+     @can('attendance.staff.view')
+        <a href="{{ route('attendance.staff.index') }}">{{ __('ui.view_all') }}</a>
+     @endcan
   </div>
   @if($staffAttendance['total'] > 0)
      <div class="donut-canvas-wrap">

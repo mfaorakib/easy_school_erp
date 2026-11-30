@@ -103,7 +103,8 @@ class QuestionBankController extends Controller implements HasMiddleware
             'type' => ['required', 'in:mcq,truefalse,fill'],
             'difficulty' => ['required', 'in:easy,medium,hard'],
             'question' => ['required', 'string'],
-            'marks' => ['required', 'numeric', 'min:0'],
+            // decimal(6,2) column: unbounded, a typo reached the database out of range (a 500).
+            'marks' => ['required', 'numeric', 'min:0', 'max:100'],
             'options' => ['array'],
             'options.*' => ['nullable', 'string', 'max:500'],
             'correct' => ['array'],

@@ -1,7 +1,9 @@
 <div class="widget">
   <div class="widget-title">
      <span>{{ __('ui.exam_result_distribution') }}</span>
-     <a href="{{ route('exam.results.index') }}">{{ __('ui.view_all') }}</a>
+     @can('examination.results.view')
+        <a href="{{ route('exam.results.index') }}">{{ __('ui.view_all') }}</a>
+     @endcan
   </div>
   @if(empty($examResults['exam']) || $examResults['total'] === 0)
      <p class="dash-empty">{{ __('ui.no_results_yet') }}</p>

@@ -355,7 +355,7 @@ class DashboardService
     /**
      * A merged recent-activity feed from a few modules.
      *
-     * @return array<int,array{icon:string,text:string,time:?Carbon,url?:string}>
+     * @return array<int,array{icon:string,text:string,time:?Carbon,url?:string,can?:string}>
      */
     public function recentActivity(int $limit = 6): array
     {
@@ -370,6 +370,8 @@ class DashboardService
             $item = ['icon' => 'fa-solid fa-sack-dollar', 'text' => 'Fee payment '.number_format((float) $p->amount, 0).' — '.$name, 'time' => $p->created_at];
             if ($student) {
                 $item['url'] = route('academic.students.show', $student->id);
+                // The feed is built for everyone; the view only links it for someone who can open it.
+                $item['can'] = 'students.view';
             }
             $items->push($item);
         }

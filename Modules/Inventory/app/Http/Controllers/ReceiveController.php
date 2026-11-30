@@ -41,10 +41,11 @@ class ReceiveController extends Controller implements HasMiddleware
             'item_id' => ['required', 'integer', 'exists:items,id'],
             'item_store_id' => ['nullable', 'integer', 'exists:item_stores,id'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
-            'quantity' => ['required', 'integer', 'min:1'],
-            'unit_price' => ['nullable', 'numeric', 'min:0'],
+            // quantity is an unsigned int and unit_price decimal(12,2): unbounded, a typo reached the database out of range (a 500).
+            'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'unit_price' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
             'received_on' => ['required', 'date'],
-            'note' => ['nullable', 'string'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         app(InventoryService::class)->receive($data);
@@ -62,7 +63,7 @@ class ReceiveController extends Controller implements HasMiddleware
     public function adjust(Request $request, ItemReceive $receive, InventoryService $inventory)
     {
         $data = $request->validate([
-            'return_quantity' => ['required', 'integer', 'min:1'],
+            'return_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
 

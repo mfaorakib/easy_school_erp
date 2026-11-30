@@ -41,9 +41,9 @@ class IssueController extends Controller implements HasMiddleware
             'item_id' => ['required', 'integer', 'exists:items,id'],
             'item_store_id' => ['nullable', 'integer', 'exists:item_stores,id'],
             'issued_to' => ['nullable', 'integer', 'exists:users,id'],
-            'quantity' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'issue_date' => ['required', 'date'],
-            'note' => ['nullable', 'string'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         try {

@@ -2,6 +2,7 @@
 
 namespace Modules\Timetable\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -46,7 +47,7 @@ class ClassroomController extends Controller implements HasMiddleware
 
     public function update(Request $request, Classroom $classroom)
     {
-        $classroom->update($this->validated($request));
+        $classroom->update($this->validated($request, $classroom));
 
         return redirect()->route('timetable.classrooms.index')->with('status', 'Classroom saved.');
     }
@@ -58,11 +59,14 @@ class ClassroomController extends Controller implements HasMiddleware
         return redirect()->route('timetable.classrooms.index')->with('status', 'Classroom deleted.');
     }
 
-    private function validated(Request $request): array
+    /** `$classroom` is the row being edited (null on create) so an unchanged save doesn't collide with itself. */
+    private function validated(Request $request, ?Classroom $classroom = null): array
     {
         $data = $request->validate([
-            'room_no' => ['required', 'string', 'max:50'],
-            'capacity' => ['nullable', 'integer', 'min:0'],
+            // Two rooms sharing a number can't be told apart on the timetable.
+            'room_no' => ['required', 'string', 'max:50',
+                new UniqueScoped(Classroom::class, 'room_no', $classroom?->id, 'A classroom with this room number already exists.')],
+            'capacity' => ['nullable', 'integer', 'min:0', 'max:1000'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

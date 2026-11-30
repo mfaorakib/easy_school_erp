@@ -56,6 +56,8 @@ class StudentAttendanceController extends Controller implements HasMiddleware
             'status' => ['required', 'array', 'min:1'],
             'status.*' => ['required', 'in:P,L,A,F'],
             'note' => ['array'],
+            // The column is a varchar(255): a longer note died with a 500 (data too long).
+            'note.*' => ['nullable', 'string', 'max:255'],
         ]);
 
         $count = $this->service->saveStudentAttendance(

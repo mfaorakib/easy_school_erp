@@ -94,8 +94,9 @@ class FeeCollectController extends Controller implements HasMiddleware
             // min:0.01 — a zero-amount payment used to burn a receipt number
             // and clutter the ledger with a row that collected nothing.
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'fine' => ['nullable', 'numeric', 'min:0'],
-            'discount' => ['nullable', 'numeric', 'min:0'],
+            // decimal(12,2) columns: `fine` and `discount` had no ceiling, so a typo died with a 500.
+            'fine' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
+            'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
             'method' => ['required', 'string', 'max:30'],
             // A payment cannot have been received in the future; without this
             // a typo'd year silently broke every month-based report.
