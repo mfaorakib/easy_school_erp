@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\SchoolTimezone;
 use Closure;
 use Illuminate\Http\Request;
-use Modules\Settings\Services\SettingsService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -24,12 +24,7 @@ class SetTimezone
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $timezone = app(SettingsService::class)->get('timezone', config('app.timezone'));
-
-        if (in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
-            date_default_timezone_set($timezone);
-            config(['app.timezone' => $timezone]);
-        }
+        SchoolTimezone::apply();
 
         return $next($request);
     }

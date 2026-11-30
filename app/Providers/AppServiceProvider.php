@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Support\MailConfigurator;
+use App\Support\SchoolTimezone;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -37,6 +39,11 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, function () {
             MailConfigurator::apply();
             app()->forgetInstance('mail.manager');
+            SchoolTimezone::apply();
         });
+
+        // Artisan commands and the scheduler have no request, so SetTimezone never ran
+        // for them and they stamped times in UTC while the browser stamped local time.
+        Event::listen(CommandStarting::class, fn () => SchoolTimezone::apply());
     }
 }
