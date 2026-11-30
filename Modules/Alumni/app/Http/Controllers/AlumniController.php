@@ -2,6 +2,7 @@
 
 namespace Modules\Alumni\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -92,7 +93,7 @@ class AlumniController extends Controller implements HasMiddleware
             'student_id' => ['nullable', 'exists:students,id'],
             'name' => ['required', 'string', 'max:200'],
             'email' => ['nullable', 'email', 'max:200'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'address' => ['nullable', 'string'],
             'passing_year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
             'last_class' => ['nullable', 'string', 'max:100'],
