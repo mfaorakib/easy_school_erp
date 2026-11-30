@@ -53,6 +53,14 @@ class LibraryMemberController extends Controller implements HasMiddleware
 
     public function destroy(LibraryMember $member)
     {
+        // Same reason as BookController::destroy(): a member holding books
+        // cannot simply disappear, or those loans lose their borrower.
+        $out = $member->openIssues()->count();
+        if ($out > 0) {
+            return redirect()->route('library.members.index')
+                ->with('error', "This member still has {$out} book".($out === 1 ? '' : 's').' to return, so they cannot be removed yet.');
+        }
+
         $member->delete();
 
         return redirect()->route('library.members.index')->with('status', 'Member removed.');

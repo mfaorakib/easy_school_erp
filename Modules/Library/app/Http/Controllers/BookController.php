@@ -2,6 +2,7 @@
 
 namespace Modules\Library\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use App\Support\TableExporter;
 use Illuminate\Http\Request;
@@ -101,6 +102,15 @@ class BookController extends Controller implements HasMiddleware
 
     public function destroy(Book $book)
     {
+        // Deleting a title that is still on loan leaves the loan pointing at a
+        // book that no longer exists: the issue list showed the borrower with
+        // a blank book name, and the return could not be matched to a title.
+        $out = $book->openIssues()->count();
+        if ($out > 0) {
+            return redirect()->route('library.books.index')
+                ->with('error', "This book cannot be deleted while {$out} cop".($out === 1 ? 'y is' : 'ies are').' still issued. Return '.($out === 1 ? 'it' : 'them').' first.');
+        }
+
         $book->delete();
 
         return redirect()->route('library.books.index')->with('status', 'Book deleted.');
@@ -112,11 +122,12 @@ class BookController extends Controller implements HasMiddleware
             'title' => ['required', 'string', 'max:200'],
             'author' => ['nullable', 'string', 'max:150'],
             'publisher' => ['nullable', 'string', 'max:150'],
-            'isbn' => ['nullable', 'string', 'max:50'],
+            'isbn' => ['nullable', 'string', 'max:50',
+                new UniqueScoped(Book::class, 'isbn', $request->route('book')?->id, 'A book with this ISBN is already in the library; add copies to it instead.')],
             'book_category_id' => ['nullable', 'integer', 'exists:book_categories,id'],
             'rack' => ['nullable', 'string', 'max:50'],
-            'quantity' => ['required', 'integer', 'min:1'],
-            'price' => ['nullable', 'numeric', 'min:0'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'price' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
         ]);
     }
 }
