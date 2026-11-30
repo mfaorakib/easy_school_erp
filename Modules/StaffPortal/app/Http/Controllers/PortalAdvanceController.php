@@ -37,7 +37,7 @@ class PortalAdvanceController extends Controller
         $staff = $this->portal->assertStaff($request->user());
 
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:1'],
+            'amount' => ['required', 'numeric', 'min:1', 'max:9999999.99'],
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
