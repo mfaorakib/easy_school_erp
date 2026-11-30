@@ -125,7 +125,7 @@ class AssetController extends Controller implements HasMiddleware
             'asset_location_id' => ['nullable', 'exists:asset_locations,id'],
             'assigned_to' => ['nullable', 'exists:staff,id'],
             'purchase_date' => ['required', 'date', 'before_or_equal:today'],
-            'purchase_cost' => ['required', 'numeric', 'min:0'],
+            'purchase_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
             // lte:purchase_cost — a salvage value above the purchase cost makes
             // (cost − salvage) / life negative, so depreciation ran backwards
             // and inflated the asset's book value above what was paid for it.
