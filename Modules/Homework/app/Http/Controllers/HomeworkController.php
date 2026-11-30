@@ -87,7 +87,7 @@ class HomeworkController extends Controller implements HasMiddleware
             'description' => ['nullable', 'string'],
             'homework_date' => ['required', 'date'],
             'submission_date' => ['required', 'date', 'after_or_equal:homework_date'],
-            'evaluation_marks' => ['nullable', 'numeric', 'min:0'],
+            'evaluation_marks' => ['nullable', 'numeric', 'min:0', 'max:1000'],
         ]);
     }
 }
