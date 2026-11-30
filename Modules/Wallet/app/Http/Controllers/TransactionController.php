@@ -36,7 +36,7 @@ class TransactionController extends Controller implements HasMiddleware
         $data = $request->validate([
             'wallet_id' => ['required', 'exists:wallets,id'],
             'type' => ['required', 'in:credit,debit'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999.99'],
             'note' => ['nullable', 'string', 'max:255'],
             // A record of something that already happened — a future date is a typo.
             'transacted_on' => ['required', 'date', 'before_or_equal:today'],
