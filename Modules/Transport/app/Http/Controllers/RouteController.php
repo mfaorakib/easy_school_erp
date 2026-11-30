@@ -2,6 +2,7 @@
 
 namespace Modules\Transport\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -59,8 +60,9 @@ class RouteController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'fare' => ['required', 'numeric', 'min:0'],
+            'name' => ['required', 'string', 'max:150',
+                new UniqueScoped(TransportRoute::class, 'name', $request->route('route')?->id, 'A route with this name already exists.')],
+            'fare' => ['required', 'numeric', 'min:0', 'max:9999999.99'],
             'start_point' => ['nullable', 'string', 'max:150'],
             'end_point' => ['nullable', 'string', 'max:150'],
             'note' => ['nullable', 'string'],

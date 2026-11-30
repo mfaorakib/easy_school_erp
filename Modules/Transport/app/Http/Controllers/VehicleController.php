@@ -2,6 +2,8 @@
 
 namespace Modules\Transport\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -59,12 +61,13 @@ class VehicleController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'vehicle_no' => ['required', 'string', 'max:50'],
+            'vehicle_no' => ['required', 'string', 'max:50',
+                new UniqueScoped(Vehicle::class, 'vehicle_no', $request->route('vehicle')?->id, 'A vehicle with this number already exists.')],
             'model' => ['nullable', 'string', 'max:150'],
             'driver_name' => ['nullable', 'string', 'max:150'],
-            'driver_phone' => ['nullable', 'string', 'max:50'],
+            'driver_phone' => ['nullable', 'string', 'max:50', new PhoneNumber],
             'driver_license' => ['nullable', 'string', 'max:100'],
-            'capacity' => ['nullable', 'integer', 'min:1'],
+            'capacity' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
     }
 }

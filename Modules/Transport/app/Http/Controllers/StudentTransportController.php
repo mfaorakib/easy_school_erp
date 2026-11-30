@@ -11,6 +11,7 @@ use Modules\Transport\Models\StudentTransport;
 use Modules\Transport\Models\TransportRoute;
 use Modules\Transport\Models\Vehicle;
 use Modules\Transport\Services\TransportService;
+use RuntimeException;
 
 class StudentTransportController extends Controller implements HasMiddleware
 {
@@ -42,11 +43,15 @@ class StudentTransportController extends Controller implements HasMiddleware
             'vehicle_id' => ['nullable', 'exists:vehicles,id'],
         ]);
 
-        $this->service->assignStudent(
-            (int) $data['student_id'],
-            (int) $data['transport_route_id'],
-            isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null,
-        );
+        try {
+            $this->service->assignStudent(
+                (int) $data['student_id'],
+                (int) $data['transport_route_id'],
+                isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null,
+            );
+        } catch (RuntimeException $e) {
+            return redirect()->back()->withErrors($e->getMessage());
+        }
 
         return redirect()->route('transport.students.index')->with('status', 'Student assigned.');
     }
