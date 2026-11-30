@@ -79,9 +79,9 @@
                             <small style="color:#64748b">({{ __('ui.theory') }} {{ (int) $row['theory'] }} + {{ __('ui.practical') }} {{ (int) ($row['practical'] ?? 0) }})</small>
                         @endif
                     </td>
-                    <td>{{ (int) $row['full_mark'] }}</td>
-                    <td>{{ (int) $row['pass_mark'] }}</td>
-                    <td>{{ $row['absent'] ? __('ui.absent') : (int) $row['obtained'] }}</td>
+                    <td>{{ (0 + $row['full_mark']) }}</td>
+                    <td>{{ (0 + $row['pass_mark']) }}</td>
+                    <td>{{ $row['absent'] ? __('ui.absent') : (0 + $row['obtained']) }}</td>
                     <td>{{ $row['grade'] ?? '—' }}</td>
                     <td>{{ number_format($row['gpa'], 2) }}</td>
                 </tr>
@@ -90,7 +90,7 @@
     </table>
 
     <div class="summary">
-        <div class="box"><div class="n">{{ (int) $result->total_marks }}/{{ (int) $result->total_full_mark }}</div><div class="l">{{ __('ui.total_marks') }}</div></div>
+        <div class="box"><div class="n">{{ 0 + $result->total_marks }}/{{ 0 + $result->total_full_mark }}</div><div class="l">{{ __('ui.total_marks') }}</div></div>
         <div class="box"><div class="n">{{ number_format($result->gpa, 2) }}</div><div class="l">{{ __('ui.gpa') }}</div></div>
         <div class="box"><div class="n">{{ $result->grade ?? '—' }}</div><div class="l">{{ __('ui.grade') }}</div></div>
         <div class="box"><div class="n">{{ $result->position }}/{{ $report['classSize'] }}</div><div class="l">{{ __('ui.position') }}</div></div>

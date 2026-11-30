@@ -94,6 +94,20 @@ class ExamResultService
         return DB::transaction(function () use ($examId, $classId, $sectionId, $subjectId, $rows, $yearId) {
             $n = 0;
             foreach ($rows as $studentId => $row) {
+                $isAbsent = ! empty($row['absent']);
+                $blank = fn ($v) => $v === null || $v === '';
+
+                // A cell left empty means "not entered yet", not zero. Storing 0 here made
+                // a student who simply had no mark typed look like they had sat the paper
+                // and scored nothing - and hid them from the compute-time warning about
+                // missing marks, which looks for a missing row.
+                if (! $isAbsent && $blank($row['marks'] ?? null) && $blank($row['practical'] ?? null)) {
+                    Mark::where('exam_id', $examId)->where('student_id', (int) $studentId)
+                        ->where('subject_id', $subjectId)->delete();
+
+                    continue;
+                }
+
                 Mark::updateOrCreate(
                     ['exam_id' => $examId, 'student_id' => (int) $studentId, 'subject_id' => $subjectId],
                     [
@@ -106,7 +120,7 @@ class ExamResultService
                         'practical_marks' => ($row['practical'] ?? null) === null || $row['practical'] === ''
                             ? null
                             : (float) $row['practical'],
-                        'is_absent' => ! empty($row['absent']),
+                        'is_absent' => $isAbsent,
                         'academic_year_id' => $yearId,
                     ],
                 );
@@ -268,7 +282,7 @@ class ExamResultService
             $position = 0;
             foreach ($ranked as $r) {
                 $position++;
-                ExamResult::updateOrCreate(
+                ExamResult::withTrashed()->updateOrCreate(
                     ['exam_id' => $examId, 'student_id' => $r['student_id']],
                     [
                         'class_id' => $classId,
@@ -291,7 +305,11 @@ class ExamResultService
     /** The grade row a percentage falls into, from an already-loaded set (no query). */
     private function gradeForPercentage(Collection $gradeScales, float $percentage): ?GradeScale
     {
-        return $gradeScales->first(fn ($g) => $percentage >= (float) $g->mark_from && $percentage <= (float) $g->mark_upto);
+        // The highest band whose lower bound has been reached, not "the band whose range
+        // contains the number": bands are whole-number ranges (A is 70-79, A+ starts at
+        // 80), so 79.5% sat in the gap between them and a passing subject scored 0 points.
+        return $gradeScales->sortByDesc(fn ($g) => (float) $g->mark_from)
+            ->first(fn ($g) => $percentage >= (float) $g->mark_from);
     }
 
     /** Highest grade whose GPA point ≤ the given GPA, from an already-loaded set (no query). */
@@ -453,14 +471,16 @@ class ExamResultService
             ->where('class_id', $classId)->where('section_id', $sectionId)
             ->with('subject')->orderBy('subject_id')->get();
 
-        // Deliberately NOT live(): a tabulation sheet is the record of who sat
+        // Deliberately NOT live() alone: a tabulation sheet is the record of who sat
         // this exam, so it must keep printing after those students are promoted
         // (promotion flips is_promote, which live() filters out and which used
         // to empty this sheet at exactly the time of year it gets printed).
         // The global academic-year scope still confines this to one year, so
         // the same class/section cannot pull in another year's roll.
-        $students = StudentRecord::query()
-            ->where('class_id', $classId)->where('section_id', $sectionId)
+        // The same roll the results use: still on the roll, or sat THIS exam. Listing
+        // every record the class ever had printed students who had left before the exam
+        // existed as "Absent" in every subject.
+        $students = $this->examRoll($examId, $classId, $sectionId)
             ->with('student')->orderBy('roll_no')->get();
 
         $marks = Mark::where('exam_id', $examId)

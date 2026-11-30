@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
@@ -53,9 +54,12 @@ class ExamScheduleController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'exam_id' => ['required', 'integer', 'exists:exams,id'],
-            'class_id' => ['required', 'integer', 'exists:classes,id'],
-            'section_id' => ['required', 'integer', 'exists:sections,id'],
+            'exam_id' => ['required', 'integer', Rule::exists('exams', 'id')->whereNull('deleted_at')],
+            // A class or section that has been deleted can still be found by a bare
+            // `exists:` rule, which let a schedule be filed against a class that no
+            // longer appears anywhere.
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->whereNull('deleted_at')],
+            'section_id' => ['required', 'integer', Rule::exists('sections', 'id')->whereNull('deleted_at')],
             'include' => ['array'],
             'full_mark' => ['array'],
             'pass_mark' => ['array'],
@@ -68,13 +72,13 @@ class ExamScheduleController extends Controller implements HasMiddleware
             'practical_end_time' => ['array'],
             'practical_full_mark' => ['array'],
             'practical_pass_mark' => ['array'],
-            'exam_date.*' => ['nullable', 'date'],
+            'exam_date.*' => ['nullable', 'date_format:Y-m-d', 'after:1999-12-31', 'before:2101-01-01'],
             'start_time.*' => ['nullable', 'date_format:H:i'],
             'end_time.*' => ['nullable', 'date_format:H:i'],
             'room.*' => ['nullable', 'string', 'max:50'],
             'full_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'pass_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'practical_date.*' => ['nullable', 'date'],
+            'practical_date.*' => ['nullable', 'date_format:Y-m-d', 'after:1999-12-31', 'before:2101-01-01'],
             'practical_start_time.*' => ['nullable', 'date_format:H:i'],
             'practical_end_time.*' => ['nullable', 'date_format:H:i'],
             'practical_full_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
@@ -107,22 +111,40 @@ class ExamScheduleController extends Controller implements HasMiddleware
                 // practical times behind on an old schedule row.
                 $hasPractical = (bool) ($practicalSubjects[$sid] ?? false);
 
-                ExamSchedule::updateOrCreate(
-                    ['exam_id' => $data['exam_id'], 'class_id' => $data['class_id'], 'section_id' => $data['section_id'], 'subject_id' => $sid],
-                    [
-                        'exam_date' => $request->input("exam_date.$sid") ?: null,
-                        'start_time' => $request->input("start_time.$sid") ?: null,
-                        'end_time' => $request->input("end_time.$sid") ?: null,
-                        'room' => $request->input("room.$sid") ?: null,
-                        'full_mark' => $request->input("full_mark.$sid", 100),
-                        'pass_mark' => $request->input("pass_mark.$sid", 33),
-                        'practical_date' => $hasPractical ? ($request->input("practical_date.$sid") ?: null) : null,
-                        'practical_start_time' => $hasPractical ? ($request->input("practical_start_time.$sid") ?: null) : null,
-                        'practical_end_time' => $hasPractical ? ($request->input("practical_end_time.$sid") ?: null) : null,
-                        'practical_full_mark' => $hasPractical ? ($request->input("practical_full_mark.$sid") ?: null) : null,
-                        'practical_pass_mark' => $hasPractical ? ($request->input("practical_pass_mark.$sid") ?: null) : null,
-                    ],
-                );
+                $attributes = [
+                    'exam_date' => $request->input("exam_date.$sid") ?: null,
+                    'start_time' => $request->input("start_time.$sid") ?: null,
+                    'end_time' => $request->input("end_time.$sid") ?: null,
+                    'room' => $request->input("room.$sid") ?: null,
+                    'full_mark' => $request->input("full_mark.$sid", 100),
+                    'pass_mark' => $request->input("pass_mark.$sid", 33),
+                    'practical_date' => $hasPractical ? ($request->input("practical_date.$sid") ?: null) : null,
+                    'practical_start_time' => $hasPractical ? ($request->input("practical_start_time.$sid") ?: null) : null,
+                    'practical_end_time' => $hasPractical ? ($request->input("practical_end_time.$sid") ?: null) : null,
+                    'practical_full_mark' => $hasPractical ? ($request->input("practical_full_mark.$sid") ?: null) : null,
+                    'practical_pass_mark' => $hasPractical ? ($request->input("practical_pass_mark.$sid") ?: null) : null,
+                ];
+
+                // Un-ticking a subject soft-deletes its row, but the unique index on
+                // (exam, class, section, subject) still covers it - so ticking the same
+                // subject again used to insert a second row and fail with a 500. Bring
+                // the old row back instead.
+                $row = ExamSchedule::withTrashed()
+                    ->where('exam_id', $data['exam_id'])->where('class_id', $data['class_id'])
+                    ->where('section_id', $data['section_id'])->where('subject_id', $sid)
+                    ->first();
+
+                if ($row) {
+                    if ($row->trashed()) {
+                        $row->restore();
+                    }
+                    $row->update($attributes);
+                } else {
+                    ExamSchedule::create([
+                        'exam_id' => $data['exam_id'], 'class_id' => $data['class_id'],
+                        'section_id' => $data['section_id'], 'subject_id' => $sid,
+                    ] + $attributes);
+                }
             }
         });
 

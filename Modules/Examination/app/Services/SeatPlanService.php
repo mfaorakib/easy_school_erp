@@ -29,14 +29,23 @@ class SeatPlanService
     public function generate(Exam $exam, array $classroomIds, int $seatsPerBench, bool $mixClasses): array
     {
         return DB::transaction(function () use ($exam, $classroomIds, $seatsPerBench, $mixClasses) {
-            $plan = ExamSeatPlan::updateOrCreate(
-                ['exam_id' => $exam->id],
-                [
-                    'seats_per_bench' => max(1, $seatsPerBench),
-                    'mix_classes' => $mixClasses,
-                    'academic_year_id' => Context::academicYearId(),
-                ],
-            );
+            $attributes = [
+                'seats_per_bench' => max(1, $seatsPerBench),
+                'mix_classes' => $mixClasses,
+                'academic_year_id' => Context::academicYearId(),
+            ];
+
+            // A plan cleared by an older version was only soft-deleted but still holds
+            // the exam's unique slot; reuse it rather than inserting a second row.
+            $plan = ExamSeatPlan::withTrashed()->where('exam_id', $exam->id)->first();
+            if ($plan) {
+                if ($plan->trashed()) {
+                    $plan->restore();
+                }
+                $plan->update($attributes);
+            } else {
+                $plan = ExamSeatPlan::create(['exam_id' => $exam->id] + $attributes);
+            }
             $plan->assignments()->delete();
             $plan->rooms()->delete();
 

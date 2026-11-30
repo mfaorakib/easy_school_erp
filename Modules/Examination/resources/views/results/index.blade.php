@@ -56,7 +56,7 @@
             <tr>
                 <td>{{ $r->position }}</td>
                 <td>{{ optional($r->student)->full_name }}</td>
-                <td>{{ (int) $r->total_marks }} / {{ (int) $r->total_full_mark }}</td>
+                <td>{{ 0 + $r->total_marks }} / {{ 0 + $r->total_full_mark }}</td>
                 <td>{{ number_format($r->gpa, 2) }}</td>
                 <td><span class="badge">{{ $r->grade ?? '—' }}</span></td>
                 <td>{!! $r->is_pass ? '<span class="badge" style="color:var(--success)">'.__('ui.pass').'</span>' : '<span class="badge" style="color:var(--danger)">'.__('ui.fail').'</span>' !!}</td>

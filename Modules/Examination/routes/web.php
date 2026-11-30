@@ -27,7 +27,8 @@ Route::middleware('auth')->prefix('exam')->name('exam.')->group(function () {
     Route::post('results/compute', [ResultController::class, 'compute'])->name('results.compute');
 
     // Progress report (report card) — one student's subject-wise result, print-friendly.
-    Route::get('{exam}/progress-report/{result}', [ProgressReportController::class, 'show'])->name('progressReport.show');
+    Route::get('{exam}/progress-report/{result}', [ProgressReportController::class, 'show'])
+        ->whereNumber(['exam', 'result'])->name('progressReport.show');
 
     // Tabulation sheet — the whole class/section x subject grid, print-friendly.
     Route::get('tabulation-sheet', [TabulationSheetController::class, 'index'])->name('tabulationSheet.index');
@@ -43,7 +44,8 @@ Route::middleware('auth')->prefix('exam')->name('exam.')->group(function () {
     Route::delete('board/{registration}', [BoardRegistrationController::class, 'destroy'])->name('board.destroy');
     Route::get('board/export/{format}', [BoardRegistrationController::class, 'export'])->name('board.export');
     Route::get('board/transcript/{student}', [BoardRegistrationController::class, 'transcript'])->name('board.transcript');
-    Route::get('tabulation-sheet/{exam}/{classId}/{sectionId}', [TabulationSheetController::class, 'show'])->name('tabulationSheet.show');
+    Route::get('tabulation-sheet/{exam}/{classId}/{sectionId}', [TabulationSheetController::class, 'show'])
+        ->whereNumber(['exam', 'classId', 'sectionId'])->name('tabulationSheet.show');
 
     // Seat plan (Agent A)
     Route::get('seat-plan', [SeatPlanController::class, 'index'])->name('seat_plan.index');

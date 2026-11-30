@@ -21,9 +21,11 @@ class GradeScale extends Model
     /** The grade row a percentage falls into (or null). */
     public static function forPercentage(float $percentage): ?self
     {
+        // Highest band whose lower bound the percentage has reached. Bands are stored as
+        // whole-number ranges (70-79, 80-100), so a mark of 79.5% matched neither if the
+        // upper bound was checked as well - and a passing subject scored 0 points.
         return static::query()
             ->where('mark_from', '<=', $percentage)
-            ->where('mark_upto', '>=', $percentage)
             ->orderByDesc('mark_from')
             ->first();
     }

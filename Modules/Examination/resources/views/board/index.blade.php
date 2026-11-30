@@ -38,10 +38,10 @@
                 </select></div>
             <div><label>{{ __('ui.exam_year') }} *</label>
                 <input name="exam_year" type="number" min="2000" max="{{ (int) date('Y') + 2 }}" value="{{ $examYear }}" required></div>
-            <div><label>{{ __('ui.class') }}</label>
-                <select name="class_id">
-                    <option value="">{{ __('ui.all') }}</option>
-                    @foreach($classes as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach
+            <div><label>{{ __('ui.class') }} *</label>
+                <select name="class_id" required>
+                    <option value="">—</option>
+                    @foreach($classes as $c)<option value="{{ $c->id }}" {{ (int) $classId === $c->id ? 'selected' : '' }}>{{ $c->name }}</option>@endforeach
                 </select></div>
             <div><label>{{ __('ui.section') }}</label>
                 <select name="section_id">

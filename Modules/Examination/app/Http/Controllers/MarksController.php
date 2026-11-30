@@ -114,6 +114,17 @@ class MarksController extends Controller implements HasMiddleware
             }
         }
 
+        // A practical mark with no theory mark beside it would be saved as theory 0.
+        foreach ((array) $request->input('practical', []) as $studentId => $mark) {
+            $theory = $request->input("marks.$studentId");
+            if (! empty($absent[$studentId] ?? null) || $mark === null || $mark === '') {
+                continue;
+            }
+            if ($theory === null || $theory === '') {
+                $errors["marks.$studentId"] = 'Enter the theory mark as well as the practical mark.';
+            }
+        }
+
         if ($errors) {
             return back()->withInput()->withErrors($errors);
         }

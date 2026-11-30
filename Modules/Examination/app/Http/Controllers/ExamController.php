@@ -2,10 +2,12 @@
 
 namespace Modules\Examination\Http\Controllers;
 
+use App\Core\Support\Context;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamType;
 
@@ -45,7 +47,7 @@ class ExamController extends Controller implements HasMiddleware
 
     public function update(Request $request, Exam $exam)
     {
-        $exam->update($this->validated($request));
+        $exam->update($this->validated($request, $exam));
 
         return redirect()->route('exam.exams.index')->with('status', 'Exam updated.');
     }
@@ -57,11 +59,19 @@ class ExamController extends Controller implements HasMiddleware
         return redirect()->route('exam.exams.index')->with('status', 'Exam deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Exam $exam = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'exam_type_id' => ['nullable', 'integer', 'exists:exam_types,id'],
+            // Two exams of the same name in one session cannot be told apart in any
+            // picker (results, seat plan, marks entry), so the second one is refused.
+            'name' => [
+                'required', 'string', 'max:150',
+                Rule::unique('exams', 'name')
+                    ->where('academic_year_id', Context::academicYearId())
+                    ->whereNull('deleted_at')
+                    ->ignore($exam?->id),
+            ],
+            'exam_type_id' => ['nullable', 'integer', Rule::exists('exam_types', 'id')->whereNull('deleted_at')],
         ]);
     }
 }

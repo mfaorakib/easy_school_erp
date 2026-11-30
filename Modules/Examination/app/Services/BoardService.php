@@ -63,11 +63,27 @@ class BoardService
         $count = 0;
 
         foreach ($records as $record) {
-            $exists = BoardRegistration::where('student_id', $record->student_id)
+            // Trashed rows count too: the database allows one registration per student
+            // per sitting whether or not it was removed, so a candidate who was taken
+            // off and is now being registered again has to come back as the same row
+            // (it used to try a second insert and fail with a 500).
+            $existing = BoardRegistration::withTrashed()
+                ->where('student_id', $record->student_id)
                 ->forSitting($examType, $examYear)
-                ->exists();
+                ->first();
 
-            if ($exists) {
+            if ($existing) {
+                if (! $existing->trashed()) {
+                    continue;
+                }
+
+                $existing->restore();
+                $existing->update(['status' => 'pending'] + array_filter([
+                    'group_name' => $overrides['group_name'] ?? null,
+                    'session' => $overrides['session'] ?? null,
+                ], fn ($v) => $v !== null));
+                $count++;
+
                 continue;
             }
 
@@ -98,15 +114,48 @@ class BoardService
      */
     public function candidates(string $examType, int $examYear, ?int $classId = null): Collection
     {
-        return BoardRegistration::with(['student.liveRecord.schoolClass', 'student.liveRecord.section', 'student.guardian'])
+        $registrations = BoardRegistration::with(['student.guardian'])
             ->forSitting($examType, $examYear)
-            ->when($classId, fn ($q) => $q->whereHas(
-                'student.liveRecord',
-                fn ($r) => $r->where('class_id', $classId)
-            ))
-            ->get()
+            ->get();
+
+        $this->attachEnrolments($registrations);
+
+        // Filtered on the enrolment the candidate holds (live, or the last one after
+        // promotion/graduation) rather than only a live one: candidates are normally
+        // graduated right after they register, and a live-only filter made the whole
+        // class vanish from the list and from the board's data sheet.
+        return $registrations
+            ->when($classId, fn ($c) => $c->filter(fn ($r) => $r->getRelation('enrolment')?->class_id === $classId))
             ->sortBy(fn ($r) => $r->board_roll ?: $r->student?->admission_no)
             ->values();
+    }
+
+    /**
+     * Gives each registration the class/section/roll its student holds: the live
+     * enrolment while there is one, otherwise the most recent one. One query for the
+     * whole list.
+     */
+    private function attachEnrolments(Collection $registrations): void
+    {
+        // Across every year and without the year scope on the class/section lookups:
+        // a sitting from a past session must still name the class its candidate was in.
+        $records = StudentRecord::allYears()
+            ->whereIn('student_id', $registrations->pluck('student_id'))
+            ->with([
+                'schoolClass' => fn ($q) => $q->withoutGlobalScopes(),
+                'section' => fn ($q) => $q->withoutGlobalScopes(),
+            ])
+            ->orderBy('id')
+            ->get()
+            ->groupBy('student_id');
+
+        foreach ($registrations as $registration) {
+            $own = $records->get($registration->student_id, collect());
+            $sameYear = $own->where('academic_year_id', $registration->academic_year_id);
+            $pool = $sameYear->isNotEmpty() ? $sameYear : $own;
+
+            $registration->setRelation('enrolment', $pool->firstWhere('is_promote', false) ?? $pool->last());
+        }
     }
 
     /**
@@ -124,7 +173,7 @@ class BoardService
         ];
 
         $rows = $this->candidates($examType, $examYear, $classId)->map(function ($r) {
-            $record = $r->student?->liveRecord?->first();
+            $record = $r->getRelation('enrolment');
 
             return [
                 (string) ($r->registration_no ?? ''),
@@ -158,7 +207,7 @@ class BoardService
      */
     public function transcript(int $studentId, ?string $examType = null, ?int $examYear = null): array
     {
-        $registration = BoardRegistration::with('student.liveRecord.schoolClass', 'student.liveRecord.section')
+        $registration = BoardRegistration::with('student')
             ->where('student_id', $studentId)
             ->when($examType, fn ($q) => $q->where('exam_type', $examType))
             ->when($examYear, fn ($q) => $q->where('exam_year', $examYear))
@@ -167,9 +216,12 @@ class BoardService
 
         // `exams` carries no date column, so order by the exam's own id — which
         // is the order the school created them in, i.e. chronological in practice.
+        // An exam that has since been deleted must not keep printing on a board
+        // transcript as a nameless failed paper.
         $results = ExamResult::with('exam.type')
             ->where('student_id', $studentId)
             ->get()
+            ->filter(fn ($result) => $result->exam !== null)
             ->sortBy('exam_id');
 
         $marks = Mark::with('subject')

@@ -48,10 +48,10 @@
                     @foreach($sheet['subjects'] as $schedule)
                         @php($cell = $row['marks'][$schedule->subject_id] ?? ['obtained' => null, 'absent' => true])
                         <td class="{{ $cell['absent'] ? 'absent-cell' : '' }}">
-                            {{ $cell['absent'] ? __('ui.absent') : (int) $cell['obtained'] }}
+                            {{ $cell['absent'] ? __('ui.absent') : (0 + $cell['obtained']) }}
                         </td>
                     @endforeach
-                    <td>{{ $row['result'] ? (int) $row['result']->total_marks.'/'.(int) $row['result']->total_full_mark : '—' }}</td>
+                    <td>{{ $row['result'] ? (0 + $row['result']->total_marks).'/'.(0 + $row['result']->total_full_mark) : '—' }}</td>
                     <td>{{ $row['result'] ? number_format($row['result']->gpa, 2) : '—' }}</td>
                     <td>{{ optional($row['result'])->grade ?? '—' }}</td>
                     <td>{{ optional($row['result'])->position ?? '—' }}</td>

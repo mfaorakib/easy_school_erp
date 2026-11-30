@@ -3,6 +3,8 @@
 namespace Modules\Examination\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Examination\Services\ExamStructureCloner;
+use Modules\Foundation\Services\AcademicYearService;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class ExaminationServiceProvider extends ModuleServiceProvider
@@ -43,4 +45,14 @@ class ExaminationServiceProvider extends ModuleServiceProvider
     // {
     //     $schedule->command('inspire')->hourly();
     // }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        AcademicYearService::registerCloner(
+            fn (int $from, int $to) => app(ExamStructureCloner::class)->clone($from, $to),
+            'exam-structure',
+        );
+    }
 }

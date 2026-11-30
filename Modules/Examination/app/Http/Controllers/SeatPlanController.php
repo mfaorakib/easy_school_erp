@@ -6,7 +6,11 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Examination\Models\Exam;
+use Modules\Examination\Models\ExamSchedule;
 use Modules\Examination\Models\ExamSeatPlan;
 use Modules\Examination\Services\SeatPlanService;
 use Modules\Timetable\Models\Classroom;
@@ -36,15 +40,31 @@ class SeatPlanController extends Controller implements HasMiddleware
     public function generate(Request $request)
     {
         $data = $request->validate([
-            'exam_id' => ['required', 'integer', 'exists:exams,id'],
+            'exam_id' => ['required', 'integer', Rule::exists('exams', 'id')->whereNull('deleted_at')],
             'classroom_ids' => ['required', 'array', 'min:1'],
-            'classroom_ids.*' => ['integer', 'exists:classrooms,id'],
+            // Only rooms the school still uses, each at most once: a room listed twice
+            // used to hit the (plan, room) unique index and fail with a 500.
+            'classroom_ids.*' => ['integer', 'distinct', Rule::exists('classrooms', 'id')->where('is_active', true)->whereNull('deleted_at')],
             'seats_per_bench' => ['required', 'integer', 'min:1', 'max:4'],
             'mix_classes' => ['nullable'],
         ]);
 
         $exam = Exam::findOrFail($data['exam_id']);
+
+        // The plan seats whoever sits the exam's schedules; with none there is nothing
+        // to seat and an empty plan would just sit there looking generated.
+        if (! ExamSchedule::where('exam_id', $exam->id)->exists()) {
+            throw ValidationException::withMessages([
+                'exam_id' => 'This exam has no schedule yet — add the subjects and classes first, then generate the seat plan.',
+            ]);
+        }
+
         $result = $this->service->generate($exam, $data['classroom_ids'], (int) $data['seats_per_bench'], $request->boolean('mix_classes'));
+
+        if ($result['total'] === 0) {
+            return redirect()->route('exam.seat_plan.show', $exam)
+                ->with('error', 'No enrolled students were found in the classes this exam is scheduled for, so nobody was seated.');
+        }
 
         $status = "Seat plan generated — {$result['seated']} of {$result['total']} students seated.";
         if ($result['unseated'] > 0) {
@@ -73,7 +93,16 @@ class SeatPlanController extends Controller implements HasMiddleware
 
     public function destroy(Exam $exam)
     {
-        ExamSeatPlan::where('exam_id', $exam->id)->delete();
+        // Removed for good, together with its rooms and seats. A soft delete left the
+        // plan's row (and its unique exam_id) behind, so generating the plan again
+        // after clearing it failed with a 500.
+        DB::transaction(function () use ($exam) {
+            ExamSeatPlan::withTrashed()->where('exam_id', $exam->id)->get()->each(function (ExamSeatPlan $plan) {
+                $plan->assignments()->delete();
+                $plan->rooms()->delete();
+                $plan->forceDelete();
+            });
+        });
 
         return redirect()->route('exam.seat_plan.index')->with('status', 'Seat plan cleared.');
     }

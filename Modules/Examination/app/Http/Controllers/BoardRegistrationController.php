@@ -34,7 +34,7 @@ class BoardRegistrationController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $examType = $request->get('exam_type') ?: 'SSC';
+        $examType = $this->examType($request);
         $examYear = $request->integer('exam_year') ?: (int) date('Y');
         $classId = $request->integer('class_id') ?: null;
 
@@ -61,8 +61,10 @@ class BoardRegistrationController extends Controller implements HasMiddleware
             // A board sitting is never decades away; bound it so a typo'd year
             // cannot create an unreachable batch.
             'exam_year' => ['required', 'integer', 'min:2000', 'max:'.((int) date('Y') + 2)],
-            'class_id' => ['nullable', 'integer', 'exists:classes,id'],
-            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
+            // A class is required: leaving it open registered every student in the
+            // school, juniors included, as candidates for a board sitting.
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->whereNull('deleted_at')],
+            'section_id' => ['nullable', 'integer', Rule::exists('sections', 'id')->whereNull('deleted_at')],
             'group_name' => ['nullable', 'string', 'max:40'],
             'session' => ['nullable', 'string', 'max:20'],
         ]);
@@ -70,8 +72,8 @@ class BoardRegistrationController extends Controller implements HasMiddleware
         $count = $this->board->registerClass(
             $data['exam_type'],
             (int) $data['exam_year'],
-            $data['class_id'] ?? null,
-            $data['section_id'] ?? null,
+            (int) $data['class_id'],
+            isset($data['section_id']) ? (int) $data['section_id'] : null,
             ['group_name' => $data['group_name'] ?? null, 'session' => $data['session'] ?? null],
         );
 
@@ -81,25 +83,39 @@ class BoardRegistrationController extends Controller implements HasMiddleware
     /** Fill in the registration/roll numbers the board issues back. */
     public function update(Request $request, BoardRegistration $registration)
     {
+        // Unique within this sitting only - another year may reuse the number.
+        $inSitting = fn ($q) => $q->where('exam_type', $registration->exam_type)
+            ->where('exam_year', $registration->exam_year)
+            ->whereNull('deleted_at');
+
         $data = $request->validate([
-            'registration_no' => ['nullable', 'string', 'max:40'],
-            // Unique within this sitting only — another year may reuse the roll.
+            'registration_no' => [
+                'nullable', 'string', 'max:40',
+                Rule::unique('board_registrations', 'registration_no')->where($inSitting)->ignore($registration->id),
+            ],
             'board_roll' => [
                 'nullable', 'string', 'max:40',
-                Rule::unique('board_registrations', 'board_roll')
-                    ->where(fn ($q) => $q->where('exam_type', $registration->exam_type)
-                        ->where('exam_year', $registration->exam_year)
-                        ->whereNull('deleted_at'))
-                    ->ignore($registration->id),
+                Rule::unique('board_registrations', 'board_roll')->where($inSitting)->ignore($registration->id),
             ],
             'group_name' => ['nullable', 'string', 'max:40'],
             'session' => ['nullable', 'string', 'max:20'],
-            'board' => ['nullable', 'string', 'max:40'],
+            'board' => ['nullable', 'string', Rule::in(BoardSettingController::BOARDS)],
             'centre_name' => ['nullable', 'string', 'max:150'],
             'centre_code' => ['nullable', 'string', 'max:20'],
             'status' => ['required', Rule::in(BoardRegistration::STATUSES)],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
+
+        // The database's roll index also covers removed candidates. If a removed one
+        // still holds this roll, free it - the uniqueness rule above already ignores
+        // removed rows, so without this the save would fail with a 500.
+        if (! empty($data['board_roll'])) {
+            BoardRegistration::onlyTrashed()
+                ->where('exam_type', $registration->exam_type)
+                ->where('exam_year', $registration->exam_year)
+                ->where('board_roll', $data['board_roll'])
+                ->update(['board_roll' => null]);
+        }
 
         $registration->update($data);
 
@@ -108,6 +124,9 @@ class BoardRegistrationController extends Controller implements HasMiddleware
 
     public function destroy(BoardRegistration $registration)
     {
+        // Hand back the numbers the board issued so they can be reused; the removed
+        // row stays only as a record that the candidate was once registered.
+        $registration->update(['board_roll' => null, 'registration_no' => null]);
         $registration->delete();
 
         return back()->with('status', 'Registration removed.');
@@ -118,7 +137,7 @@ class BoardRegistrationController extends Controller implements HasMiddleware
     {
         abort_unless(in_array($format, ['csv', 'excel', 'pdf'], true), 404);
 
-        $examType = $request->get('exam_type') ?: 'SSC';
+        $examType = $this->examType($request);
         $examYear = $request->integer('exam_year') ?: (int) date('Y');
 
         $sheet = $this->board->exportSheet($examType, $examYear, $request->integer('class_id') ?: null);
@@ -134,7 +153,7 @@ class BoardRegistrationController extends Controller implements HasMiddleware
     {
         $data = $this->board->transcript(
             $student->id,
-            $request->get('exam_type') ?: null,
+            $this->examType($request, null),
             $request->integer('exam_year') ?: null,
         );
 
@@ -145,5 +164,13 @@ class BoardRegistrationController extends Controller implements HasMiddleware
         }
 
         return $view;
+    }
+
+    /** The sitting asked for, limited to the known exam types so a stray value cannot reach a query. */
+    private function examType(Request $request, ?string $default = 'SSC'): ?string
+    {
+        $type = $request->query('exam_type');
+
+        return is_string($type) && in_array($type, BoardRegistration::EXAM_TYPES, true) ? $type : $default;
     }
 }
