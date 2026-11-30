@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\DownloadCenter\Models\ContentType;
@@ -38,6 +39,7 @@ class ContentController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $this->validated($request);
+        $this->requireSomethingToDownload($request, null);
 
         if ($request->hasFile('file')) {
             $data['file_path'] = $request->file('file')->store('downloads', 'public');
@@ -60,6 +62,7 @@ class ContentController extends Controller implements HasMiddleware
     public function update(Request $request, DownloadContent $content)
     {
         $data = $this->validated($request);
+        $this->requireSomethingToDownload($request, $content);
 
         if ($request->hasFile('file')) {
             $data['file_path'] = $request->file('file')->store('downloads', 'public');
@@ -88,6 +91,17 @@ class ContentController extends Controller implements HasMiddleware
             'classes' => SchoolClass::active()->orderBy('name')->get(),
             'sections' => Section::active()->orderBy('name')->get(),
         ];
+    }
+
+    /** An entry with neither a file nor a link gives students a title and nothing to open. */
+    private function requireSomethingToDownload(Request $request, ?DownloadContent $existing): void
+    {
+        $hasFile = $request->hasFile('file') || filled($existing?->file_path);
+        $hasLink = filled($request->input('external_url'));
+
+        if (! $hasFile && ! $hasLink) {
+            throw ValidationException::withMessages(['file' => 'Upload a file or give a link.']);
+        }
     }
 
     private function validated(Request $request): array
