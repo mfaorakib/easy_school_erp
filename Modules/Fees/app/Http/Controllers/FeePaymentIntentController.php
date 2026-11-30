@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\Access\Support\ActivityLogger;
+use Modules\Fees\Exceptions\OverpaymentException;
 use Modules\Fees\Models\FeePaymentIntent;
 use Modules\Fees\Services\FeePaymentIntentService;
 
@@ -36,7 +37,18 @@ class FeePaymentIntentController extends Controller implements HasMiddleware
     {
         abort_unless($intent->isPending(), 422, 'Already processed.');
 
-        $this->service->complete($intent, $intent->gateway_reference);
+        // A manual payment is only real once the guardian has quoted the
+        // transaction reference; confirming one without it records money the
+        // school cannot trace.
+        if (blank($intent->gateway_reference)) {
+            return back()->with('error', 'The guardian has not submitted a transaction reference yet, so this payment cannot be confirmed.');
+        }
+
+        try {
+            $this->service->complete($intent, $intent->gateway_reference);
+        } catch (OverpaymentException $e) {
+            return back()->with('error', $e->getMessage().' Reject this payment or have the guardian start a new one.');
+        }
 
         ActivityLogger::log(
             'fee_payment_intent.confirmed',

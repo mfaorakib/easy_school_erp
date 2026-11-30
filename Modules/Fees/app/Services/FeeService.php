@@ -26,7 +26,7 @@ use Modules\Foundation\Support\IdPattern;
  *   net      = master.amount − assignment-level discounts
  *   settled  = Σ(payment.amount + payment.discount)   // discount settles principal
  *   due      = max(0, net − settled)
- *   fine_due = master fine if due > 0 and past due date (informational; collected per payment)
+ *   fine_due = master fine if due > 0 and past due date, less fines already collected on this assignment
  *   status   = settled ≤ 0 → unpaid | due ≤ 0 → paid | else partial
  */
 class FeeService
@@ -99,7 +99,12 @@ class FeeService
         $settled = round($paid + $payDiscount - $principalRefunded, 2);
         $due = max(0, round($net - $settled, 2));
 
-        $fineDue = $due > 0 && $master ? $master->fineFor($on) : 0.0;
+        // The fine is a one-off charge on the assignment, not on each payment.
+        // The collect screen pre-fills its fine box with this figure, so a fine
+        // that was already collected on an earlier instalment must come off it
+        // or every further instalment is fined again.
+        $fineOwed = $due > 0 && $master ? $master->fineFor($on) : 0.0;
+        $fineDue = max(0.0, round($fineOwed - $fineCollected, 2));
 
         // Check "fully settled" BEFORE "nothing paid" — a 100% waiver (net 0)
         // owes nothing and must read as paid, not stuck on unpaid.

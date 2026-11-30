@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Fees\Exceptions\OverpaymentException;
 use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeePayment;
 use Modules\Fees\Models\FeePaymentIntent;
@@ -28,6 +29,8 @@ class FeePaymentIntentService
     /** Start a checkout: creates a pending intent and returns where to send the guardian's browser. */
     public function start(FeeAssignment $assignment, PaymentMethod $method, float $amount, ?User $initiator): array
     {
+        $this->assertWithinOutstanding($assignment, $amount);
+
         $intent = FeePaymentIntent::create([
             'token' => $this->uniqueToken(),
             'fee_assignment_id' => $assignment->id,
@@ -81,6 +84,11 @@ class FeePaymentIntentService
                 return FeePayment::findOrFail($locked->fee_payment_id);
             }
 
+            // The balance may have moved since checkout started (cash collected
+            // at the office in the meantime), so check again at the moment
+            // the money is actually recorded.
+            $this->assertWithinOutstanding($intent->assignment, (float) $intent->amount);
+
             $payment = $this->fees->collect($intent->assignment, [
                 'amount' => $intent->amount,
                 'method' => $intent->method->name,
@@ -98,6 +106,16 @@ class FeePaymentIntentService
 
             return $payment;
         });
+    }
+
+    /** @throws OverpaymentException when `$amount` is more than the assignment still owes. */
+    private function assertWithinOutstanding(FeeAssignment $assignment, float $amount): void
+    {
+        $due = (float) $this->fees->balance($assignment->fresh())['due'];
+
+        if (round($amount, 2) > $due || $due <= 0) {
+            throw OverpaymentException::exceeding($amount, $due);
+        }
     }
 
     public function fail(FeePaymentIntent $intent, string $reason): void
