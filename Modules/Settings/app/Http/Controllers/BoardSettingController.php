@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Settings\Services\SettingsService;
 
 /**
@@ -46,7 +47,7 @@ class BoardSettingController extends Controller implements HasMiddleware
             // EIIN is the ministry's 6-digit institution number; digits only so a
             // typo'd letter can't reach a board submission.
             'eiin' => ['nullable', 'digits_between:4,10'],
-            'board' => ['nullable', 'string', 'max:40'],
+            'board' => ['nullable', 'string', Rule::in(self::BOARDS)],
             'school_code' => ['nullable', 'string', 'max:20'],
             'centre_name' => ['nullable', 'string', 'max:150'],
             'centre_code' => ['nullable', 'string', 'max:20'],
