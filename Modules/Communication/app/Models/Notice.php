@@ -30,9 +30,18 @@ class Notice extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * Live notices: switched on, and past their publish date. The form offers
+     * a publish date, but the scope only looked at the switch, so a notice
+     * dated next year was on every student's and guardian's screen the moment
+     * it was saved. A blank date means "as soon as published", so it stays
+     * visible.
+     */
     public function scopePublished($q)
     {
-        return $q->where('is_published', true);
+        return $q->where('is_published', true)
+            ->where(fn ($w) => $w->whereNull('publish_date')
+                ->orWhere('publish_date', '<=', now()->toDateString()));
     }
 
     /** Notices visible to a given role slug (or targeted to everyone). */
