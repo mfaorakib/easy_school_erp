@@ -2,6 +2,7 @@
 
 namespace Modules\FrontOffice\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -79,7 +80,8 @@ class EnquiryController extends Controller implements HasMiddleware
     {
         $request->validate([
             'follow_up_date' => ['required', 'date'],
-            'next_follow_up_date' => ['nullable', 'date'],
+            // The next follow-up cannot be before the one being logged now.
+            'next_follow_up_date' => ['nullable', 'date', 'after_or_equal:follow_up_date'],
             'response' => ['nullable', 'string'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
@@ -101,15 +103,16 @@ class EnquiryController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:40'],
+            'phone' => ['nullable', 'string', 'max:40', new PhoneNumber],
             'email' => ['nullable', 'email'],
             'address' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'class_id' => ['nullable', 'exists:classes,id'],
             'source' => ['nullable', 'string', 'max:255'],
-            'no_of_child' => ['nullable', 'integer', 'min:1'],
+            'no_of_child' => ['nullable', 'integer', 'min:1', 'max:50'],
             'enquiry_date' => ['required', 'date', 'before_or_equal:today'],
-            'next_follow_up_date' => ['nullable', 'date'],
+            // A follow-up booked for a day before the enquiry came in is a typo.
+            'next_follow_up_date' => ['nullable', 'date', 'after_or_equal:enquiry_date'],
             'assigned_to' => ['nullable', 'exists:staff,id'],
             'status' => ['required', 'in:active,won,lost'],
             'note' => ['nullable', 'string', 'max:255'],

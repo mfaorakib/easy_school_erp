@@ -2,6 +2,7 @@
 
 namespace Modules\FrontOffice\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -64,7 +65,7 @@ class CallLogController extends Controller implements HasMiddleware
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:40'],
+            'phone' => ['required', 'string', 'max:40', new PhoneNumber],
             'call_type' => ['required', 'in:incoming,outgoing'],
             // A record of something that already happened — a future date is a typo.
             'call_date' => ['required', 'date', 'before_or_equal:today'],

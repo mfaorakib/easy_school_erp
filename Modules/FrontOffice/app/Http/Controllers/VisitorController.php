@@ -2,10 +2,12 @@
 
 namespace Modules\FrontOffice\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\ValidationException;
 use Modules\FrontOffice\Models\Visitor;
 use Modules\FrontOffice\Services\FrontOfficeService;
 
@@ -72,17 +74,22 @@ class VisitorController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:40'],
+            'phone' => ['nullable', 'string', 'max:40', new PhoneNumber],
             'purpose' => ['nullable', 'string', 'max:255'],
             'to_meet' => ['nullable', 'string', 'max:255'],
             'id_card' => ['nullable', 'string', 'max:100'],
-            'no_of_person' => ['nullable', 'integer', 'min:1'],
+            'no_of_person' => ['nullable', 'integer', 'min:1', 'max:1000'],
             // A record of something that already happened — a future date is a typo.
             'visit_date' => ['required', 'date', 'before_or_equal:today'],
             'in_time' => ['nullable'],
             'out_time' => ['nullable'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
+
+        // Leaving before arriving is a typo, and would give a negative stay.
+        if (! empty($data['in_time']) && ! empty($data['out_time']) && strtotime($data['out_time']) < strtotime($data['in_time'])) {
+            throw ValidationException::withMessages(['out_time' => 'The out time cannot be earlier than the in time.']);
+        }
 
         if (empty($data['no_of_person'])) {
             $data['no_of_person'] = 1;

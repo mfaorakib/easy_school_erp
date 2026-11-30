@@ -2,6 +2,7 @@
 
 namespace Modules\FrontOffice\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -77,7 +78,7 @@ class ComplaintController extends Controller implements HasMiddleware
         $request->validate([
             'complaint_type_id' => ['nullable', 'exists:complaint_types,id'],
             'complainant_name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:40'],
+            'phone' => ['nullable', 'string', 'max:40', new PhoneNumber],
             'source' => ['nullable', 'string', 'max:255'],
             // A record of something that already happened — a future date is a typo.
             'complaint_date' => ['required', 'date', 'before_or_equal:today'],
