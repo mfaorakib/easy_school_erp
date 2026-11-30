@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\ValidationException;
 use Modules\Timetable\Models\ClassPeriod;
 
 class PeriodController extends Controller implements HasMiddleware
@@ -70,6 +71,20 @@ class PeriodController extends Controller implements HasMiddleware
         $data['is_break'] = $request->boolean('is_break');
         $data['is_active'] = $request->boolean('is_active');
         $data['position'] = $request->input('position', 0);
+
+        // Two live periods running at the same moment cannot both be on one routine.
+        $clash = ! $data['is_active'] ? null : ClassPeriod::query()
+            ->where('is_active', true)
+            ->whereKeyNot($request->route('period')?->id ?? 0)
+            ->where('start_time', '<', $data['end_time'])
+            ->where('end_time', '>', $data['start_time'])
+            ->first();
+
+        if ($clash) {
+            throw ValidationException::withMessages([
+                'start_time' => "This overlaps the period \"{$clash->name}\" ({$clash->timeLabel()}).",
+            ]);
+        }
 
         return $data;
     }
