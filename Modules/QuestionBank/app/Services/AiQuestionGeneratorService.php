@@ -122,8 +122,10 @@ PROMPT;
     private function createQuestion(array $item, QbPdfUpload $upload): bool
     {
         $type = $item['type'] ?? null;
-        $question = trim((string) ($item['question'] ?? ''));
-        $marks = max(1, (int) ($item['marks'] ?? 1));
+        $question = Str::limit(trim((string) ($item['question'] ?? '')), 10000, '');
+        // qb_questions.marks is a tinyint and the form caps it at 100; the model can
+        // return anything, and one out-of-range value would fail the whole upload.
+        $marks = min(100, max(1, (int) ($item['marks'] ?? 1)));
         $difficulty = in_array($item['difficulty'] ?? null, ['easy', 'medium', 'hard'], true) ? $item['difficulty'] : 'medium';
 
         if ($question === '') {
@@ -133,7 +135,12 @@ PROMPT;
         if ($type === QbQuestion::TYPE_MCQ) {
             $options = $item['options'] ?? [];
             $correctIndex = $item['correct_option_index'] ?? null;
-            if (! is_array($options) || count($options) < 2 || ! is_int($correctIndex) || ! isset($options[$correctIndex])) {
+            if (! is_array($options) || count($options) < 2 || count($options) > 10 || ! is_int($correctIndex) || ! isset($options[$correctIndex])) {
+                return false;
+            }
+            // Option text is a VARCHAR(255) and must be plain text; anything else is a bad item, not a crash.
+            $options = array_values($options);
+            if (! isset($options[$correctIndex]) || count(array_filter($options, fn ($o) => is_string($o) && trim($o) !== '' && mb_strlen($o) <= 255)) !== count($options)) {
                 return false;
             }
 
@@ -165,7 +172,7 @@ PROMPT;
         }
 
         if ($type === QbQuestion::TYPE_THEORY) {
-            $answer = trim((string) ($item['answer'] ?? ''));
+            $answer = Str::limit(trim((string) ($item['answer'] ?? '')), 10000, '');
             if ($answer === '') {
                 return false;
             }

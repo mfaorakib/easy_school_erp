@@ -20,10 +20,19 @@ class QbPaperTemplate extends Model
         'show_watermark' => 'boolean',
     ];
 
-    /** The one settings row, created with defaults on first access. */
+    /**
+     * The one settings row, created with defaults on first access.
+     *
+     * Not firstOrCreate(['id' => 1]): `id` is not fillable, so that silently
+     * inserted a row with the NEXT auto-increment id and then never found it
+     * again unless that happened to be 1 - every call on a table whose counter
+     * had moved on (a restored backup, a deleted row) minted a fresh row. The
+     * refresh() loads the column defaults into the new row, which a bare
+     * create() leaves null.
+     */
     public static function current(): self
     {
-        return static::firstOrCreate(['id' => 1]);
+        return static::query()->orderBy('id')->first() ?? static::create([])->refresh();
     }
 
     /** Skip the logo path in the change diff — only note that the design was edited. */

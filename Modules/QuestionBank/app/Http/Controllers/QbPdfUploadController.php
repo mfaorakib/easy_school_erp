@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Modules\QuestionBank\Jobs\GenerateQuestionsFromPdfJob;
 use Modules\QuestionBank\Models\QbChapter;
 use Modules\QuestionBank\Models\QbPdfUpload;
@@ -42,7 +43,7 @@ class QbPdfUploadController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'qb_chapter_id' => ['required', 'exists:qb_chapters,id'],
+            'qb_chapter_id' => ['required', 'integer', Rule::exists('qb_chapters', 'id')->whereNull('deleted_at')],
             'file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
             'question_type' => ['required', 'in:mcq,theory,mixed'],
             'requested_count' => ['required', 'integer', 'min:1', 'max:30'],
@@ -57,7 +58,9 @@ class QbPdfUploadController extends Controller implements HasMiddleware
             'subject_id' => $chapter->subject_id,
             'qb_chapter_id' => $chapter->id,
             'file_path' => $path,
-            'original_filename' => $request->file('file')->getClientOriginalName(),
+            // qb_pdf_uploads.original_filename is a VARCHAR(255); a longer client
+            // name would be a 500 after the file was already stored.
+            'original_filename' => mb_substr($request->file('file')->getClientOriginalName(), 0, 255),
             'question_type' => $data['question_type'],
             'requested_count' => $data['requested_count'],
             'difficulty' => $data['difficulty'],

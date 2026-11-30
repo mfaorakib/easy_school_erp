@@ -8,6 +8,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Subject;
+use Modules\QuestionBank\Http\Requests\StoreQbPaperRequest;
 use Modules\QuestionBank\Models\QbChapter;
 use Modules\QuestionBank\Models\QbPaper;
 use Modules\QuestionBank\Models\QbPaperTemplate;
@@ -51,41 +52,19 @@ class QbPaperController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function store(Request $request, PaperBuilderService $builder)
+    public function store(StoreQbPaperRequest $request, PaperBuilderService $builder)
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'exam_date' => ['nullable', 'date'],
-            'class_id' => ['required', 'exists:classes,id'],
-            'subject_id' => ['required', 'exists:subjects,id'],
-            'total_marks' => ['required', 'integer', 'min:1', 'max:1000'],
-            'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
-            'instructions' => ['nullable', 'string'],
-            'mode' => ['required', 'in:manual,auto'],
-        ]);
-
-        $chapterIds = $request->input('chapter_ids', []);
-
-        // Checked BEFORE the paper row exists: aborting afterwards left an
-        // empty, unusable paper behind in the list every time someone
-        // submitted auto-generation without picking a chapter.
-        if ($data['mode'] !== 'manual') {
-            abort_if(empty($chapterIds), 422, 'Pick at least one chapter for auto-generation.');
-        }
-
-        $paper = QbPaper::create([
-            ...collect($data)->except('mode')->all(),
-            'created_by' => auth()->id(),
-        ]);
-
-        if ($data['mode'] === 'manual') {
-            $questionIds = collect($request->input('question_ids', []))->map(fn ($id) => (int) $id);
-            foreach ($questionIds->values() as $position => $questionId) {
-                $paper->questions()->attach($questionId, ['position' => $position]);
-            }
-        } else {
-            $builder->autoGenerate($paper, $chapterIds, $request->input('auto_difficulty', 'mixed'));
-        }
+        // Everything is validated up front (see StoreQbPaperRequest), and the
+        // builder creates the paper and its questions in ONE transaction - so
+        // an auto-generation that cannot reach the total fails with a message
+        // and leaves no empty or short paper behind.
+        $paper = $builder->create(
+            [...$request->paperAttributes(), 'created_by' => auth()->id()],
+            $request->mode(),
+            $request->questionIds(),
+            $request->chapterIds(),
+            $request->difficulty(),
+        );
 
         return redirect()->route('qb.papers.show', $paper)->with('status', 'Paper created.');
     }

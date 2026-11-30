@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Modules\QuestionBank\Http\Requests\QbQuestionRequest;
 use Modules\QuestionBank\Models\QbChapter;
 use Modules\QuestionBank\Models\QbQuestion;
 use Modules\QuestionBank\Models\QbQuestionOption;
@@ -55,22 +57,22 @@ class QbQuestionController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function store(Request $request)
+    public function store(QbQuestionRequest $request)
     {
-        $data = $this->validated($request);
-        $chapter = QbChapter::findOrFail($data['qb_chapter_id']);
-        $data['answer_text'] = $this->resolveAnswerText($request, $data);
+        $chapter = QbChapter::findOrFail($request->validated('qb_chapter_id'));
 
-        $question = QbQuestion::create([
-            ...$data,
-            'class_id' => $chapter->class_id,
-            'subject_id' => $chapter->subject_id,
-            'source' => 'manual',
-            'is_approved' => true,
-            'created_by' => auth()->id(),
-        ]);
+        DB::transaction(function () use ($request, $chapter) {
+            $question = QbQuestion::create([
+                ...$this->questionFields($request),
+                'class_id' => $chapter->class_id,
+                'subject_id' => $chapter->subject_id,
+                'source' => 'manual',
+                'is_approved' => true,
+                'created_by' => auth()->id(),
+            ]);
 
-        $this->saveOptions($request, $question);
+            $this->saveOptions($request, $question);
+        });
 
         return redirect()->route('qb.questions.index', ['qb_chapter_id' => $chapter->id])->with('status', 'Question added.');
     }
@@ -83,15 +85,19 @@ class QbQuestionController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function update(Request $request, QbQuestion $question)
+    public function update(QbQuestionRequest $request, QbQuestion $question)
     {
-        $data = $this->validated($request);
-        $chapter = QbChapter::findOrFail($data['qb_chapter_id']);
-        $data['answer_text'] = $this->resolveAnswerText($request, $data);
+        $chapter = QbChapter::findOrFail($request->validated('qb_chapter_id'));
 
-        $question->update([...$data, 'class_id' => $chapter->class_id, 'subject_id' => $chapter->subject_id]);
-        $question->options()->delete();
-        $this->saveOptions($request, $question);
+        DB::transaction(function () use ($request, $question, $chapter) {
+            $question->update([
+                ...$this->questionFields($request),
+                'class_id' => $chapter->class_id,
+                'subject_id' => $chapter->subject_id,
+            ]);
+            $question->options()->delete();
+            $this->saveOptions($request, $question);
+        });
 
         return redirect()->route('qb.questions.index', ['qb_chapter_id' => $chapter->id])->with('status', 'Question updated.');
     }
@@ -112,67 +118,32 @@ class QbQuestionController extends Controller implements HasMiddleware
         return back()->with('status', 'Question approved.');
     }
 
-    private function saveOptions(Request $request, QbQuestion $question): void
+    /** The columns a question form fills in; the answer comes from the MCQ's correct option or the typed answer. */
+    private function questionFields(QbQuestionRequest $request): array
+    {
+        return [
+            ...$request->safe()->only(['qb_chapter_id', 'type', 'question_text', 'marks', 'difficulty']),
+            'answer_text' => $request->answerText(),
+        ];
+    }
+
+    private function saveOptions(QbQuestionRequest $request, QbQuestion $question): void
     {
         if ($question->type !== QbQuestion::TYPE_MCQ) {
             return;
         }
 
-        $options = $request->input('options', []);
-        $correctIndex = (int) $request->input('correct_option_index');
+        // Blank slots were already dropped, and `correct` already re-mapped to
+        // the compacted list - see QbQuestionRequest::mcqChoices().
+        $choices = $request->mcqChoices();
 
-        foreach (array_values($options) as $i => $optionText) {
-            if (trim((string) $optionText) === '') {
-                continue;
-            }
+        foreach ($choices['options'] as $position => $optionText) {
             QbQuestionOption::create([
                 'qb_question_id' => $question->id,
                 'option_text' => $optionText,
-                'is_correct' => $i === $correctIndex,
-                'position' => $i,
+                'is_correct' => $position === $choices['correct'],
+                'position' => $position,
             ]);
         }
-    }
-
-    private function validated(Request $request): array
-    {
-        $data = $request->validate([
-            'qb_chapter_id' => ['required', 'exists:qb_chapters,id'],
-            'type' => ['required', 'in:mcq,true_false,theory'],
-            'question_text' => ['required', 'string'],
-            'marks' => ['required', 'integer', 'min:1', 'max:100'],
-            'difficulty' => ['required', 'in:easy,medium,hard'],
-        ]);
-
-        // The answer is always mandatory, but WHERE it comes from depends on
-        // the type — an MCQ's answer is "whichever option is marked
-        // correct", not a separately-typed field.
-        match ($data['type']) {
-            QbQuestion::TYPE_MCQ => $request->validate([
-                'options' => ['required', 'array', 'min:2'],
-                'options.*' => ['required', 'string', 'max:255'],
-                'correct_option_index' => ['required', 'integer', 'min:0'],
-            ]),
-            QbQuestion::TYPE_TRUE_FALSE => $request->validate([
-                'answer_text' => ['required', 'in:true,false'],
-            ]),
-            QbQuestion::TYPE_THEORY => $request->validate([
-                'answer_text' => ['required', 'string'],
-            ]),
-        };
-
-        return $data;
-    }
-
-    private function resolveAnswerText(Request $request, array $data): string
-    {
-        if ($data['type'] !== QbQuestion::TYPE_MCQ) {
-            return (string) $request->input('answer_text');
-        }
-
-        $options = $request->input('options', []);
-        $correctIndex = (int) $request->input('correct_option_index');
-
-        return (string) ($options[$correctIndex] ?? '');
     }
 }

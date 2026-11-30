@@ -70,23 +70,44 @@ class QbPaperTemplateController extends Controller implements HasMiddleware
     private function data(Request $request): array
     {
         $request->validate([
-            'accent_color' => ['nullable', 'string', 'max:7'],
+            // Printed straight into the paper's CSS, so anything but a hex
+            // colour (e.g. "red;}x{") would let a value rewrite the stylesheet.
+            'accent_color' => ['nullable', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
             'font_family' => ['nullable', 'in:sans,serif,bangla'],
             'columns' => ['nullable', 'integer', 'in:1,2'],
             'footer_note' => ['nullable', 'string', 'max:255'],
             'show_watermark' => ['nullable', 'boolean'],
             'watermark_text' => ['nullable', 'string', 'max:60'],
             'logo' => ['nullable', 'image', 'max:2048'],
+        ], [
+            'accent_color.regex' => 'The accent colour must be a hex colour such as #4f46e5.',
         ]);
 
         return [
-            'accent_color' => $request->input('accent_color') ?: '#4f46e5',
-            'font_family' => $request->input('font_family', 'bangla'),
+            'accent_color' => $this->normaliseColor($request->input('accent_color')),
+            // `?:` not a default argument: an emptied select posts "" (-> null),
+            // and null into the NOT NULL enum column would be a 500.
+            'font_family' => $request->input('font_family') ?: 'bangla',
             'columns' => $request->integer('columns') ?: 1,
             'footer_note' => $request->input('footer_note'),
             'show_watermark' => $request->boolean('show_watermark'),
             'watermark_text' => $request->input('watermark_text'),
         ];
+    }
+
+    /** "#ABC" / "#aabbcc" -> "#aabbcc"; blank -> the default accent. */
+    private function normaliseColor(?string $color): string
+    {
+        if (! $color) {
+            return '#4f46e5';
+        }
+
+        $hex = strtolower(ltrim($color, '#'));
+        if (strlen($hex) === 3) {
+            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        }
+
+        return '#'.$hex;
     }
 
     private function samplePaper(): QbPaper

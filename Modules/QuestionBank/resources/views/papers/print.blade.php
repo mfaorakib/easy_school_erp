@@ -3,7 +3,9 @@
 @section('print-styles')
     @php
         $template  = $template ?? \Modules\QuestionBank\Models\QbPaperTemplate::current();
-        $accent    = $template->accent_color ?: '#4f46e5';
+        // Printed raw into the stylesheet below, so only ever a real hex colour
+        // (a value saved before the controller validated it could be anything).
+        $accent    = preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', (string) $template->accent_color) ? $template->accent_color : '#4f46e5';
         $fontStack = match ($template->font_family ?? 'bangla') {
             'sans'  => "'Segoe UI',system-ui,sans-serif",
             'serif' => "Georgia,'Times New Roman',serif",
