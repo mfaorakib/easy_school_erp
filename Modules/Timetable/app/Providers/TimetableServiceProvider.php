@@ -3,6 +3,8 @@
 namespace Modules\Timetable\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Foundation\Services\AcademicYearService;
+use Modules\Timetable\Models\Classroom;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class TimetableServiceProvider extends ModuleServiceProvider
@@ -43,4 +45,23 @@ class TimetableServiceProvider extends ModuleServiceProvider
     // {
     //     $schedule->command('inspire')->hourly();
     // }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Rooms are re-used session to session; a new session with none cannot seat
+        // an exam or build a routine.
+        AcademicYearService::registerCloner(function (int $from, int $to) {
+            $have = Classroom::allYears()->where('academic_year_id', $to)->pluck('room_no')->all();
+
+            foreach (Classroom::allYears()->where('academic_year_id', $from)->orderBy('id')->get() as $room) {
+                if (! in_array($room->room_no, $have, true)) {
+                    $copy = $room->replicate();
+                    $copy->academic_year_id = $to;
+                    $copy->save();
+                }
+            }
+        }, 'timetable-classrooms');
+    }
 }
