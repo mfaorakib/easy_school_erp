@@ -344,7 +344,7 @@ class DashboardService
 
     public function notices(int $limit = 5): Collection
     {
-        return Notice::where('is_published', true)->latest('notice_date')->latest('id')->take($limit)->get();
+        return Notice::published()->latest('notice_date')->latest('id')->take($limit)->get();
     }
 
     public function upcomingEvents(int $limit = 5): Collection
