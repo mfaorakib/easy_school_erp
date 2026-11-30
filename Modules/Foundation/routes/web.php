@@ -11,4 +11,5 @@ Route::middleware('auth')->prefix('foundation')->name('foundation.')->group(func
     Route::get('academic-years/create', [AcademicYearController::class, 'create'])->name('academic-years.create');
     Route::post('academic-years', [AcademicYearController::class, 'store'])->name('academic-years.store');
     Route::post('academic-years/{academicYear}/activate', [AcademicYearController::class, 'activate'])->name('academic-years.activate');
+    Route::post('academic-years/{academicYear}/copy-structure', [AcademicYearController::class, 'copyStructure'])->name('academic-years.copy-structure');
 });

@@ -65,15 +65,43 @@ class AcademicYearService
     /**
      * Copy year-scoped structural rows from one year to another.
      * Cloners are registered per module (classes, sections, subjects, grades…)
-     * as they are built; Foundation ships the empty registry.
+     * by that module's service provider, keyed so a module that boots twice (as
+     * in a test run) registers its cloner once. Each cloner must be safe to run
+     * again on a year that already has some of the rows.
      *
-     * @var array<int,callable(int,int):void>
+     * @var array<string,callable(int,int):void>
      */
     protected static array $cloners = [];
 
-    public static function registerCloner(callable $cloner): void
+    public static function registerCloner(callable $cloner, ?string $key = null): void
     {
-        static::$cloners[] = $cloner;
+        if ($key === null) {
+            static::$cloners[] = $cloner;
+
+            return;
+        }
+
+        static::$cloners[$key] = $cloner;
+    }
+
+    /**
+     * Copy the school's structure (classes, sections, subjects, grade scale, exam
+     * types, rooms...) from one session into another that has none of it yet, so a
+     * new session starts as a working school instead of an empty one.
+     */
+    public function copyStructure(int $fromYearId, int $toYearId): void
+    {
+        if ($fromYearId === $toYearId) {
+            throw new \InvalidArgumentException('Pick a different session to copy from.');
+        }
+
+        DB::transaction(fn () => $this->cloneStructure($fromYearId, $toYearId));
+    }
+
+    /** Whether the session has any classes yet - the marker for "this session has been set up". */
+    public function hasStructure(int $yearId): bool
+    {
+        return DB::table('classes')->where('academic_year_id', $yearId)->whereNull('deleted_at')->exists();
     }
 
     protected function cloneStructure(int $fromYearId, int $toYearId): void

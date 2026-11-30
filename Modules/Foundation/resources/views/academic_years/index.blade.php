@@ -28,6 +28,9 @@
                     @else
                         <span class="badge">Inactive</span>
                     @endif
+                    @unless(in_array($year->id, $withStructure, true))
+                        <span class="badge badge-muted" title="No classes in this session yet">No classes</span>
+                    @endunless
                 </td>
                 <td class="actions">
                     @can('settings.manage')
@@ -36,6 +39,21 @@
                                   onsubmit="return confirm('Switch the whole school to {{ $year->title }} now? Every year-scoped screen (classes, attendance, exams, fees) will start reading/writing here immediately for every user.')">
                                 @csrf
                                 <button class="btn btn-sm">Activate</button>
+                            </form>
+                        @endunless
+                        @unless(in_array($year->id, $withStructure, true) || count($withStructure) === 0)
+                            <form method="POST" action="{{ route('foundation.academic-years.copy-structure', $year) }}"
+                                  style="display:inline-flex;gap:.35rem;align-items:center"
+                                  onsubmit="return confirm('Copy classes, sections, subjects, grade scale, exam types and rooms into {{ $year->title }}?')">
+                                @csrf
+                                <select name="from_year_id" style="width:auto">
+                                    @foreach($years as $source)
+                                        @if(in_array($source->id, $withStructure, true))
+                                            <option value="{{ $source->id }}">{{ $source->title }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                                <button class="btn btn-sm btn-ghost">Copy structure</button>
                             </form>
                         @endunless
                     @endcan

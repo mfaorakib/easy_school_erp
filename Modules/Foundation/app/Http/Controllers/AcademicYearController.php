@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Foundation\Models\AcademicYear;
 use Modules\Foundation\Services\AcademicYearService;
 
@@ -22,7 +23,7 @@ class AcademicYearController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:settings.view', only: ['index']),
-            new Middleware('permission:settings.manage', only: ['create', 'store', 'activate']),
+            new Middleware('permission:settings.manage', only: ['create', 'store', 'activate', 'copyStructure']),
         ];
     }
 
@@ -32,14 +33,21 @@ class AcademicYearController extends Controller implements HasMiddleware
     {
         $years = AcademicYear::orderByDesc('year')->get();
 
-        return view('foundation::academic_years.index', compact('years'));
+        // Which sessions have been set up (have classes), so the list can offer to copy
+        // the structure into the ones that have not.
+        $withStructure = $years->filter(fn ($y) => $this->service->hasStructure($y->id))->pluck('id')->all();
+
+        return view('foundation::academic_years.index', compact('years', 'withStructure'));
     }
 
     public function create()
     {
         $suggestedYear = (int) (AcademicYear::max('year') ?? now()->year) + 1;
 
-        return view('foundation::academic_years.create', compact('suggestedYear'));
+        $years = AcademicYear::orderByDesc('year')->get();
+        $copyFromId = optional(AcademicYear::current())->id;
+
+        return view('foundation::academic_years.create', compact('suggestedYear', 'years', 'copyFromId'));
     }
 
     public function store(Request $request)
@@ -49,12 +57,20 @@ class AcademicYearController extends Controller implements HasMiddleware
             'year' => ['required', 'integer', 'min:2000', 'max:2100', 'unique:academic_years,year'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
+            'copy_from_id' => ['nullable', 'integer', 'exists:academic_years,id'],
         ]);
 
-        $year = $this->service->create($data, activate: false);
+        $copyFromId = $data['copy_from_id'] ?? null;
+        unset($data['copy_from_id']);
+
+        $year = $this->service->create($data, activate: false, cloneFromId: $copyFromId ? (int) $copyFromId : null);
+
+        $note = $copyFromId
+            ? ' Its classes, sections, subjects, grade scale, exam types and rooms were copied from the chosen session.'
+            : ' It has no classes yet - copy the structure from another session before using it.';
 
         return redirect()->route('foundation.academic-years.index')
-            ->with('status', "Academic year {$year->title} created. It stays inactive until you activate it.");
+            ->with('status', "Academic year {$year->title} created.{$note} It stays inactive until you activate it.");
     }
 
     /**
@@ -67,7 +83,31 @@ class AcademicYearController extends Controller implements HasMiddleware
     {
         $this->service->activate($academicYear->id);
 
+        $message = "{$academicYear->title} is now the active academic year.";
+
+        // Switching to a session nobody set up leaves every class, subject and exam
+        // screen empty - say so now rather than leave the school to find out.
+        if (! $this->service->hasStructure($academicYear->id)) {
+            $message .= ' It has no classes yet: copy the structure from an earlier session on this page, or add them by hand.';
+        }
+
+        return redirect()->route('foundation.academic-years.index')->with('status', $message);
+    }
+
+    /**
+     * Copies classes, sections, subjects, grade scale, exam types and rooms from an
+     * earlier session into this one - for a session created before copying existed,
+     * or one that was created empty. Anything already there is kept, not duplicated.
+     */
+    public function copyStructure(Request $request, AcademicYear $academicYear)
+    {
+        $data = $request->validate([
+            'from_year_id' => ['required', 'integer', 'exists:academic_years,id', Rule::notIn([$academicYear->id])],
+        ]);
+
+        $this->service->copyStructure((int) $data['from_year_id'], $academicYear->id);
+
         return redirect()->route('foundation.academic-years.index')
-            ->with('status', "{$academicYear->title} is now the active academic year.");
+            ->with('status', "The structure was copied into {$academicYear->title}.");
     }
 }
