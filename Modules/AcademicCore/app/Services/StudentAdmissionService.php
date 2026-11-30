@@ -74,6 +74,11 @@ class StudentAdmissionService
                 'email' => $data['email'] ?? null,
                 'mobile' => $data['mobile'] ?? null,
                 'photo' => $data['photo'] ?? null,
+                // Confirming a public application passes the address the
+                // applicant typed; it was being dropped here, so every student
+                // admitted that way had a blank address.
+                'current_address' => $data['current_address'] ?? null,
+                'permanent_address' => $data['permanent_address'] ?? null,
                 'student_category_id' => $data['student_category_id'] ?? null,
                 'student_group_id' => $data['student_group_id'] ?? null,
                 'admission_year_id' => $yearId,
