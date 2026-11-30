@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $class->exists ? 'Edit Class' : 'Add Class' }}</h1>
     <a href="{{ route('academic.classes.index') }}" class="btn btn-ghost">Back</a></div>
 
-<div class="card max-w-full" style="max-width:640px">
+<div class="card form-full">
     <form method="POST"
           action="{{ $class->exists ? route('academic.classes.update', $class) : route('academic.classes.store') }}">
         @csrf

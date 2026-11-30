@@ -2,6 +2,7 @@
 
 namespace Modules\AcademicCore\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -59,7 +60,7 @@ class ClassController extends Controller implements HasMiddleware
 
     public function update(Request $request, SchoolClass $class)
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, $class);
         $this->service->update($class, $data, $request->input('sections', []));
 
         return redirect()->route('academic.classes.index')->with('status', 'Class updated.');
@@ -76,11 +77,13 @@ class ClassController extends Controller implements HasMiddleware
         return redirect()->route('academic.classes.index')->with('status', 'Class deleted.');
     }
 
-    private function validated(Request $request): array
+    /** `$class` is the row being edited (null on create) so an unchanged save doesn't collide with itself. */
+    private function validated(Request $request, ?SchoolClass $class = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'pass_mark' => ['nullable', 'numeric', 'min:0'],
+            'name' => ['required', 'string', 'max:100',
+                new UniqueScoped(SchoolClass::class, 'name', $class?->id, 'A class with this name already exists.')],
+            'pass_mark' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'position' => ['nullable', 'integer', 'min:0'],
             'sections' => ['array'],
             'sections.*' => ['integer', 'exists:sections,id'],

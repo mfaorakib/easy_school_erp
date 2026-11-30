@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ $classroom->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.classrooms') }}</h1>
     <a href="{{ route('timetable.classrooms.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card max-w-full" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ $classroom->exists ? route('timetable.classrooms.update', $classroom) : route('timetable.classrooms.store') }}">
         @csrf @if($classroom->exists) @method('PUT') @endif
         <div class="grid">

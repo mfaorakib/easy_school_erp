@@ -86,6 +86,7 @@ class ExamScheduleController extends Controller implements HasMiddleware
         // could be saved ending before it starts, and every duration on every
         // screen would then read as blank with nothing explaining why.
         $this->assertTimesOrdered($request);
+        $this->assertMarksSensible($request);
 
         DB::transaction(function () use ($request, $data) {
             $practicalSubjects = Subject::where('is_active', true)->pluck('has_practical', 'id');
@@ -149,6 +150,44 @@ class ExamScheduleController extends Controller implements HasMiddleware
                     'attribute' => __('ui.end_time'),
                     'date' => __('ui.start_time'),
                 ]);
+            }
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * A ticked paper needs a full mark above zero, and a pass mark that can
+     * actually be reached. Without this a pass mark of 60 on a 50-mark paper
+     * saved quietly and then made every student fail that subject. Only ticked
+     * rows are checked — an un-ticked row is being removed, so its leftover
+     * numbers don't matter.
+     */
+    private function assertMarksSensible(Request $request): void
+    {
+        $errors = [];
+
+        foreach (array_keys((array) $request->input('include', [])) as $sid) {
+            if (empty($request->input("include.$sid"))) {
+                continue;
+            }
+
+            $full = $request->input("full_mark.$sid");
+            $pass = $request->input("pass_mark.$sid");
+
+            if (is_numeric($full) && (float) $full <= 0) {
+                $errors["full_mark.$sid"] = 'Full mark must be greater than 0.';
+            } elseif (is_numeric($full) && is_numeric($pass) && (float) $pass > (float) $full) {
+                $errors["pass_mark.$sid"] = 'Pass mark cannot be higher than the full mark.';
+            }
+
+            $practicalFull = $request->input("practical_full_mark.$sid");
+            $practicalPass = $request->input("practical_pass_mark.$sid");
+
+            if (is_numeric($practicalFull) && is_numeric($practicalPass) && (float) $practicalPass > (float) $practicalFull) {
+                $errors["practical_pass_mark.$sid"] = 'Practical pass mark cannot be higher than the practical full mark.';
             }
         }
 

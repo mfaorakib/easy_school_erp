@@ -3,6 +3,7 @@
 namespace Modules\Examination\Services;
 
 use App\Core\Support\Context;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\AcademicCore\Models\Student;
@@ -134,10 +135,9 @@ class ExamResultService
             return collect();
         }
 
-        // Same roster compute() uses (not live()), so this pre-check and the
+        // Same roster computeResults() uses, so this pre-check and the
         // computation it guards can never disagree about who is in the class.
-        $students = StudentRecord::query()
-            ->where('class_id', $classId)->where('section_id', $sectionId)
+        $students = $this->examRoll($examId, $classId, $sectionId)
             ->with('student:id,full_name,student_group_id')
             ->get()->keyBy('student_id');
 
@@ -163,6 +163,30 @@ class ExamResultService
         }
 
         return $missing;
+    }
+
+    /**
+     * Who belongs in this exam's results for a class/section: everyone still on
+     * the roll, plus any student already promoted out who actually sat THIS exam
+     * (has a mark or a stored result for it).
+     *
+     * Results belong to the roll that sat the exam, so a plain live() filter is
+     * wrong: once a class is promoted it finds nobody and a recompute of an old
+     * exam would quietly do nothing. But taking every record, promoted or not, is
+     * wrong the other way: an exam created after promotion would pull in students
+     * who had already left the class, who can't be given marks (the marks roster
+     * only lists the live roll), and so would be scored as absent and ranked among
+     * the real class. Requiring that they sat the exam keeps both cases right.
+     * The global academic-year scope still limits this to one year's roll.
+     */
+    private function examRoll(int $examId, int $classId, int $sectionId): Builder
+    {
+        $sat = Mark::where('exam_id', $examId)->select('student_id')
+            ->union(ExamResult::where('exam_id', $examId)->select('student_id'));
+
+        return StudentRecord::query()
+            ->where('class_id', $classId)->where('section_id', $sectionId)
+            ->where(fn ($q) => $q->where(fn ($live) => $live->live())->orWhereIn('student_id', $sat));
     }
 
     /** subject_id => student_group_id for every group-restricted assignment in a class+section (unset subjects apply to everyone). */
@@ -196,12 +220,7 @@ class ExamResultService
             return 0;
         }
 
-        // Not live(): results belong to the roll that sat the exam. Once that
-        // class is promoted, live() finds nobody and a recompute would quietly
-        // do nothing at all. The global academic-year scope still keeps this to
-        // a single year's roll for this class/section.
-        $students = StudentRecord::query()
-            ->where('class_id', $classId)->where('section_id', $sectionId)
+        $students = $this->examRoll($examId, $classId, $sectionId)
             ->with('student:id,student_group_id')
             ->get()->keyBy('student_id');
 

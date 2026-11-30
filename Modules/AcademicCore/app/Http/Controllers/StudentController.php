@@ -2,6 +2,7 @@
 
 namespace Modules\AcademicCore\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use App\Support\TableExporter;
 use Illuminate\Http\Request;
@@ -177,7 +178,7 @@ class StudentController extends Controller implements HasMiddleware
             'gender_id' => ['nullable', 'integer', 'exists:base_setups,id'],
             'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
             'email' => ['nullable', 'email', 'max:120', 'unique:users,username', 'unique:users,email'],
-            'mobile' => ['nullable', 'string', 'max:30', 'unique:users,username'],
+            'mobile' => ['nullable', 'string', 'max:30', new PhoneNumber, 'unique:users,username'],
             'admission_no' => ['nullable', 'integer', 'min:1', 'unique:students,admission_no'],
             'roll_no' => ['nullable', 'integer', 'min:1'],
             'class_id' => ['required', 'integer', 'exists:classes,id'],
@@ -186,7 +187,7 @@ class StudentController extends Controller implements HasMiddleware
             'student_group_id' => ['nullable', 'integer', 'exists:student_groups,id'],
             'photo' => ['nullable', 'image', 'max:2048'],
             'guardian_name' => ['nullable', 'string', 'max:120'],
-            'guardian_mobile' => ['nullable', 'string', 'max:30'],
+            'guardian_mobile' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'guardian_email' => ['nullable', 'email', 'max:120'],
             'guardian_relation' => ['nullable', 'string', 'max:50'],
         ]);
@@ -219,13 +220,13 @@ class StudentController extends Controller implements HasMiddleware
                 Rule::unique('users', 'username')->ignore($student->user_id),
                 Rule::unique('users', 'email')->ignore($student->user_id),
             ],
-            'mobile' => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($student->user_id)],
+            'mobile' => ['nullable', 'string', 'max:30', new PhoneNumber, Rule::unique('users', 'username')->ignore($student->user_id)],
             'student_category_id' => ['nullable', 'integer', 'exists:student_categories,id'],
             'student_group_id' => ['nullable', 'integer', 'exists:student_groups,id'],
             'roll_no' => ['nullable', 'integer', 'min:1'],
             'photo' => ['nullable', 'image', 'max:2048'],
             'guardian_name' => ['nullable', 'string', 'max:120'],
-            'guardian_mobile' => ['nullable', 'string', 'max:30'],
+            'guardian_mobile' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'guardian_email' => ['nullable', 'email', 'max:120'],
             'guardian_relation' => ['nullable', 'string', 'max:50'],
         ]);

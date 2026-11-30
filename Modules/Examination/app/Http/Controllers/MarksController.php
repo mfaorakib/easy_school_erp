@@ -120,10 +120,16 @@ class MarksController extends Controller implements HasMiddleware
 
         $rows = [];
         foreach ($request->input('marks', []) as $studentId => $mark) {
+            $isAbsent = ! empty($request->input("absent.$studentId"));
+
+            // An absent student sat nothing, so any marks typed beside the
+            // ticked box are dropped. Otherwise the record read "absent" and
+            // "30 marks" at once, and which one a report showed depended on
+            // who read it.
             $rows[$studentId] = [
-                'marks' => $mark,
-                'practical' => $schedule->hasPractical() ? $request->input("practical.$studentId") : null,
-                'absent' => ! empty($request->input("absent.$studentId")),
+                'marks' => $isAbsent ? null : $mark,
+                'practical' => ! $isAbsent && $schedule->hasPractical() ? $request->input("practical.$studentId") : null,
+                'absent' => $isAbsent,
             ];
         }
 

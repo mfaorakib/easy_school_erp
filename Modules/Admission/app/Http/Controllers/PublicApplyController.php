@@ -2,6 +2,7 @@
 
 namespace Modules\Admission\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class PublicApplyController extends Controller
             'desired_section_id' => 'nullable|integer|exists:sections,id',
             'guardian_name' => 'nullable|string|max:120',
             'guardian_relation' => 'nullable|string|max:50',
-            'guardian_mobile' => 'nullable|string|max:30',
+            'guardian_mobile' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'guardian_email' => 'nullable|email|max:120',
             'present_address' => 'nullable|string|max:500',
             'previous_school' => 'nullable|string|max:150',

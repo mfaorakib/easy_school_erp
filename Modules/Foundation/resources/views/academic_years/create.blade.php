@@ -5,7 +5,7 @@
 <div class="page-head"><h1>Add Academic Year</h1>
     <a href="{{ route('foundation.academic-years.index') }}" class="btn btn-ghost">Back</a></div>
 
-<div class="card max-w-full" style="max-width:480px">
+<div class="card form-full">
     <form method="POST" action="{{ route('foundation.academic-years.store') }}">
         @csrf
 

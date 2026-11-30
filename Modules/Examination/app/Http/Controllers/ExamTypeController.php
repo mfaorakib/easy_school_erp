@@ -2,6 +2,7 @@
 
 namespace Modules\Examination\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -32,7 +33,7 @@ class ExamTypeController extends Controller implements HasMiddleware
 
     public function store(Request $request)
     {
-        ExamType::create($request->validate(['name' => ['required', 'string', 'max:100']]));
+        ExamType::create($this->validated($request));
 
         return redirect()->route('exam.types.index')->with('status', 'Exam type created.');
     }
@@ -44,7 +45,7 @@ class ExamTypeController extends Controller implements HasMiddleware
 
     public function update(Request $request, ExamType $type)
     {
-        $type->update($request->validate(['name' => ['required', 'string', 'max:100']]));
+        $type->update($this->validated($request, $type));
 
         return redirect()->route('exam.types.index')->with('status', 'Exam type updated.');
     }
@@ -54,5 +55,14 @@ class ExamTypeController extends Controller implements HasMiddleware
         $type->delete();
 
         return redirect()->route('exam.types.index')->with('status', 'Exam type deleted.');
+    }
+
+    /** `$type` is the row being edited (null on create) so an unchanged save doesn't collide with itself. */
+    private function validated(Request $request, ?ExamType $type = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:100',
+                new UniqueScoped(ExamType::class, 'name', $type?->id, 'An exam type with this name already exists.')],
+        ]);
     }
 }

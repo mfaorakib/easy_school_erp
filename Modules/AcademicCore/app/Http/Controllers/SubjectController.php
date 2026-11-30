@@ -2,6 +2,7 @@
 
 namespace Modules\AcademicCore\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -46,7 +47,7 @@ class SubjectController extends Controller implements HasMiddleware
 
     public function update(Request $request, Subject $subject)
     {
-        $subject->update($this->validated($request));
+        $subject->update($this->validated($request, $subject));
 
         return redirect()->route('academic.subjects.index')->with('status', 'Subject updated.');
     }
@@ -58,14 +59,16 @@ class SubjectController extends Controller implements HasMiddleware
         return redirect()->route('academic.subjects.index')->with('status', 'Subject deleted.');
     }
 
-    private function validated(Request $request): array
+    /** `$subject` is the row being edited (null on create) so an unchanged save doesn't collide with itself. */
+    private function validated(Request $request, ?Subject $subject = null): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'code' => ['nullable', 'string', 'max:50'],
+            'code' => ['nullable', 'string', 'max:50',
+                new UniqueScoped(Subject::class, 'code', $subject?->id, 'A subject with this code already exists.')],
             'type' => ['required', 'in:theory,practical'],
             'has_practical' => ['nullable', 'boolean'],
-            'pass_mark' => ['nullable', 'numeric', 'min:0'],
+            'pass_mark' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
     }
 }

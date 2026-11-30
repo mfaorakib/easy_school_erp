@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-head"><h1>{{ __('ui.settings') }} — {{ __('ui.id_format') }}</h1></div>
 
-<div class="card max-w-full" style="max-width:640px">
+<div class="card form-full">
     <p>This pattern controls the unique ID that gets generated automatically for every newly admitted student. You can build your own pattern using these placeholders:</p>
     <ul>
         <li><code>{{ '{YYYY}' }}</code> — the full 4-digit year, e.g. 2026</li>

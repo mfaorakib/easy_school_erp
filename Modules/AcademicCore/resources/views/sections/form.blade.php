@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ $section->exists ? 'Edit Section' : 'Add Section' }}</h1>
     <a href="{{ route('academic.sections.index') }}" class="btn btn-ghost">Back</a></div>
 
-<div class="card max-w-full" style="max-width:480px">
+<div class="card form-full">
     <form method="POST"
           action="{{ $section->exists ? route('academic.sections.update', $section) : route('academic.sections.store') }}">
         @csrf

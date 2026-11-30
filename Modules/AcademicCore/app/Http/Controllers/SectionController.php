@@ -2,6 +2,7 @@
 
 namespace Modules\AcademicCore\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -46,7 +47,7 @@ class SectionController extends Controller implements HasMiddleware
 
     public function update(Request $request, Section $section)
     {
-        $section->update($this->validated($request));
+        $section->update($this->validated($request, $section));
 
         return redirect()->route('academic.sections.index')->with('status', 'Section updated.');
     }
@@ -58,11 +59,13 @@ class SectionController extends Controller implements HasMiddleware
         return redirect()->route('academic.sections.index')->with('status', 'Section deleted.');
     }
 
-    private function validated(Request $request): array
+    /** `$section` is the row being edited (null on create) so an unchanged save doesn't collide with itself. */
+    private function validated(Request $request, ?Section $section = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'capacity' => ['nullable', 'integer', 'min:1'],
+            'name' => ['required', 'string', 'max:100',
+                new UniqueScoped(Section::class, 'name', $section?->id, 'A section with this name already exists.')],
+            'capacity' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
     }
 }

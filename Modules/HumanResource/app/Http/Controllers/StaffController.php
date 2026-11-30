@@ -2,6 +2,7 @@
 
 namespace Modules\HumanResource\Http\Controllers;
 
+use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
 use App\Support\TableExporter;
 use Illuminate\Http\Request;
@@ -192,13 +193,17 @@ class StaffController extends Controller implements HasMiddleware
             'department_id' => ['nullable', 'integer', 'exists:departments,id'],
             'gender_id' => ['nullable', 'integer', 'exists:base_setups,id'],
             'email' => ['nullable', 'email', 'max:120', Rule::unique('users', 'email')->ignore($ownUserId)],
-            'mobile' => ['nullable', 'string', 'max:30', Rule::unique('users', 'username')->ignore($ownUserId)],
+            'mobile' => ['nullable', 'string', 'max:30', new PhoneNumber, Rule::unique('users', 'username')->ignore($ownUserId)],
             'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
-            'date_of_joining' => ['nullable', 'date', 'before_or_equal:today'],
-            'leaving_date' => ['nullable', 'date'],
+            // Joining can't come before the person was born, nor leaving before joining.
+            'date_of_joining' => ['nullable', 'date', 'before_or_equal:today',
+                Rule::when($request->filled('date_of_birth'), ['after_or_equal:date_of_birth'])],
+            'leaving_date' => ['nullable', 'date',
+                Rule::when($request->filled('date_of_joining'), ['after_or_equal:date_of_joining'])],
             'qualification' => ['nullable', 'string', 'max:200'],
             'current_address' => ['nullable', 'string', 'max:500'],
-            'basic_salary' => ['nullable', 'numeric', 'min:0'],
+            // decimal(12,2) column: cap it so a typo can't reach the database out of range (a 500).
+            'basic_salary' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
             'bank_name' => ['nullable', 'string', 'max:150'],
             'bank_account_no' => ['nullable', 'string', 'max:60'],
             'bank_branch' => ['nullable', 'string', 'max:150'],

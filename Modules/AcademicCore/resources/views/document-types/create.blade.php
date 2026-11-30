@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ __('ui.add') }} — {{ __('ui.document_types') }}</h1>
     <a href="{{ route('academic.document-types.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
 
-<div class="card max-w-full" style="max-width:680px">
+<div class="card form-full">
     <form method="POST" action="{{ route('academic.document-types.store') }}">
         @csrf
         <div class="grid">

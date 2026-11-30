@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\StudentGroup;
@@ -56,11 +57,24 @@ class SubjectAssignmentController extends Controller implements HasMiddleware
         $data = $request->validate([
             'class_id' => ['required', 'integer', 'exists:classes,id'],
             'section_id' => ['nullable', 'integer', 'exists:sections,id'],
-            'subjects' => ['required', 'array', 'min:1'],
+            // Optional: with every box unticked the browser sends no `subjects` at
+            // all, and that is how the last subject of a section gets removed.
+            'subjects' => ['nullable', 'array'],
             'subjects.*' => ['integer', 'exists:subjects,id'],
             'teachers' => ['array'],
             'groups' => ['array'],
         ]);
+
+        $data['subjects'] ??= [];
+
+        // "All sections" only ever appends to each section, so an empty tick-list
+        // there would do nothing yet still report success. Clearing needs one
+        // specific section.
+        if ($data['subjects'] === [] && empty($data['section_id'])) {
+            throw ValidationException::withMessages([
+                'subjects' => 'Tick at least one subject, or pick a single section to clear its subjects.',
+            ]);
+        }
 
         $teachers = $request->input('teachers', []); // subject_id => teacher_id
         $groups = $request->input('groups', []);   // subject_id => student_group_id ("" = every student)
@@ -74,6 +88,6 @@ class SubjectAssignmentController extends Controller implements HasMiddleware
 
         return redirect()
             ->route('academic.subject-assignments.index', ['class_id' => $data['class_id'], 'section_id' => $data['section_id'] ?? null])
-            ->with('status', 'Subjects assigned.');
+            ->with('status', $data['subjects'] === [] ? 'Subject assignments cleared.' : 'Subjects assigned.');
     }
 }
