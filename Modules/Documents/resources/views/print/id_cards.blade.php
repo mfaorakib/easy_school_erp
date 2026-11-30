@@ -5,11 +5,34 @@
         $bg = $template->background_color ?: '#4f46e5';
         $tc = $template->text_color ?: '#ffffff';
         $land = $template->orientation === 'landscape';
+        // CSS color-mix() is not understood by mPDF: it resolved to an empty
+        // colour and the PDF died with a 500 inside mPDF's border painting.
+        // Mix the colours here instead, so browser and PDF get the same hex.
+        $mixHex = function (string $a, string $b, float $pct): string {
+            $rgb = function (string $hex): ?array {
+                $hex = ltrim(trim($hex), '#');
+                if (strlen($hex) === 3) {
+                    $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+                }
+
+                return preg_match('/^[0-9a-f]{6}$/i', $hex)
+                    ? [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))]
+                    : null;
+            };
+            $x = $rgb($a);
+            $y = $rgb($b);
+            if ($x === null || $y === null) {
+                return $a;
+            }
+            $k = $pct / 100;
+
+            return sprintf('#%02x%02x%02x', ...array_map(fn ($i) => (int) round($x[$i] * $k + $y[$i] * (1 - $k)), [0, 1, 2]));
+        };
     @endphp
     .cards{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;padding:24px 0}
     .idcard{width:{{ $land ? '340px' : '215px' }};background:#fff;border-radius:16px;overflow:hidden;
             box-shadow:0 12px 30px -12px rgba(2,6,23,.35);border:1px solid #e5e7eb;page-break-inside:avoid;position:relative}
-    .idcard .band{background:linear-gradient(135deg,{{ $bg }},color-mix(in srgb,{{ $bg }} 60%,#000));color:{{ $tc }};
+    .idcard .band{background:linear-gradient(135deg,{{ $bg }},{{ $mixHex($bg, '#000000', 60) }});color:{{ $tc }};
                   padding:14px 14px 30px;text-align:center;position:relative}
     .idcard .band .logo{width:34px;height:34px;border-radius:8px;object-fit:cover;background:rgba(255,255,255,.2);margin:0 auto 6px;display:block}
     .idcard .band .school{font-weight:800;font-size:.95rem;letter-spacing:.02em;line-height:1.2}
@@ -20,7 +43,7 @@
     .idcard .body{padding:8px 16px 14px;text-align:center}
     .idcard .nm{font-weight:700;font-size:1.02rem;margin-top:6px}
     .idcard .sub{color:#64748b;font-size:.78rem;margin-bottom:8px}
-    .idcard .idno{display:inline-block;background:color-mix(in srgb,{{ $bg }} 12%,#fff);color:{{ $bg }};
+    .idcard .idno{display:inline-block;background:{{ $mixHex($bg, '#ffffff', 12) }};color:{{ $bg }};
                   font-weight:700;font-size:.72rem;padding:.25rem .7rem;border-radius:999px;margin-bottom:10px}
     .idcard .rows{list-style:none;margin:0;padding:0;text-align:start;font-size:.74rem}
     .idcard .rows li{display:flex;justify-content:space-between;gap:8px;padding:.2rem 0;border-bottom:1px dashed #eef2f7}
@@ -39,11 +62,11 @@
     .idcard-back{width:{{ $land ? '340px' : '215px' }};background:{{ $backBg }};color:{{ $backTc }};border-radius:16px;overflow:hidden;
                  box-shadow:0 12px 30px -12px rgba(2,6,23,.35);border:1px solid #e5e7eb;page-break-inside:avoid;
                  display:flex;flex-direction:column}
-    .idcard-back .head{padding:12px 14px;text-align:center;border-bottom:1px solid color-mix(in srgb,{{ $backTc }} 15%,transparent)}
+    .idcard-back .head{padding:12px 14px;text-align:center;border-bottom:1px solid {{ $mixHex($backTc, $backBg, 15) }}}
     .idcard-back .head .school{font-weight:800;font-size:.85rem;letter-spacing:.02em}
     .idcard-back .body{padding:10px 14px;flex:1}
     .idcard-back .rows{list-style:none;margin:0;padding:0;font-size:.72rem}
-    .idcard-back .rows li{display:flex;justify-content:space-between;gap:8px;padding:.22rem 0;border-bottom:1px dashed color-mix(in srgb,{{ $backTc }} 15%,transparent)}
+    .idcard-back .rows li{display:flex;justify-content:space-between;gap:8px;padding:.22rem 0;border-bottom:1px dashed {{ $mixHex($backTc, $backBg, 15) }}}
     .idcard-back .rows li b{opacity:.75;font-weight:600}
     .idcard-back .rows li span{text-align:end}
     .idcard-back .note{margin-top:10px;font-size:.66rem;line-height:1.4;opacity:.85}
