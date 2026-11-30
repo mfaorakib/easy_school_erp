@@ -29,8 +29,12 @@ class GenerateController extends Controller implements HasMiddleware
 
     public function store(Request $request, PayrollService $payroll)
     {
+        // A payroll month that has not started yet has nothing to pay: it
+        // produced payslips for 2030-01 that staff then saw in their portal.
         $request->validate([
-            'period' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'period' => ['required', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m')],
+        ], [
+            'period.before_or_equal' => 'Payroll cannot be generated for a month that has not started yet.',
         ]);
 
         $n = $payroll->generateBatch($request->period);

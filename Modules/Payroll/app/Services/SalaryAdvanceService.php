@@ -3,9 +3,12 @@
 namespace Modules\Payroll\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Services\AccountingService;
+use Modules\HumanResource\Models\Staff;
 use Modules\Payroll\Models\Payslip;
 use Modules\Payroll\Models\SalaryAdvance;
+use Modules\Payroll\Models\StaffSalary;
 
 /**
  * A salary advance is money paid to a staff member early, recovered from a
@@ -19,8 +22,51 @@ class SalaryAdvanceService
 {
     public function __construct(private readonly AccountingService $accounting) {}
 
+    /**
+     * The most a staff member can owe the school in advances at any one time:
+     * one month's net pay (their salary template's net, else their recorded
+     * basic salary). Null when nothing is known about their pay, in which
+     * case there is nothing to measure an advance against.
+     *
+     * Without a ceiling a 99,999,999,999 advance was approved, and recovery
+     * then took the whole net pay of every payslip afterwards.
+     */
+    public function limitFor(int $staffId): ?float
+    {
+        $assignment = StaffSalary::where('staff_id', $staffId)->with('template.components')->first();
+
+        if ($assignment?->template) {
+            // Resolved here rather than injected: PayrollService depends on this class.
+            return max(0.0, app(PayrollService::class)->templateTotals($assignment->template)['net']);
+        }
+
+        $basic = (float) Staff::find($staffId)?->basic_salary;
+
+        return $basic > 0 ? $basic : null;
+    }
+
+    /** @throws ValidationException when `$amount` plus what is already owed is over the staff member's limit. */
+    public function assertWithinLimit(int $staffId, float $amount): void
+    {
+        $limit = $this->limitFor($staffId);
+        if ($limit === null) {
+            return;
+        }
+
+        $owed = $this->outstandingFor($staffId);
+
+        if (round($amount + $owed, 2) > round($limit, 2)) {
+            throw ValidationException::withMessages([
+                'amount' => "An advance cannot be more than one month's net pay (".number_format($limit, 2).')'
+                    .($owed > 0 ? ', including the '.number_format($owed, 2).' still owed' : '').'.',
+            ]);
+        }
+    }
+
     public function request(int $staffId, float $amount, ?string $reason = null): SalaryAdvance
     {
+        $this->assertWithinLimit($staffId, $amount);
+
         return SalaryAdvance::create([
             'staff_id' => $staffId,
             'amount' => $amount,
@@ -32,6 +78,12 @@ class SalaryAdvanceService
 
     public function review(SalaryAdvance $advance, string $status, ?string $note = null): SalaryAdvance
     {
+        // Re-checked at approval: a request made before the limit existed, or
+        // while other advances were still owed, can be over it by now.
+        if ($status === SalaryAdvance::STATUS_APPROVED) {
+            $this->assertWithinLimit($advance->staff_id, (float) $advance->amount);
+        }
+
         $advance->update([
             'status' => $status,
             'review_note' => $note,
