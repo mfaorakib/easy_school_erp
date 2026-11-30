@@ -10,23 +10,23 @@
         @csrf @if($device->exists) @method('PUT') @endif
         <div class="grid">
             <div><label>{{ __('ui.name') }} *</label>
-                <input name="name" value="{{ old('name', $device->name) }}" required placeholder="e.g. Staff Gate F22">
+                <input name="name" maxlength="150" value="{{ old('name', $device->name) }}" required placeholder="e.g. Staff Gate F22">
                 @error('name')<small class="badge btn-danger">{{ $message }}</small>@enderror
             </div>
             <div><label>{{ __('ui.location') }}</label>
-                <input name="location" value="{{ old('location', $device->location) }}">
+                <input name="location" maxlength="150" value="{{ old('location', $device->location) }}">
                 @error('location')<small class="badge btn-danger">{{ $message }}</small>@enderror
             </div>
             <div><label>IP Address *</label>
-                <input name="ip_address" value="{{ old('ip_address', $device->ip_address) }}" required placeholder="192.168.1.201">
+                <input name="ip_address" maxlength="45" value="{{ old('ip_address', $device->ip_address) }}" required placeholder="192.168.1.201">
                 @error('ip_address')<small class="badge btn-danger">{{ $message }}</small>@enderror
             </div>
             <div><label>{{ __('ui.port') }} *</label>
-                <input type="number" name="port" value="{{ old('port', $device->port ?? 4370) }}" required>
+                <input type="number" name="port" min="1" max="65535" value="{{ old('port', $device->port ?? 4370) }}" required>
                 @error('port')<small class="badge btn-danger">{{ $message }}</small>@enderror
             </div>
             <div><label>Comm Key</label>
-                <input type="number" name="comm_key" value="{{ old('comm_key', $device->comm_key ?? 0) }}" placeholder="0">
+                <input type="number" name="comm_key" min="0" max="4294967295" value="{{ old('comm_key', $device->comm_key ?? 0) }}" placeholder="0">
                 @error('comm_key')<small class="badge btn-danger">{{ $message }}</small>@enderror
             </div>
             <div><label>{{ __('ui.sync_every_minutes') }} *</label>
@@ -35,6 +35,8 @@
             </div>
             <div style="grid-column:1/-1">
                 <label style="display:flex;align-items:center;gap:.4rem">
+                    {{-- An unticked checkbox sends nothing, and the controller treats "nothing" as active - so send an explicit 0. --}}
+                    <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" name="is_active" value="1" {{ old('is_active', $device->is_active ?? true) ? 'checked' : '' }}>
                     {{ __('ui.active') }}
                 </label>

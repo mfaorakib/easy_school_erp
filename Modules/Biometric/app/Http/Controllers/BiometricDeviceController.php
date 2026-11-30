@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
 use Modules\Biometric\Models\BiometricDevice;
 use Modules\Biometric\Services\BiometricSyncService;
 use Modules\Biometric\Support\ZktecoClient;
@@ -68,7 +69,6 @@ class BiometricDeviceController extends Controller implements HasMiddleware
             $client->connect();
             $sizes = $client->readSizes();
             $version = $client->getVersion();
-            $client->disconnect();
 
             $message = 'Connected. Firmware: '.($version ?: 'unknown').
                 ". Logs on device: {$sizes['records']}, enrolled users: {$sizes['users']}, fingerprints: {$sizes['fingers']}.";
@@ -76,6 +76,13 @@ class BiometricDeviceController extends Controller implements HasMiddleware
             return back()->with('status', $message);
         } catch (ZktecoException $e) {
             return back()->withErrors(['connection' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            // A malformed reply must read as "the device answered badly", not as a 500 page.
+            report($e);
+
+            return back()->withErrors(['connection' => 'The device sent a reply this system could not understand ('.$e->getMessage().').']);
+        } finally {
+            $client->disconnect();
         }
     }
 
@@ -91,6 +98,11 @@ class BiometricDeviceController extends Controller implements HasMiddleware
             );
         } catch (ZktecoException $e) {
             return back()->withErrors(['connection' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            // syncDevice() has already recorded the failure on the device row.
+            Log::error('Biometric sync failed.', ['device_id' => $device->id, 'error' => $e->getMessage()]);
+
+            return back()->withErrors(['connection' => 'Sync failed: '.$e->getMessage()]);
         }
     }
 
@@ -99,9 +111,11 @@ class BiometricDeviceController extends Controller implements HasMiddleware
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'location' => ['nullable', 'string', 'max:150'],
-            'ip_address' => ['required', 'ip'],
+            'ip_address' => ['required', 'ip', 'max:45'],
             'port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'comm_key' => ['nullable', 'integer', 'min:0'],
+            // biometric_devices.comm_key is an UNSIGNED INT: anything above this
+            // is "out of range" from MySQL, i.e. a 500.
+            'comm_key' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
             'sync_interval_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
         ]);
 

@@ -4,6 +4,7 @@ namespace Modules\Biometric\Services;
 
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Log;
 use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Attendance\Enums\AttendanceStatus;
@@ -32,7 +33,7 @@ class BiometricSyncService
     /** @return array{imported:int, staff_written:int, students_written:int} */
     public function syncDevice(BiometricDevice $device): array
     {
-        $client = new ZktecoClient($device->ip_address, $device->port, $device->comm_key);
+        $client = $this->makeClient($device);
         $imported = 0;
 
         try {
@@ -40,17 +41,30 @@ class BiometricSyncService
             $logs = $client->getAttendanceLogs();
 
             foreach ($logs as $entry) {
-                $log = BiometricLog::firstOrCreate(
-                    [
-                        'biometric_device_id' => $device->id,
+                try {
+                    $log = BiometricLog::firstOrCreate(
+                        [
+                            'biometric_device_id' => $device->id,
+                            'device_user_id' => $entry['device_user_id'],
+                            'punch_time' => $entry['timestamp']->format('Y-m-d H:i:s'),
+                        ],
+                        [
+                            'verify_mode' => $entry['status'] ?? null,
+                            'punch_type' => $entry['punch'] ?? null,
+                        ]
+                    );
+                } catch (QueryException $e) {
+                    // One record the database will not take must not abort the
+                    // sync of every good record after it - nor make the same
+                    // sync fail again, identically, on every later run.
+                    Log::warning('Biometric: skipped a punch the database rejected.', [
+                        'device_id' => $device->id,
                         'device_user_id' => $entry['device_user_id'],
-                        'punch_time' => $entry['timestamp']->format('Y-m-d H:i:s'),
-                    ],
-                    [
-                        'verify_mode' => $entry['status'] ?? null,
-                        'punch_type' => $entry['punch'] ?? null,
-                    ]
-                );
+                        'error' => $e->getMessage(),
+                    ]);
+
+                    continue;
+                }
 
                 if ($log->wasRecentlyCreated) {
                     $imported++;
@@ -77,6 +91,12 @@ class BiometricSyncService
         } finally {
             $client->disconnect();
         }
+    }
+
+    /** A seam so the sync can be exercised against a stand-in device. */
+    protected function makeClient(BiometricDevice $device): ZktecoClient
+    {
+        return new ZktecoClient($device->ip_address, $device->port, $device->comm_key);
     }
 
     private function resolveEnrollment(BiometricLog $log, BiometricDevice $device): void

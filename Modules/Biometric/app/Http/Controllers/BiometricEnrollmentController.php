@@ -3,9 +3,12 @@
 namespace Modules\Biometric\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\Student;
 use Modules\Biometric\Models\BiometricDevice;
 use Modules\Biometric\Models\BiometricEnrollment;
@@ -41,9 +44,10 @@ class BiometricEnrollmentController extends Controller implements HasMiddleware
     public function create(Request $request)
     {
         $deviceId = $request->integer('device_id') ?: null;
-        $deviceUserId = $request->string('device_user_id')->toString();
+        // A hand-edited ?q[]=x would otherwise be an "Array to string" 500.
+        $deviceUserId = Str::limit($this->text($request->input('device_user_id')), 191, '');
         $type = $request->input('type', 'student') === 'staff' ? 'staff' : 'student';
-        $q = $request->string('q')->toString();
+        $q = Str::limit($this->text($request->input('q')), 100, '');
 
         $results = collect();
         if ($q !== '') {
@@ -68,21 +72,59 @@ class BiometricEnrollmentController extends Controller implements HasMiddleware
     public function store(Request $request, BiometricSyncService $service)
     {
         $data = $request->validate([
-            'biometric_device_id' => ['required', 'exists:biometric_devices,id'],
+            'biometric_device_id' => ['required', 'integer', 'min:1', 'exists:biometric_devices,id'],
             'device_user_id' => ['required', 'string', 'max:191'],
             'enrollable_type' => ['required', 'in:student,staff'],
-            'enrollable_id' => ['required', 'integer'],
+            // Not just "an integer": an absurdly large id used to sail through to a 404.
+            'enrollable_id' => ['required', 'integer', 'min:1'],
+        ], [
+            'biometric_device_id.exists' => 'That device does not exist.',
         ]);
 
         $modelClass = $data['enrollable_type'] === 'staff' ? Staff::class : Student::class;
-        abort_unless($modelClass::whereKey($data['enrollable_id'])->exists(), 404);
+        $label = $data['enrollable_type'] === 'staff' ? 'staff member' : 'student';
+        $person = $modelClass::find($data['enrollable_id']);
 
-        $enrollment = BiometricEnrollment::create([
-            'biometric_device_id' => $data['biometric_device_id'],
-            'device_user_id' => $data['device_user_id'],
-            'enrollable_type' => $modelClass,
-            'enrollable_id' => $data['enrollable_id'],
-        ]);
+        if (! $person) {
+            throw ValidationException::withMessages(['enrollable_id' => "That {$label} does not exist."]);
+        }
+
+        // The table has TWO unique keys - (device, device user id) and
+        // (device, person) - so both ways of double-mapping are caught here as
+        // a message on the form, not left to the database as a 500.
+        $errors = [];
+
+        $takenId = BiometricEnrollment::with('enrollable')
+            ->where('biometric_device_id', $data['biometric_device_id'])
+            ->where('device_user_id', $data['device_user_id'])
+            ->first();
+        if ($takenId) {
+            $errors['device_user_id'] = "Device user id \"{$data['device_user_id']}\" is already mapped on this device (to ".$this->personName($takenId).'). Remove that mapping first if it is wrong.';
+        }
+
+        $takenPerson = BiometricEnrollment::where('biometric_device_id', $data['biometric_device_id'])
+            ->where('enrollable_type', $modelClass)
+            ->where('enrollable_id', $person->getKey())
+            ->first();
+        if ($takenPerson) {
+            $errors['enrollable_id'] = ucfirst($label).' '.($person->full_name ?? '#'.$person->getKey())." is already mapped on this device as device user id \"{$takenPerson->device_user_id}\" - one person can only have one id per device.";
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        try {
+            $enrollment = BiometricEnrollment::create([
+                'biometric_device_id' => $data['biometric_device_id'],
+                'device_user_id' => $data['device_user_id'],
+                'enrollable_type' => $modelClass,
+                'enrollable_id' => $person->getKey(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Someone else saved the same mapping between the check and the insert.
+            throw ValidationException::withMessages(['device_user_id' => 'This mapping was just created by someone else - reload the page.']);
+        }
 
         $service->reprocessForEnrollment($enrollment);
 
@@ -94,5 +136,15 @@ class BiometricEnrollmentController extends Controller implements HasMiddleware
         $enrollment->delete();
 
         return redirect()->route('biometric.enrollments.index')->with('status', 'Mapping removed.');
+    }
+
+    private function personName(BiometricEnrollment $enrollment): string
+    {
+        return $enrollment->enrollable?->full_name ?? '#'.$enrollment->enrollable_id;
+    }
+
+    private function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
     }
 }

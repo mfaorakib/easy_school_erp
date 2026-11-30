@@ -62,6 +62,8 @@
     @endif
     @error('biometric_device_id')<div class="badge btn-danger">{{ $message }}</div>@enderror
     @error('device_user_id')<div class="badge btn-danger">{{ $message }}</div>@enderror
+    @error('enrollable_id')<div class="badge btn-danger">{{ $message }}</div>@enderror
+    @error('enrollable_type')<div class="badge btn-danger">{{ $message }}</div>@enderror
 </div>
 @endif
 @endsection

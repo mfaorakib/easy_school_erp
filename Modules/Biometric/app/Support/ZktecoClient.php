@@ -2,6 +2,8 @@
 
 namespace Modules\Biometric\Support;
 
+use Illuminate\Support\Facades\Log;
+
 /**
  * TCP client for the classic ZKTeco/ZKSoftware standalone-terminal protocol
  * (port 4370) used by the F-series (F18/F19/F22) and most older/budget
@@ -73,10 +75,9 @@ class ZktecoClient
 
     public function connect(): void
     {
-        $address = "tcp://{$this->ip}:{$this->port}";
-        $socket = @stream_socket_client($address, $errno, $errstr, $this->timeoutSeconds);
+        $socket = @stream_socket_client($this->socketAddress(), $errno, $errstr, $this->timeoutSeconds);
         if ($socket === false) {
-            throw new ZktecoException("Could not reach the device at {$this->ip}:{$this->port} ({$errstr}, code {$errno}).");
+            throw new ZktecoException('Could not reach the device at '.$this->hostPort()." ({$errstr}, code {$errno}).");
         }
         stream_set_timeout($socket, $this->timeoutSeconds);
         $this->socket = $socket;
@@ -98,6 +99,26 @@ class ZktecoClient
         }
 
         $this->connected = true;
+    }
+
+    /**
+     * The stream-socket address. An IPv6 literal must be bracketed
+     * (`tcp://[::1]:4370`): unbracketed, its own colons are read as the
+     * host/port separator and the connection can never be made.
+     */
+    public function socketAddress(): string
+    {
+        return 'tcp://'.$this->hostPort();
+    }
+
+    private function hostPort(): string
+    {
+        $host = $this->ip;
+        if (str_contains($host, ':') && ! str_starts_with($host, '[')) {
+            $host = "[{$host}]";
+        }
+
+        return "{$host}:{$this->port}";
     }
 
     public function disconnect(): void
@@ -154,7 +175,7 @@ class ZktecoClient
     /**
      * Every attendance punch currently stored on the device.
      *
-     * @return array<int, array{device_user_id:string, timestamp:\DateTime, status:int, punch:int}>
+     * @return array<int, array{device_user_id:string, timestamp:\DateTime, status:int, punch:int}> records with an undecodable timestamp are skipped
      */
     public function getAttendanceLogs(): array
     {
@@ -179,62 +200,98 @@ class ZktecoClient
         };
     }
 
-    private function parseShortRecords(string $data): array
+    protected function parseShortRecords(string $data): array
     {
         $logs = [];
-        while (strlen($data) >= 8) {
-            $fields = unpack('vuid/Cstatus/a4ts/Cpunch', substr($data, 0, 8));
-            $logs[] = [
-                'device_user_id' => (string) $fields['uid'],
-                'timestamp' => $this->decodeTime($fields['ts']),
-                'status' => $fields['status'],
-                'punch' => $fields['punch'],
-            ];
-            $data = substr($data, 8);
+        for ($offset = 0; $offset + 8 <= strlen($data); $offset += 8) {
+            $fields = unpack('vuid/Cstatus/a4ts/Cpunch', substr($data, $offset, 8));
+            $this->addLog($logs, (string) $fields['uid'], $fields['ts'], $fields['status'], $fields['punch']);
         }
 
         return $logs;
     }
 
-    private function parseMediumRecords(string $data): array
+    protected function parseMediumRecords(string $data): array
     {
         $logs = [];
-        while (strlen($data) >= 16) {
-            $fields = unpack('Vuser_id/a4ts/Cstatus/Cpunch/a2reserved/Vworkcode', substr($data, 0, 16));
-            $logs[] = [
-                'device_user_id' => (string) $fields['user_id'],
-                'timestamp' => $this->decodeTime($fields['ts']),
-                'status' => $fields['status'],
-                'punch' => $fields['punch'],
-            ];
-            $data = substr($data, 16);
+        for ($offset = 0; $offset + 16 <= strlen($data); $offset += 16) {
+            $fields = unpack('Vuser_id/a4ts/Cstatus/Cpunch/a2reserved/Vworkcode', substr($data, $offset, 16));
+            $this->addLog($logs, (string) $fields['user_id'], $fields['ts'], $fields['status'], $fields['punch']);
         }
 
         return $logs;
     }
 
     /** The 40-byte record layout — the common format on F-series terminals. */
-    private function parseLegacyRecords(string $data): array
+    protected function parseLegacyRecords(string $data): array
     {
         $logs = [];
-        while (strlen($data) >= 40) {
-            $fields = unpack('vuid/a24user_id/Cstatus/a4ts/Cpunch/a8space', substr($data, 0, 40));
-            $userId = rtrim($fields['user_id'], "\0");
-            $logs[] = [
-                'device_user_id' => $userId !== '' ? $userId : (string) $fields['uid'],
-                'timestamp' => $this->decodeTime($fields['ts']),
-                'status' => $fields['status'],
-                'punch' => $fields['punch'],
-            ];
-            $data = substr($data, 40);
+        for ($offset = 0; $offset + 40 <= strlen($data); $offset += 40) {
+            $fields = unpack('vuid/a24user_id/Cstatus/a4ts/Cpunch/a8space', substr($data, $offset, 40));
+
+            // A C string: it ends at the first NUL, whatever junk follows. A name
+            // that is not valid UTF-8 could not be stored (MySQL refuses it and
+            // the whole sync would abort), so fall back to the numeric uid.
+            $nul = strpos($fields['user_id'], "\0");
+            $userId = $nul === false ? $fields['user_id'] : substr($fields['user_id'], 0, $nul);
+            if ($userId === '' || ! mb_check_encoding($userId, 'UTF-8')) {
+                $userId = (string) $fields['uid'];
+            }
+
+            $this->addLog($logs, $userId, $fields['ts'], $fields['status'], $fields['punch']);
         }
 
         return $logs;
     }
 
-    /** Reproduces zkemsdk.c's DecodeTime: a device-local timestamp packed into one uint32. */
-    private function decodeTime(string $bytes): \DateTime
+    /**
+     * Appends one punch to $logs - unless its timestamp is garbage, in which
+     * case that single record is skipped with a warning. One corrupt record
+     * (a flaky device, a half-written flash block) must never abort the sync of
+     * the thousands of good ones around it, nor keep failing it forever.
+     *
+     * @param  array<int, array<string, mixed>>  $logs
+     */
+    private function addLog(array &$logs, string $deviceUserId, string $timeBytes, int $status, int $punch): void
     {
+        $timestamp = self::decodeTime($timeBytes);
+
+        if ($timestamp === null) {
+            Log::warning('Biometric: skipped a punch record with an undecodable timestamp.', [
+                'device_user_id' => $deviceUserId,
+                'raw_time' => bin2hex($timeBytes),
+            ]);
+
+            return;
+        }
+
+        $logs[] = [
+            'device_user_id' => $deviceUserId,
+            'timestamp' => $timestamp,
+            'status' => $status,
+            'punch' => $punch,
+        ];
+    }
+
+    /**
+     * Reproduces zkemsdk.c's DecodeTime: a device-local timestamp packed into one uint32.
+     *
+     * The value is a mixed-radix number (seconds, minutes, hours, days-of-31,
+     * months-of-12, years since 2000), so the day/month it yields can be one
+     * that does not exist (Feb 31, "month 0 day 0" on a blank flash cell).
+     * Those return null instead of throwing or silently rolling into March.
+     *
+     * Built by sprintf with zero-padded fields: the earlier
+     * DateTime::createFromFormat('Y-n-j-G-i-s', ...) demanded TWO digits for
+     * minute and second, so any punch at hh:mm:0s or hh:0m:ss returned false and
+     * took the whole sync down with it.
+     */
+    public static function decodeTime(string $bytes): ?\DateTime
+    {
+        if (strlen($bytes) < 4) {
+            return null;
+        }
+
         $t = unpack('V', $bytes)[1];
 
         $second = $t % 60;
@@ -249,7 +306,11 @@ class ZktecoClient
         $t = intdiv($t, 12);
         $year = $t + 2000;
 
-        return \DateTime::createFromFormat('Y-n-j-G-i-s', "{$year}-{$month}-{$day}-{$hour}-{$minute}-{$second}");
+        if (! checkdate($month, $day, $year)) {
+            return null;
+        }
+
+        return new \DateTime(sprintf('%04d-%02d-%02d %02d:%02d:%02d', $year, $month, $day, $hour, $minute, $second));
     }
 
     /**
