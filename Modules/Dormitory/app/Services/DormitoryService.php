@@ -32,10 +32,19 @@ class DormitoryService
                 throw new RuntimeException("Room {$room->room_no} is full (capacity {$room->capacity}).");
             }
 
-            return StudentDormitory::updateOrCreate(
-                ['student_id' => $studentId, 'academic_year_id' => $yearId],
-                ['dormitory_room_id' => $roomId],
-            );
+            // withTrashed(): see TransportService::assignStudent() — a
+            // soft-deleted allocation still owns the (student, year) unique
+            // key, so re-allocating a student who had been removed failed.
+            $allocation = StudentDormitory::withTrashed()->firstOrNew(['student_id' => $studentId, 'academic_year_id' => $yearId]);
+            $allocation->fill(['dormitory_room_id' => $roomId]);
+
+            if ($allocation->trashed()) {
+                $allocation->restore();
+            }
+
+            $allocation->save();
+
+            return $allocation;
         });
     }
 

@@ -75,8 +75,8 @@ class RoomController extends Controller implements HasMiddleware
             'dormitory_id' => ['required', 'exists:dormitories,id'],
             'room_type_id' => ['nullable', 'exists:room_types,id'],
             'room_no' => ['required', 'string', 'max:50'],
-            'capacity' => ['required', 'integer', 'min:1'],
-            'cost' => ['nullable', 'numeric', 'min:0'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:1000'],
+            'cost' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
         ]);
     }
 }
