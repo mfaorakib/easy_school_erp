@@ -27,6 +27,16 @@ class MessageController extends Controller implements HasMiddleware
         return view('builder::messages.index', compact('messages'));
     }
 
+    /** One message in full - the list only shows the start of a long one. */
+    public function show(Message $message)
+    {
+        if (! $message->is_read) {
+            $message->update(['is_read' => true]);
+        }
+
+        return view('builder::messages.show', compact('message'));
+    }
+
     public function destroy(Message $message)
     {
         $message->delete();

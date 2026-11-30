@@ -2,8 +2,10 @@
 
 namespace Modules\Builder\Services;
 
-use App\Support\RichTextSanitizer;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Builder\Models\CmsBlock;
 use Modules\Builder\Models\CmsMenu;
@@ -11,6 +13,7 @@ use Modules\Builder\Models\CmsPage;
 use Modules\Builder\Models\SiteSetting;
 use Modules\Builder\Models\Slider;
 use Modules\Builder\Models\Testimonial;
+use Modules\Builder\Support\BlockData;
 use Modules\Builder\Support\BlockStarter;
 use Modules\Builder\Support\BlockType;
 
@@ -20,6 +23,12 @@ use Modules\Builder\Support\BlockType;
  */
 class BuilderService
 {
+    /** Where uploaded media is kept, relative to the public disk. */
+    public const MEDIA_DIR = 'builder';
+
+    /** Longest slug we generate; the column holds 255 but a URL that long is useless. */
+    private const SLUG_MAX = 100;
+
     public function settings(): SiteSetting
     {
         return SiteSetting::current();
@@ -28,13 +37,31 @@ class BuilderService
     /** Resolve a media value: an absolute URL is used as-is, else it's a public-disk path. */
     public static function media(?string $value): ?string
     {
-        if (! $value) {
+        if (! $value || str_contains($value, '..')) {
             return null;
         }
 
         return Str::startsWith($value, ['http://', 'https://', '/'])
             ? $value
             : asset('storage/'.$value);
+    }
+
+    /** Store an uploaded image on the public disk and return its path. */
+    public static function storeMedia(UploadedFile $file): string
+    {
+        return $file->store(self::MEDIA_DIR, 'public');
+    }
+
+    /**
+     * Delete a file this module stored. Only paths under builder/ are ever
+     * touched, so a path typed into a field (or an external URL) can't make
+     * this remove something it didn't create.
+     */
+    public static function deleteMedia(?string $path): void
+    {
+        if ($path && str_starts_with($path, self::MEDIA_DIR.'/') && ! str_contains($path, '..')) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /** The published home page (with visible blocks), or null. */
@@ -85,65 +112,29 @@ class BuilderService
         ]);
     }
 
-    public function updateBlock(CmsBlock $block, array $data, bool $isVisible = true, ?array $settings = null): CmsBlock
+    /**
+     * Save a block's content and/or style. `null` leaves that part untouched,
+     * so a request that only flips visibility can't wipe the content.
+     *
+     * Both parts are coerced to the block type's declared shape on the way in
+     * (BlockData): unknown keys dropped, rich-text fields cleaned (including the
+     * ones inside repeater rows, e.g. each Tabs panel), links checked.
+     */
+    public function updateBlock(CmsBlock $block, ?array $data, bool $isVisible = true, ?array $settings = null): CmsBlock
     {
-        $attrs = ['data' => $this->sanitizeRichText($block->type, $data), 'is_visible' => $isVisible];
+        $attrs = ['is_visible' => $isVisible];
+
+        if ($data !== null) {
+            $attrs['data'] = BlockData::normalize($block->type, $data);
+        }
 
         if ($settings !== null) {
-            $attrs['settings'] = $settings;
+            $attrs['settings'] = BlockData::normalizeSettings($settings);
         }
 
         $block->update($attrs);
 
         return $block;
-    }
-
-    /**
-     * Clean the rich-text fields of a block before it is stored.
-     *
-     * The public site renders these bodies unescaped, so a page editor could
-     * otherwise leave a <script> on the school's homepage that runs for every
-     * visitor. Driven off the block's own field definitions: only fields the
-     * type declares as 'richtext' are cleaned, which deliberately leaves the
-     * Custom HTML block (a 'textarea' field, whose entire purpose is arbitrary
-     * markup) untouched. Repeater fields are walked one level down, which is
-     * where the tabs block keeps its per-tab content.
-     */
-    private function sanitizeRichText(string $type, array $data): array
-    {
-        foreach (BlockType::fields($type) as $field) {
-            $key = $field['key'] ?? null;
-
-            if ($key === null || ! array_key_exists($key, $data)) {
-                continue;
-            }
-
-            if (($field['type'] ?? null) === 'richtext' && is_string($data[$key])) {
-                $data[$key] = RichTextSanitizer::clean($data[$key]);
-
-                continue;
-            }
-
-            if (($field['type'] ?? null) === 'repeater' && is_array($data[$key])) {
-                $inner = $field['fields'] ?? [];
-
-                foreach ($data[$key] as $i => $row) {
-                    if (! is_array($row)) {
-                        continue;
-                    }
-
-                    foreach ($inner as $sub) {
-                        $subKey = $sub['key'] ?? null;
-
-                        if ($subKey !== null && ($sub['type'] ?? null) === 'richtext' && isset($row[$subKey]) && is_string($row[$subKey])) {
-                            $data[$key][$i][$subKey] = RichTextSanitizer::clean($row[$subKey]);
-                        }
-                    }
-                }
-            }
-        }
-
-        return $data;
     }
 
     /** Clone a block (content + style) and drop it right after the original. */
@@ -162,40 +153,67 @@ class BuilderService
         return $copy;
     }
 
-    /** Persist a new order given an array of block ids in display order. */
+    /**
+     * Persist a new order given block ids in display order.
+     *
+     * Ids that don't belong to this page are ignored, and any block the list
+     * leaves out keeps its relative place after the listed ones, so a short or
+     * stale list can never leave two blocks sharing a position.
+     *
+     * @param  array<int,int|string>  $orderedIds
+     */
     public function reorder(CmsPage $page, array $orderedIds): void
     {
-        $position = 1;
-        foreach ($orderedIds as $id) {
-            $page->blocks()->whereKey($id)->update(['position' => $position++]);
-        }
+        $existing = $page->blocks()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $listed = array_values(array_intersect(array_unique(array_map('intval', $orderedIds)), $existing));
+        $final = array_merge($listed, array_values(array_diff($existing, $listed)));
+
+        DB::transaction(function () use ($final) {
+            foreach ($final as $i => $id) {
+                CmsBlock::whereKey($id)->update(['position' => $i + 1]);
+            }
+        });
     }
 
     /** Move a block up or down among its page's blocks. */
     public function moveBlock(CmsBlock $block, string $direction): void
     {
-        $ordered = $block->page->blocks()->get();
-        $index = $ordered->search(fn ($b) => $b->id === $block->id);
-        $swapWith = $direction === 'up' ? $index - 1 : $index + 1;
+        $ids = $block->page->blocks()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $index = array_search($block->id, $ids, true);
 
-        if ($swapWith < 0 || $swapWith >= $ordered->count()) {
+        if ($index === false) {
             return;
         }
 
-        $other = $ordered[$swapWith];
-        [$block->position, $other->position] = [$other->position, $block->position];
-        $block->save();
-        $other->save();
+        $swapWith = $direction === 'up' ? $index - 1 : $index + 1;
+
+        if ($swapWith < 0 || $swapWith >= count($ids)) {
+            return;
+        }
+
+        [$ids[$index], $ids[$swapWith]] = [$ids[$swapWith], $ids[$index]];
+
+        // Renumber the whole list rather than swapping two position values:
+        // blocks added or duplicated earlier can share a position, and swapping
+        // equal values moves nothing.
+        $this->reorder($block->page, $ids);
     }
 
-    /** Ensure a URL-safe unique slug for a page title. */
+    /**
+     * A URL-safe slug that no page - including a deleted one - already holds.
+     *
+     * Deleted pages are soft-deleted, but the unique index still covers their
+     * rows, so they have to be counted or re-creating a page with a deleted
+     * page's title fails at the database.
+     */
     public function uniqueSlug(string $title, ?int $ignoreId = null): string
     {
-        $base = Str::slug($title) ?: 'page';
+        $base = Str::limit(Str::slug($title), self::SLUG_MAX, '') ?: 'page';
+        $base = rtrim($base, '-') ?: 'page';
         $slug = $base;
         $i = 2;
 
-        while (CmsPage::where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+        while (CmsPage::withTrashed()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
             $slug = $base.'-'.$i++;
         }
 

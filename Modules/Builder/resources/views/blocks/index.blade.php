@@ -157,6 +157,7 @@
     .style-box{margin-top:.9rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:.2rem .7rem}
     .style-box summary{cursor:pointer;font-weight:600;font-size:.85rem;color:var(--muted);padding:.5rem 0}
     .sec-foot{display:flex;justify-content:space-between;align-items:center;margin-top:1rem}
+    .sec-error:not(:empty){margin-top:.8rem;padding:.55rem .75rem;border-radius:9px;background:rgba(220,38,38,.10);border:1px solid rgba(220,38,38,.35);color:var(--danger,#b91c1c);font-size:.85rem}
 
     .color-toggle{display:flex;align-items:center;gap:.5rem}
     .tgl-sm{display:flex;align-items:center;gap:.3rem;font-size:.78rem;color:var(--muted);white-space:nowrap}
@@ -226,11 +227,19 @@
     });
 
     // Text-color toggle: enable/disable the paired color input so unchecked = "auto" (not submitted)
+    // data-target may list several inputs (comma separated): the two background colours share one switch.
     document.querySelectorAll('.js-color-on').forEach(function (chk) {
-        var target = document.getElementById(chk.getAttribute('data-target'));
-        if (!target) return;
-        target.disabled = !chk.checked;
-        chk.addEventListener('change', function () { target.disabled = !chk.checked; });
+        var targets = chk.getAttribute('data-target').split(',').map(function (id) { return document.getElementById(id.trim()); }).filter(Boolean);
+        if (!targets.length) return;
+        function apply() { targets.forEach(function (t) { t.disabled = !chk.checked; }); }
+        apply();
+        chk.addEventListener('change', apply);
+
+        // Choosing a plain colour background is pointless without a colour: switch the custom colours on for it.
+        var form = chk.closest('form'), bgType = form && form.querySelector('.js-bgtype');
+        if (bgType) bgType.addEventListener('change', function () {
+            if (bgType.value === 'color' && !chk.checked) { chk.checked = true; apply(); }
+        });
     });
 
     // Rich-text (WYSIWYG) fields — vanilla contenteditable + execCommand, no library
@@ -271,11 +280,26 @@
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             var btn = form.querySelector('button[type=submit]'); var old = btn.textContent;
+            var note = form.querySelector('.sec-error');
+            if (!note) { note = document.createElement('div'); note.className = 'sec-error'; note.setAttribute('role', 'alert'); form.querySelector('.sec-foot').before(note); }
+            note.textContent = '';
             btn.textContent = '…';
-            fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (r) { return r.json(); })
-                .then(function () { btn.textContent = '✓'; reloadPreview(); setTimeout(function () { btn.textContent = old; }, 1200); })
-                .catch(function () { btn.textContent = old; form.submit(); });
+            fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+                .then(function (r) {
+                    // A refused save (422) carries its reasons as JSON; show them next to the Save button
+                    // instead of pretending it worked, and keep what was typed.
+                    if (r.status === 422) {
+                        return r.json().then(function (j) {
+                            var msgs = [];
+                            Object.keys(j.errors || {}).forEach(function (k) { msgs = msgs.concat(j.errors[k]); });
+                            note.textContent = msgs.length ? msgs.join(' ') : (j.message || 'This section could not be saved.');
+                            btn.textContent = old;
+                        });
+                    }
+                    if (!r.ok) throw new Error('save failed');
+                    return r.json().then(function () { btn.textContent = '✓'; reloadPreview(); setTimeout(function () { btn.textContent = old; }, 1200); });
+                })
+                .catch(function () { btn.textContent = old; note.textContent = 'Could not save - please try again.'; });
         });
     });
 
@@ -290,7 +314,10 @@
                 var order = Array.prototype.map.call(list.querySelectorAll('.sec-item'), function (x) { return x.getAttribute('data-id'); });
                 var fd = new FormData(); fd.append('_token', token);
                 order.forEach(function (id) { fd.append('order[]', id); });
-                fetch(list.getAttribute('data-reorder-url'), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(reloadPreview);
+                fetch(list.getAttribute('data-reorder-url'), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } }).then(function (r) {
+                    if (!r.ok) { alert('The new order could not be saved - the page will reload.'); location.reload(); return; }
+                    reloadPreview();
+                });
             });
         });
         list.addEventListener('dragover', function (e) {

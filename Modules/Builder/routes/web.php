@@ -11,16 +11,21 @@ use Modules\Builder\Http\Controllers\PublicController;
 use Modules\Builder\Http\Controllers\SettingController;
 use Modules\Builder\Http\Controllers\SliderController;
 use Modules\Builder\Http\Controllers\TestimonialController;
+use Modules\Builder\Http\Middleware\PublicSiteHeaders;
+use Modules\Builder\Http\Middleware\ThrottleSubmissions;
 
 /*
  * Public website (no auth) — the frontend the Builder composes.
  */
-Route::get('/', [PublicController::class, 'home'])->name('builder.home');
-Route::get('/p/{slug}', [PublicController::class, 'page'])->name('builder.page');
-// Spam guard on an unauthenticated form: 5 submissions per minute per IP.
-Route::post('/contact', [ContactController::class, 'submit'])
-    ->middleware('throttle:5,1')
-    ->name('builder.contact.submit');
+Route::middleware(PublicSiteHeaders::class)->group(function () {
+    Route::get('/', [PublicController::class, 'home'])->name('builder.home');
+    Route::get('/p/{slug}', [PublicController::class, 'page'])->name('builder.page');
+    // Spam guard on an unauthenticated form: 5 submissions per minute per IP,
+    // refused with a readable page rather than a bare 429 error.
+    Route::post('/contact', [ContactController::class, 'submit'])
+        ->middleware(ThrottleSubmissions::class)
+        ->name('builder.contact.submit');
+});
 
 /*
  * Admin builder (auth).
@@ -53,6 +58,7 @@ Route::middleware('auth')->prefix('builder')->name('builder.')->group(function (
 
     // Contact / newsletter inbox
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('messages/{message}', [MessageController::class, 'show'])->name('messages.show');
     Route::delete('messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
 
     // Site settings

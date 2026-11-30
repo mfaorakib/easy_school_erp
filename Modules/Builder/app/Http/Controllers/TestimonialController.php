@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Modules\Builder\Models\Testimonial;
+use Modules\Builder\Services\BuilderService;
 
 class TestimonialController extends Controller implements HasMiddleware
 {
@@ -43,7 +44,14 @@ class TestimonialController extends Controller implements HasMiddleware
 
     public function update(Request $request, Testimonial $testimonial)
     {
-        $testimonial->update($this->data($request, $testimonial));
+        $data = $this->data($request, $testimonial);
+        $oldPhoto = $testimonial->photo_path;
+
+        $testimonial->update($data);
+
+        if (array_key_exists('photo_path', $data) && $data['photo_path'] !== $oldPhoto) {
+            BuilderService::deleteMedia($oldPhoto);
+        }
 
         return redirect()->route('builder.testimonials.index')->with('status', 'Testimonial updated.');
     }
@@ -58,13 +66,17 @@ class TestimonialController extends Controller implements HasMiddleware
     private function data(Request $request, ?Testimonial $testimonial = null): array
     {
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:200'],
             'designation' => ['nullable', 'string', 'max:255'],
             'organization' => ['nullable', 'string', 'max:255'],
-            'quote' => ['required', 'string'],
+            // The column is TEXT (65,535 bytes - fewer characters in Bengali). A
+            // testimonial is a pull-quote, so a few thousand characters is generous.
+            'quote' => ['required', 'string', 'max:2000'],
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'position' => ['nullable', 'integer', 'min:0'],
-            'photo' => ['nullable', 'image', 'max:4096'],
+            'position' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:4096'],
+            'remove_photo' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $data = $request->only('name', 'designation', 'organization', 'quote', 'rating');
@@ -72,7 +84,9 @@ class TestimonialController extends Controller implements HasMiddleware
         $data['is_active'] = $request->boolean('is_active');
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $request->file('photo')->store('builder', 'public');
+            $data['photo_path'] = BuilderService::storeMedia($request->file('photo'));
+        } elseif ($testimonial && $request->boolean('remove_photo')) {
+            $data['photo_path'] = null;
         }
 
         return $data;

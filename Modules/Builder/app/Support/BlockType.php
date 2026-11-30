@@ -11,6 +11,11 @@ namespace Modules\Builder\Support;
  *
  * Field types: text · textarea · richtext · image · url · icon · number ·
  * select (with `options`) · toggle · repeater (with `subfields`).
+ *
+ * Optional per-field keys: `max` (character limit, else a default per field type)
+ * and, on `url` fields, `scheme`: 'web' (http/https only - for <iframe> sources)
+ * or 'media' (http/https or a site path - for <video>). Plain links accept
+ * http, https, mailto, tel, a /path or a #anchor.
  */
 class BlockType
 {
@@ -224,7 +229,7 @@ class BlockType
                     ['key' => 'eyebrow', 'label' => 'Eyebrow', 'type' => 'text'],
                     ['key' => 'heading', 'label' => 'Heading', 'type' => 'text'],
                     ['key' => 'subheading', 'label' => 'Sub-heading', 'type' => 'text'],
-                    ['key' => 'video_url', 'label' => 'Video URL (YouTube / Vimeo / .mp4)', 'type' => 'url'],
+                    ['key' => 'video_url', 'label' => 'Video URL (YouTube / Vimeo / .mp4)', 'type' => 'url', 'scheme' => 'media'],
                 ],
             ],
 
@@ -283,7 +288,7 @@ class BlockType
                 'label' => 'Map', 'icon' => '🗺️', 'group' => 'Forms',
                 'fields' => [
                     ['key' => 'heading', 'label' => 'Heading', 'type' => 'text'],
-                    ['key' => 'embed_url', 'label' => 'Google Maps embed URL', 'type' => 'url'],
+                    ['key' => 'embed_url', 'label' => 'Google Maps embed URL', 'type' => 'url', 'scheme' => 'web'],
                 ],
             ],
 
@@ -298,7 +303,7 @@ class BlockType
             'html' => [
                 'label' => 'Custom HTML', 'icon' => '⟨⟩', 'group' => 'Layout',
                 'fields' => [
-                    ['key' => 'code', 'label' => 'HTML code', 'type' => 'textarea'],
+                    ['key' => 'code', 'label' => 'HTML code', 'type' => 'textarea', 'max' => 200000],
                 ],
             ],
         ];

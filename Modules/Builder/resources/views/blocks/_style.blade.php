@@ -1,7 +1,16 @@
 @php
     /** @var \Modules\Builder\Models\CmsBlock $block */
-    $s = $block->settings ?? [];
+    $s = $block->styleSettings();
+    $customBg = ! empty($s['bg_color']) || ! empty($s['bg_color2']);
     $sel = fn ($k, $v, $d = null) => (string) ($s[$k] ?? $d) === (string) $v ? 'selected' : '';
+    // <input type="color"> only understands #rrggbb; expand a stored #rgb so it isn't shown (and re-saved) as black.
+    $hex6 = function ($c, $default) {
+        if (! is_string($c) || ! preg_match('/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/', $c)) {
+            return $default;
+        }
+
+        return strlen($c) === 4 ? '#'.$c[1].$c[1].$c[2].$c[2].$c[3].$c[3] : $c;
+    };
 @endphp
 <div class="style-grid">
     <div class="fld">
@@ -13,13 +22,22 @@
             <option value="image" {{ $sel('bg_type', 'image') }}>{{ __('ui.bg_image') }}</option>
         </select>
     </div>
+    {{-- The pickers only submit when "Custom colours" is ticked. Left unticked the section keeps following the
+         site's brand colours (Site Settings); submitting the pickers' default values on every save used to
+         freeze a gradient section to the colours it had on the day it was first saved. --}}
+    <div class="fld fld-wide">
+        <label class="tgl-sm">
+            <input type="checkbox" class="js-color-on" data-target="bgc1-{{ $block->id }},bgc2-{{ $block->id }}" @checked($customBg)>
+            Custom background colours (otherwise: the site's brand colours; white for a plain colour)
+        </label>
+    </div>
     <div class="fld">
         <label class="fld-lbl">{{ __('ui.color') }} 1</label>
-        <input type="color" name="settings[bg_color]" value="{{ $s['bg_color'] ?? '#4f46e5' }}">
+        <input type="color" name="settings[bg_color]" id="bgc1-{{ $block->id }}" value="{{ $hex6($s['bg_color'] ?? null, '#4f46e5') }}" {{ $customBg ? '' : 'disabled' }}>
     </div>
     <div class="fld">
         <label class="fld-lbl">{{ __('ui.color') }} 2</label>
-        <input type="color" name="settings[bg_color2]" value="{{ $s['bg_color2'] ?? '#0ea5e9' }}">
+        <input type="color" name="settings[bg_color2]" id="bgc2-{{ $block->id }}" value="{{ $hex6($s['bg_color2'] ?? null, '#0ea5e9') }}" {{ $customBg ? '' : 'disabled' }}>
     </div>
     <div class="fld fld-wide">
         <label class="fld-lbl">{{ __('ui.bg_image') }} (URL / path)</label>
@@ -45,7 +63,7 @@
                 {{ __('ui.custom') }}
             </label>
             <input type="color" name="settings[text_color]" id="tc-{{ $block->id }}"
-                   value="{{ $s['text_color'] ?? '#111827' }}" {{ empty($s['text_color']) ? 'disabled' : '' }}>
+                   value="{{ $hex6($s['text_color'] ?? null, '#111827') }}" {{ empty($s['text_color']) ? 'disabled' : '' }}>
         </div>
     </div>
     <div class="fld">

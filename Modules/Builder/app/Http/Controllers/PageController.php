@@ -36,7 +36,7 @@ class PageController extends Controller implements HasMiddleware
     public function store(Request $request, BuilderService $builder)
     {
         $request->validate([
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:200'],
             'meta_description' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -61,9 +61,9 @@ class PageController extends Controller implements HasMiddleware
     public function update(Request $request, CmsPage $page, BuilderService $builder)
     {
         $request->validate([
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:200'],
             'meta_description' => ['nullable', 'string', 'max:255'],
-            'slug' => ['nullable', 'string'],
+            'slug' => ['nullable', 'string', 'max:150'],
         ]);
 
         $slug = $request->filled('slug')

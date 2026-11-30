@@ -9,7 +9,27 @@
     </div>
 </div>
 
+@php
+    /** Page <option>s: drafts are listed but can't be newly linked; $current keeps an existing link selectable. */
+    $pageOptions = function ($current = null) use ($pages) {
+        $html = '';
+        foreach ($pages as $p) {
+            $disabled = ! $p->is_published && (int) $current !== (int) $p->id;
+            $html .= '<option value="'.$p->id.'"'.((int) $current === (int) $p->id ? ' selected' : '').($disabled ? ' disabled' : '').'>'
+                .e($p->title).(! $p->is_published ? ' (draft)' : '').'</option>';
+        }
+
+        return new \Illuminate\Support\HtmlString($html);
+    };
+@endphp
+
 @foreach([$header, $footer] as $menu)
+@php
+    $roots = $menu->items->whereNull('parent_id')->values();
+    $kids = $menu->items->whereNotNull('parent_id')->groupBy('parent_id');
+    $ordered = collect();
+    foreach ($roots as $r) { $ordered->push($r); foreach ($kids->get($r->id, collect()) as $k) { $ordered->push($k); } }
+@endphp
 <div class="card">
     <div class="page-head">
         <h1>
@@ -18,7 +38,7 @@
         </h1>
     </div>
 
-    @if($menu->items->isEmpty())
+    @if($ordered->isEmpty())
         <div class="empty">{{ __('ui.no_records') }}</div>
     @else
     <div class="overflow-x-auto">
@@ -32,10 +52,14 @@
             </tr>
         </thead>
         <tbody>
-        @foreach($menu->items as $item)
+        @foreach($ordered as $item)
+            @php $problem = $item->problem(); @endphp
             <tr>
-                <td>{{ $item->label }}</td>
-                <td>{{ optional($item->page)->title ? '↗ '.$item->page->title : ($item->url ?: '—') }}</td>
+                <td style="overflow-wrap:anywhere">{{ $item->parent_id ? '↳ ' : '' }}{{ $item->label }}</td>
+                <td style="overflow-wrap:anywhere">
+                    {{ $item->pageAny && ! $item->pageAny->trashed() ? '↗ '.$item->pageAny->title : ($item->url ?: '—') }}
+                    @if($problem)<br><span class="badge" style="color:#b45309">⚠ {{ $problem }} — not shown on the site</span>@endif
+                </td>
                 <td>{{ $item->open_new_tab ? 'Yes' : '—' }}</td>
                 <td class="actions">
                     <form method="POST" action="{{ route('builder.menus.items.move', $item) }}" style="display:inline">
@@ -70,14 +94,22 @@
                                 <label>{{ __('ui.pages') }}</label>
                                 <select name="page_id">
                                     <option value="">— {{ __('ui.link') }} URL —</option>
-                                    @foreach($pages as $p)
-                                        <option value="{{ $p->id }}" {{ (int) $item->page_id === (int) $p->id ? 'selected' : '' }}>{{ $p->title }}</option>
-                                    @endforeach
+                                    {{ $pageOptions($item->page_id) }}
                                 </select>
                             </div>
                             <div>
                                 <label>{{ __('ui.link') }}</label>
-                                <input type="text" name="url" maxlength="255" value="{{ $item->url }}" placeholder="/p/slug or https://…">
+                                <input type="text" name="url" maxlength="255" value="{{ $item->url }}" placeholder="/p/slug, https://… or #anchor">
+                            </div>
+                            <div>
+                                <label>Parent</label>
+                                <select name="parent_id" @disabled($kids->has($item->id))>
+                                    <option value="">— top level —</option>
+                                    @foreach($roots as $r)
+                                        @continue($r->id === $item->id)
+                                        <option value="{{ $r->id }}" @selected((int) $item->parent_id === $r->id)>{{ $r->label }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                             <div>
                                 <label>New tab</label>
@@ -108,16 +140,24 @@
                 <label>{{ __('ui.pages') }}</label>
                 <select name="page_id">
                     <option value="">— {{ __('ui.link') }} URL —</option>
-                    @foreach($pages as $p)
-                        <option value="{{ $p->id }}">{{ $p->title }}</option>
-                    @endforeach
+                    {{ $pageOptions(old('page_id')) }}
                 </select>
                 @error('page_id')<span class="badge">{{ $message }}</span>@enderror
             </div>
             <div>
                 <label>{{ __('ui.link') }}</label>
-                <input type="text" name="url" maxlength="255" value="{{ old('url') }}" placeholder="/p/slug or https://…">
+                <input type="text" name="url" maxlength="255" value="{{ old('url') }}" placeholder="/p/slug, https://… or #anchor">
                 @error('url')<span class="badge">{{ $message }}</span>@enderror
+            </div>
+            <div>
+                <label>Parent</label>
+                <select name="parent_id">
+                    <option value="">— top level —</option>
+                    @foreach($roots as $r)
+                        <option value="{{ $r->id }}">{{ $r->label }}</option>
+                    @endforeach
+                </select>
+                @error('parent_id')<span class="badge">{{ $message }}</span>@enderror
             </div>
             <div>
                 <label>New tab</label>
@@ -127,7 +167,7 @@
                 <button class="btn btn-sm" type="submit">{{ __('ui.add_item') }}</button>
             </div>
         </div>
-        <p class="empty">Pick a page OR enter a URL.</p>
+        <p class="empty">Pick a page OR enter a URL (a web address, mailto:, tel:, a /path or a #anchor). Choose a parent to make a dropdown item.</p>
     </form>
 </div>
 @endforeach

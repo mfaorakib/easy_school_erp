@@ -3,8 +3,14 @@
     $settings = $builder->settings();
     $headerMenu = $builder->menu('header');
     $footerMenu = $builder->menu('footer');
-    $primary = $settings->primary_color ?: '#4f46e5';
-    $secondary = $settings->secondary_color ?: '#0ea5e9';
+    // Printed into a <style> block, so anything that is not a plain hex colour
+    // (a row saved before the settings form validated it) falls back to the default.
+    $hexOr = fn ($value, $default) => is_string($value) && preg_match('/^#(?:[0-9a-fA-F]{3}){1,2}$/', $value) ? $value : $default;
+    $primary = $hexOr($settings->primary_color, '#4f46e5');
+    $secondary = $hexOr($settings->secondary_color, '#0ea5e9');
+    // A page's own meta description wins; the site tagline is the fallback.
+    $metaDescription = ($meta ?? null) ?: $settings->tagline;
+    $safe = fn ($url) => \Modules\Builder\Support\SafeUrl::sanitize($url, '', \Modules\Builder\Support\SafeUrl::EMBED_SCHEMES, false);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ data_get(config('locales.available'), app()->getLocale().'.rtl', false) ? 'rtl' : 'ltr' }}">
@@ -12,7 +18,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? $settings->site_name }}</title>
-    @if($settings->tagline)<meta name="description" content="{{ $meta ?? $settings->tagline }}">@endif
+    @if($metaDescription)<meta name="description" content="{{ $metaDescription }}">@endif
+    @if($settings->favicon_path)<link rel="icon" href="{{ \Modules\Builder\Services\BuilderService::media($settings->favicon_path) }}">@endif
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <style>
         :root{
@@ -24,6 +31,9 @@
             --shadow-lg:0 30px 60px -20px rgba(2,6,23,.28);
         }
         *{box-sizing:border-box}
+        /* A long unbroken string (a URL, a name with no spaces) must wrap inside its box, not widen the page. */
+        h1,h2,h3,h4,p,li,a,blockquote,figcaption,small,.eyebrow,.card,.tcard,.price-card,.faq-item,.prose{overflow-wrap:anywhere}
+        .grid>*,.split>*,.contact-grid>*{min-width:0}
         html{scroll-behavior:smooth}
         body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Noto Sans Bengali','Noto Sans Arabic',sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
         a{color:inherit;text-decoration:none}
@@ -50,10 +60,15 @@
         .menu a{padding:.55rem .9rem;border-radius:10px;font-weight:600;font-size:.95rem;color:var(--ink);transition:background .15s,color .15s}
         .menu a:hover{background:var(--soft);color:var(--primary)}
         .nav .cta-login{margin-inline-start:.4rem}
+        .menu li{position:relative}
+        .menu .submenu{display:none;position:absolute;top:100%;inset-inline-start:0;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:.4rem;list-style:none;margin:0;z-index:60}
+        .menu .submenu a{display:block;padding:.5rem .8rem}
+        .menu li.has-sub:hover>.submenu,.menu li.has-sub:focus-within>.submenu{display:block}
         .burger{display:none;background:none;border:0;font-size:1.6rem;cursor:pointer;color:var(--ink)}
         @media(max-width:820px){
             .menu{display:none;position:absolute;top:72px;inset-inline:0;flex-direction:column;background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;gap:.2rem;align-items:stretch}
             .menu.open{display:flex}
+            .menu .submenu{display:block;position:static;border:0;box-shadow:none;padding:0 0 0 1rem;min-width:0;background:transparent}
             .burger{display:block}
         }
 
@@ -70,10 +85,11 @@
 
         /* Feature cards */
         .grid{display:grid;gap:24px}
-        .grid-3{grid-template-columns:repeat(3,1fr)}
-        .grid-4{grid-template-columns:repeat(4,1fr)}
-        @media(max-width:900px){.grid-3,.grid-4{grid-template-columns:repeat(2,1fr)}}
-        @media(max-width:560px){.grid-3,.grid-4{grid-template-columns:1fr}}
+        .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+        @media(max-width:900px){.grid-3,.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:560px){.grid-2,.grid-3,.grid-4{grid-template-columns:minmax(0,1fr)}}
         .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:30px;box-shadow:var(--shadow);transition:transform .18s ease,box-shadow .18s ease}
         .card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg)}
         .card .chip{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;font-size:1.6rem;background:color-mix(in srgb,var(--primary) 12%,#fff);margin-bottom:1rem}
@@ -225,6 +241,8 @@
         .contact-form input,.contact-form textarea{width:100%;padding:.7rem .9rem;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff}
         .contact-form input:focus,.contact-form textarea:focus{outline:none;border-color:var(--primary)}
         .form-ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;padding:.8rem 1rem;border-radius:12px;margin-bottom:1rem}
+        .form-err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:.8rem 1rem;border-radius:12px;margin-bottom:1rem;text-align:start}
+        .form-err ul{margin:0;padding-inline-start:1.1rem}
         .newsletter-form{display:flex;gap:.6rem;max-width:480px;margin:1.4rem auto 0}
         .newsletter-form input{flex:1;padding:.8rem 1rem;border:1px solid var(--line);border-radius:999px;font:inherit}
         @media(max-width:820px){.contact-grid{grid-template-columns:1fr;gap:28px}}
@@ -273,8 +291,23 @@
         </a>
         <button class="burger" onclick="document.getElementById('sitemenu').classList.toggle('open')" aria-label="Menu">☰</button>
         <ul class="menu" id="sitemenu">
-            @forelse($headerMenu as $item)
-                <li><a href="{{ $item->href() }}" @if($item->open_new_tab) target="_blank" @endif>{{ $item->label }}</a></li>
+            @php
+                // Items that lead nowhere (draft/deleted page, unusable url) are left out;
+                // a parent with no link of its own still shows if it has live sub-items.
+                $headerItems = $headerMenu->filter(fn ($i) => $i->isLinkable() || $i->children->contains(fn ($c) => $c->isLinkable()));
+            @endphp
+            @forelse($headerItems as $item)
+                @php $kids = $item->children->filter(fn ($c) => $c->isLinkable()); @endphp
+                <li{!! $kids->isNotEmpty() ? ' class="has-sub"' : '' !!}>
+                    <a href="{{ $item->isLinkable() ? $item->href() : '#' }}" @if($item->open_new_tab) target="_blank" rel="noopener" @endif>{{ $item->label }}</a>
+                    @if($kids->isNotEmpty())
+                        <ul class="submenu">
+                            @foreach($kids as $kid)
+                                <li><a href="{{ $kid->href() }}" @if($kid->open_new_tab) target="_blank" rel="noopener" @endif>{{ $kid->label }}</a></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </li>
             @empty
                 <li><a href="{{ url('/') }}">Home</a></li>
             @endforelse
@@ -294,16 +327,19 @@
                 <div class="brand" style="font-size:1.3rem;font-weight:800">{{ $settings->site_name }}</div>
                 <p style="max-width:340px">{{ $settings->footer_text ?: $settings->tagline }}</p>
                 <div class="social">
-                    @if($settings->facebook)<a href="{{ $settings->facebook }}" target="_blank" title="Facebook">f</a>@endif
-                    @if($settings->twitter)<a href="{{ $settings->twitter }}" target="_blank" title="Twitter">𝕏</a>@endif
-                    @if($settings->youtube)<a href="{{ $settings->youtube }}" target="_blank" title="YouTube">▶</a>@endif
-                    @if($settings->linkedin)<a href="{{ $settings->linkedin }}" target="_blank" title="LinkedIn">in</a>@endif
+                    @if($safe($settings->facebook))<a href="{{ $safe($settings->facebook) }}" target="_blank" rel="noopener noreferrer" title="Facebook">f</a>@endif
+                    @if($safe($settings->twitter))<a href="{{ $safe($settings->twitter) }}" target="_blank" rel="noopener noreferrer" title="Twitter">𝕏</a>@endif
+                    @if($safe($settings->youtube))<a href="{{ $safe($settings->youtube) }}" target="_blank" rel="noopener noreferrer" title="YouTube">▶</a>@endif
+                    @if($safe($settings->linkedin))<a href="{{ $safe($settings->linkedin) }}" target="_blank" rel="noopener noreferrer" title="LinkedIn">in</a>@endif
                 </div>
             </div>
             <div>
                 <h4>Links</h4>
-                @forelse($footerMenu as $item)
-                    <a href="{{ $item->href() }}" @if($item->open_new_tab) target="_blank" @endif>{{ $item->label }}</a>
+                @php
+                    $footerItems = $footerMenu->flatMap(fn ($i) => collect([$i])->merge($i->children))->filter(fn ($i) => $i->isLinkable());
+                @endphp
+                @forelse($footerItems as $item)
+                    <a href="{{ $item->href() }}" @if($item->open_new_tab) target="_blank" rel="noopener" @endif @if($item->parent_id) style="padding-inline-start:1rem" @endif>{{ $item->label }}</a>
                 @empty
                     <a href="{{ url('/') }}">Home</a>
                 @endforelse
@@ -311,7 +347,7 @@
             <div>
                 <h4>Contact</h4>
                 @if($settings->address)<a href="#">{{ $settings->address }}</a>@endif
-                @if($settings->phone)<a href="tel:{{ $settings->phone }}">{{ $settings->phone }}</a>@endif
+                @if($settings->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->phone) }}">{{ $settings->phone }}</a>@endif
                 @if($settings->email)<a href="mailto:{{ $settings->email }}">{{ $settings->email }}</a>@endif
             </div>
         </div>

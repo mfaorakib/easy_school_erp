@@ -9,11 +9,11 @@
         @csrf @if($page->exists) @method('PUT') @endif
         <div class="grid">
             <div style="grid-column:1/-1"><label>{{ __('ui.page_title') }} *</label>
-                <input name="title" type="text" maxlength="255" value="{{ old('title', $page->title) }}" required></div>
+                <input name="title" type="text" maxlength="200" value="{{ old('title', $page->title) }}" required></div>
 
             @if($page->exists)
             <div style="grid-column:1/-1"><label>{{ __('ui.slug') }}</label>
-                <input name="slug" type="text" value="{{ old('slug', $page->slug) }}">
+                <input name="slug" type="text" maxlength="150" value="{{ old('slug', $page->slug) }}">
                 <small>Leave blank to keep the current slug.</small></div>
             @endif
 

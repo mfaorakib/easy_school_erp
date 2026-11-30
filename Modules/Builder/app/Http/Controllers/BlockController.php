@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Builder\Models\CmsBlock;
 use Modules\Builder\Models\CmsPage;
 use Modules\Builder\Services\BuilderService;
+use Modules\Builder\Support\BlockData;
 use Modules\Builder\Support\BlockType;
 
 class BlockController extends Controller implements HasMiddleware
@@ -33,11 +35,7 @@ class BlockController extends Controller implements HasMiddleware
 
     public function store(Request $request, CmsPage $page, BuilderService $builder)
     {
-        $request->validate(['type' => ['required', 'string']]);
-
-        if (! BlockType::exists($request->type)) {
-            return redirect()->route('builder.blocks.index', $page)->with('status', 'Unknown block type.');
-        }
+        $request->validate(['type' => ['required', 'string', Rule::in(BlockType::keys())]]);
 
         $block = $builder->addBlock($page, $request->type);
 
@@ -47,22 +45,21 @@ class BlockController extends Controller implements HasMiddleware
 
     public function update(Request $request, CmsBlock $block, BuilderService $builder)
     {
-        $data = $request->input('data', []);
+        // The rules come from the block type's own field list, so a value of the
+        // wrong type (text sent as an array, a string where rows belong), an
+        // oversized one or an unsafe link is a 422 with a message, not a 500 -
+        // and not stored to break the public page later.
+        [$rules, $attributes] = BlockData::rules($block->type);
+        $validated = $request->validate($rules, [], $attributes);
 
-        // Collapse repeater rows that were left entirely blank.
-        foreach (BlockType::fields($block->type) as $field) {
-            if (($field['type'] ?? null) === 'repeater') {
-                $key = $field['key'];
-                $data[$key] = array_values(array_filter(
-                    $data[$key] ?? [],
-                    fn ($row) => collect($row)->filter(fn ($v) => $v !== null && $v !== '')->isNotEmpty()
-                ));
-            }
-        }
-
-        $settings = $request->input('settings', []);
-
-        $builder->updateBlock($block, $data, $request->boolean('is_visible'), $settings);
+        // Only touch the parts the request actually carries: one that merely
+        // flips visibility must not wipe the content.
+        $builder->updateBlock(
+            $block,
+            $request->has('data') ? ($validated['data'] ?? []) : null,
+            $request->boolean('is_visible'),
+            $request->has('settings') ? ($validated['settings'] ?? []) : null,
+        );
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['ok' => true]);
@@ -83,15 +80,21 @@ class BlockController extends Controller implements HasMiddleware
     /** Persist a new order from the drag-and-drop list. AJAX. */
     public function reorder(Request $request, CmsPage $page, BuilderService $builder)
     {
-        $ids = $request->input('order', []);
-        $builder->reorder($page, is_array($ids) ? $ids : []);
+        $data = $request->validate([
+            'order' => ['required', 'array', 'max:500'],
+            'order.*' => ['integer', 'min:1'],
+        ]);
+
+        $builder->reorder($page, $data['order']);
 
         return response()->json(['ok' => true]);
     }
 
     public function move(Request $request, CmsBlock $block, BuilderService $builder)
     {
-        $builder->moveBlock($block, $request->input('direction', 'up'));
+        $data = $request->validate(['direction' => ['required', Rule::in(['up', 'down'])]]);
+
+        $builder->moveBlock($block, $data['direction']);
 
         return redirect()->route('builder.blocks.index', $block->page);
     }

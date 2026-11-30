@@ -21,12 +21,13 @@
                 <td>{{ $m->name ?: '—' }}</td>
                 <td>{{ $m->email }}</td>
                 <td>
-                    <strong>{{ $m->subject ?: '—' }}</strong>
-                    @if($m->body)<div style="color:#64748b;font-size:.9rem">{{ \Illuminate\Support\Str::limit($m->body, 90) }}</div>@endif
+                    <a href="{{ route('builder.messages.show', $m) }}"><strong>{{ $m->subject ?: '—' }}</strong></a>
+                    @if($m->body)<div style="color:#64748b;font-size:.9rem;overflow-wrap:anywhere">{{ \Illuminate\Support\Str::limit($m->body, 90) }}</div>@endif
                 </td>
-                <td>{{ $m->created_at->format('d M Y') }}</td>
+                <td>{{ $m->created_at->format('d M Y, H:i') }}</td>
                 <td class="actions">
-                    <form method="POST" action="{{ route('builder.messages.destroy', $m) }}" onsubmit="return confirm('{{ __('ui.delete') }}?')">
+                    <a href="{{ route('builder.messages.show', $m) }}" class="btn btn-sm btn-ghost">View</a>
+                    <form method="POST" action="{{ route('builder.messages.destroy', $m) }}" style="display:inline" onsubmit="return confirm('{{ __('ui.delete') }}?')">
                         @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
                     </form>
                 </td>

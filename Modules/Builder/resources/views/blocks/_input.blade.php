@@ -1,6 +1,9 @@
 @php
-    /** @var array $field  keys: type,label,(options)  @var string $name  @var mixed $value */
+    /** @var array $field  keys: type,label,(options),(max)  @var string $name  @var mixed $value */
     $t = $field['type'] ?? 'text';
+    // Same limits the save request enforces (see BlockData), so the browser stops a too-long entry
+    // before it is refused as a 422.
+    $max = $field['max'] ?? ['text' => 500, 'icon' => 32, 'textarea' => 5000, 'image' => 2048, 'url' => 2048][$t] ?? 500;
 @endphp
 @if($t === 'toggle')
     <label class="tgl">
@@ -30,11 +33,12 @@
                     <span class="rte-sep"></span>
                     <button type="button" data-cmd="removeFormat" title="Clear formatting">✕ Clear</button>
                 </div>
+                {{-- $value was cleaned when it was read (BlockData), so this is safe to print as markup. --}}
                 <div class="rte-editor" contenteditable="true" data-placeholder="Write here…">{!! $value !!}</div>
                 <textarea name="{{ $name }}" class="rte-hidden" hidden>{{ $value }}</textarea>
             </div>
         @elseif($t === 'textarea')
-            <textarea name="{{ $name }}" rows="2">{{ $value }}</textarea>
+            <textarea name="{{ $name }}" rows="2" maxlength="{{ $max }}">{{ $value }}</textarea>
         @elseif($t === 'select')
             <select name="{{ $name }}">
                 @foreach($field['options'] as $ov => $ol)
@@ -42,11 +46,11 @@
                 @endforeach
             </select>
         @elseif($t === 'image')
-            <input name="{{ $name }}" value="{{ $value }}" placeholder="Image URL or storage path">
+            <input name="{{ $name }}" maxlength="{{ $max }}" value="{{ $value }}" placeholder="Image URL or storage path">
         @elseif($t === 'icon')
-            <input name="{{ $name }}" value="{{ $value }}" placeholder="😀" style="max-width:90px">
+            <input name="{{ $name }}" maxlength="{{ $max }}" value="{{ $value }}" placeholder="😀" style="max-width:90px">
         @else
-            <input name="{{ $name }}" value="{{ $value }}" @if($t === 'url') placeholder="https://…" @endif>
+            <input name="{{ $name }}" maxlength="{{ $max }}" value="{{ $value }}" @if($t === 'url') placeholder="{{ ($field['scheme'] ?? null) === 'web' ? 'https://…' : 'https://… or /page or #section' }}" @endif>
         @endif
     </div>
 @endif

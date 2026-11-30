@@ -30,12 +30,26 @@
                         <img src="{{ \Modules\Builder\Services\BuilderService::media($settings->logo_path) }}" alt="{{ __('ui.logo') }}" style="max-height:80px">
                     </div>
                 @endif
-                <input type="file" name="logo" accept="image/*">
+                @if($settings->logo_path)
+                    <label style="display:flex;align-items:center;gap:.4rem;margin:0 0 .5rem"><input type="checkbox" name="remove_logo" value="1"> Remove the current logo</label>
+                @endif
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/gif,image/webp">
                 @error('logo')<small style="color:#c00">{{ $message }}</small>@enderror
             </div>
             <div style="grid-column:1/-1">
-                <label>Footer text</label>
-                <textarea name="footer_text" rows="3" maxlength="500">{{ old('footer_text', $settings->footer_text) }}</textarea>
+                <label>Favicon <small>(the small icon in the browser tab; PNG or ICO, up to 512 KB)</small></label>
+                @if($settings->favicon_path)
+                    <div style="margin-bottom:.5rem;display:flex;align-items:center;gap:.6rem">
+                        <img src="{{ \Modules\Builder\Services\BuilderService::media($settings->favicon_path) }}" alt="Favicon" style="width:32px;height:32px">
+                        <label style="display:flex;align-items:center;gap:.4rem;margin:0"><input type="checkbox" name="remove_favicon" value="1"> Remove the current favicon</label>
+                    </div>
+                @endif
+                <input type="file" name="favicon" accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/gif,image/webp">
+                @error('favicon')<small style="color:#c00">{{ $message }}</small>@enderror
+            </div>
+            <div style="grid-column:1/-1">
+                <label>Footer text <small>(up to 255 characters)</small></label>
+                <textarea name="footer_text" rows="3" maxlength="255">{{ old('footer_text', $settings->footer_text) }}</textarea>
                 @error('footer_text')<small style="color:#c00">{{ $message }}</small>@enderror
             </div>
         </div>
@@ -83,22 +97,22 @@
         <div class="grid">
             <div>
                 <label>Facebook</label>
-                <input name="facebook" type="text" maxlength="255" value="{{ old('facebook', $settings->facebook) }}">
+                <input name="facebook" type="url" placeholder="https://…" maxlength="255" value="{{ old('facebook', $settings->facebook) }}">
                 @error('facebook')<small style="color:#c00">{{ $message }}</small>@enderror
             </div>
             <div>
                 <label>Twitter</label>
-                <input name="twitter" type="text" maxlength="255" value="{{ old('twitter', $settings->twitter) }}">
+                <input name="twitter" type="url" placeholder="https://…" maxlength="255" value="{{ old('twitter', $settings->twitter) }}">
                 @error('twitter')<small style="color:#c00">{{ $message }}</small>@enderror
             </div>
             <div>
                 <label>YouTube</label>
-                <input name="youtube" type="text" maxlength="255" value="{{ old('youtube', $settings->youtube) }}">
+                <input name="youtube" type="url" placeholder="https://…" maxlength="255" value="{{ old('youtube', $settings->youtube) }}">
                 @error('youtube')<small style="color:#c00">{{ $message }}</small>@enderror
             </div>
             <div>
                 <label>LinkedIn</label>
-                <input name="linkedin" type="text" maxlength="255" value="{{ old('linkedin', $settings->linkedin) }}">
+                <input name="linkedin" type="url" placeholder="https://…" maxlength="255" value="{{ old('linkedin', $settings->linkedin) }}">
                 @error('linkedin')<small style="color:#c00">{{ $message }}</small>@enderror
             </div>
         </div>
