@@ -30,9 +30,9 @@ class TableExporter
             $out = fopen('php://output', 'w');
             // UTF-8 BOM so Excel opens Bengali/Arabic text correctly instead of mangling it.
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, $headers);
+            fputcsv($out, array_map([$this, 'safeCell'], $headers));
             foreach ($rows as $row) {
-                fputcsv($out, $row);
+                fputcsv($out, array_map([$this, 'safeCell'], $row));
             }
             fclose($out);
         }, $filename, [
@@ -51,13 +51,13 @@ class TableExporter
 
         $html = '<html><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr>';
         foreach ($headers as $h) {
-            $html .= '<th>'.e($h).'</th>';
+            $html .= '<th>'.e($this->safeCell($h)).'</th>';
         }
         $html .= '</tr></thead><tbody>';
         foreach ($rows as $row) {
             $html .= '<tr>';
             foreach ($row as $cell) {
-                $html .= '<td>'.e((string) ($cell ?? '')).'</td>';
+                $html .= '<td>'.e($this->safeCell($cell)).'</td>';
             }
             $html .= '</tr>';
         }
@@ -111,5 +111,24 @@ class TableExporter
     private function slug(string $title): string
     {
         return Str::slug($title) ?: 'export';
+    }
+
+    /**
+     * A cell as text that a spreadsheet will show but never run.
+     *
+     * Excel and LibreOffice treat a cell starting with = + - @ (or a tab/CR) as a
+     * formula, so a student name, group or note typed as `=HYPERLINK(...)` would
+     * execute on whoever opens the export. A leading apostrophe makes it plain text.
+     * Real numbers (a negative balance, "+880...") are left alone.
+     */
+    private function safeCell(mixed $cell): string
+    {
+        $text = (string) ($cell ?? '');
+
+        if ($text !== '' && in_array($text[0], ['=', '+', '-', '@', '	', ''], true) && ! is_numeric($text)) {
+            return "'".$text;
+        }
+
+        return $text;
     }
 }

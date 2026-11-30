@@ -3,6 +3,7 @@
 namespace App\Core\Concerns;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Modules\Access\Models\ActivityLog;
 use Modules\Access\Support\ActivityLogger;
 
@@ -27,7 +28,7 @@ trait LogsActivity
         static::created(function (Model $model) {
             ActivityLogger::log(
                 static::activityAction('created'),
-                "Created {$model->activityNoun()} \"{$model->activityLabel()}\".",
+                "Created {$model->activityNoun()} \"{$model->activityLabelForLog()}\".",
                 $model
             );
         });
@@ -46,7 +47,7 @@ trait LogsActivity
 
             ActivityLogger::log(
                 static::activityAction('updated'),
-                "Updated {$model->activityNoun()} \"{$model->activityLabel()}\".",
+                "Updated {$model->activityNoun()} \"{$model->activityLabelForLog()}\".",
                 $model,
                 ['changes' => $changes]
             );
@@ -57,7 +58,7 @@ trait LogsActivity
 
             ActivityLogger::log(
                 static::activityAction($verb),
-                ($verb === 'trashed' ? 'Deleted ' : 'Permanently deleted ')."{$model->activityNoun()} \"{$model->activityLabel()}\".",
+                ($verb === 'trashed' ? 'Deleted ' : 'Permanently deleted ')."{$model->activityNoun()} \"{$model->activityLabelForLog()}\".",
                 $model
             );
         });
@@ -78,6 +79,16 @@ trait LogsActivity
     public function activityNoun(): string
     {
         return str_replace('_', ' ', static::activitySlug());
+    }
+
+    /**
+     * The label as it goes into the log's description (a 255-character column). A long
+     * title or name used to overflow it, so the save that triggered the log failed with
+     * a 500 AFTER the record was written, and the retry created a duplicate.
+     */
+    public function activityLabelForLog(): string
+    {
+        return Str::limit($this->activityLabel(), 150, '…');
     }
 
     /** Override on the model for a more specific label. */
