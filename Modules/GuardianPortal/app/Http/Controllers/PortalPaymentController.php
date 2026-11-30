@@ -5,10 +5,12 @@ namespace Modules\GuardianPortal\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Modules\Fees\Exceptions\OverpaymentException;
 use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeePayment;
 use Modules\Fees\Models\FeePaymentIntent;
 use Modules\Fees\Services\FeePaymentIntentService;
+use Modules\Fees\Services\FeeService;
 use Modules\GuardianPortal\Services\GuardianPortalService;
 use Modules\Settings\Models\PaymentMethod;
 
@@ -25,6 +27,7 @@ class PortalPaymentController extends Controller
     public function __construct(
         private readonly GuardianPortalService $portal,
         private readonly FeePaymentIntentService $intents,
+        private readonly FeeService $fees,
     ) {}
 
     public function start(Request $request)
@@ -32,7 +35,10 @@ class PortalPaymentController extends Controller
         $data = $request->validate([
             'fee_assignment_id' => ['required', 'integer', 'exists:fee_assignments,id'],
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            // Optional: the page posts the amount in a hidden field, which a
+            // guardian can edit. It is only ever treated as a request to pay
+            // *less* than the balance; the server decides the ceiling.
+            'amount' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
         $assignment = FeeAssignment::findOrFail($data['fee_assignment_id']);
@@ -41,10 +47,15 @@ class PortalPaymentController extends Controller
 
         $method = PaymentMethod::findOrFail($data['payment_method_id']);
 
+        $due = (float) $this->fees->balance($assignment)['due'];
+        $amount = isset($data['amount']) ? (float) $data['amount'] : $due;
+
         // A misconfigured/placeholder gateway (e.g. test keys not yet replaced with real
         // ones) must never crash the guardian's browser with a raw error page.
         try {
-            $result = $this->intents->start($assignment, $method, (float) $data['amount'], $request->user());
+            $result = $this->intents->start($assignment, $method, $amount, $request->user());
+        } catch (OverpaymentException $e) {
+            return redirect()->route('portal.children.show', $assignment->student_id)->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             Log::error('Payment checkout failed to start', ['method' => $method->name, 'error' => $e->getMessage()]);
 

@@ -5,10 +5,13 @@ use Modules\GuardianPortal\Http\Controllers\PortalAttendanceController;
 use Modules\GuardianPortal\Http\Controllers\PortalDashboardController;
 use Modules\GuardianPortal\Http\Controllers\PortalDocumentController;
 use Modules\GuardianPortal\Http\Controllers\PortalExamController;
+use Modules\GuardianPortal\Http\Controllers\PortalHomeworkController;
 use Modules\GuardianPortal\Http\Controllers\PortalLeaveController;
+use Modules\GuardianPortal\Http\Controllers\PortalLessonController;
 use Modules\GuardianPortal\Http\Controllers\PortalNoticeController;
 use Modules\GuardianPortal\Http\Controllers\PortalPaymentController;
 use Modules\GuardianPortal\Http\Controllers\PortalResultController;
+use Modules\GuardianPortal\Http\Controllers\PortalRoutineController;
 
 /*
  * Guardian + student portal. role:parent|student means a staff/admin account
@@ -44,6 +47,11 @@ Route::middleware(['auth', 'role:parent|student'])->prefix('portal')->name('port
 
     // Published exam results (GPA, grade, pass/fail per exam) for one child
     Route::get('children/{student}/results', [PortalResultController::class, 'index'])->name('children.results');
+
+    // What the school has set for this child's class: homework, lesson plans, weekly routine
+    Route::get('children/{student}/homework', [PortalHomeworkController::class, 'index'])->name('children.homework');
+    Route::get('children/{student}/lessons', [PortalLessonController::class, 'index'])->name('children.lessons');
+    Route::get('children/{student}/routine', [PortalRoutineController::class, 'index'])->name('children.routine');
 
     // Notices relevant to this session's role (parent/student), portal-themed
     Route::get('notices', [PortalNoticeController::class, 'index'])->name('notices.index');

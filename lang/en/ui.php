@@ -951,4 +951,5 @@ return [
     'licence_not_purchased_hint' => 'Not bought — its menu is hidden.',
     'licence_question_bank_blurb' => 'Build written question papers: chapters, a question bank, AI generation from a PDF, and printable papers.',
     'licence_biometric_blurb' => 'Fingerprint devices: enrol students and staff, sync punches, and turn them into attendance.',
+    'submit_by' => 'Submit by',
 ];

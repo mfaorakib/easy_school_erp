@@ -165,6 +165,9 @@
         <a href="{{ route('portal.dashboard') }}" class="{{ request()->routeIs('portal.dashboard') || request()->routeIs('portal.children.*') ? 'active' : '' }}">{{ __('ui.dashboard') }}</a>
         <a href="{{ route('portal.payments.index') }}" class="{{ request()->routeIs('portal.payments.*') ? 'active' : '' }}">{{ __('ui.payment_history') }}</a>
         <a href="{{ route('portal.notices.index') }}" class="{{ request()->routeIs('portal.notices.*') ? 'active' : '' }}">{{ __('ui.notices') }}</a>
+        @can('online_exam.take')
+            <a href="{{ route('onlineexam.student.index') }}" class="{{ request()->routeIs('onlineexam.student.*') ? 'active' : '' }}">{{ __('ui.my_exams') }}</a>
+        @endcan
     </div>
 </nav>
 <main class="content">
