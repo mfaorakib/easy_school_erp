@@ -2,6 +2,7 @@
 
 namespace Modules\Behaviour\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -59,8 +60,9 @@ class BehaviourTypeController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'title' => ['required', 'string', 'max:150'],
-            'point' => ['required', 'numeric'],
+            'title' => ['required', 'string', 'max:150',
+                new UniqueScoped(BehaviourType::class, 'title', $request->route('type')?->id, 'A behaviour type with this title already exists.')],
+            'point' => ['required', 'numeric', 'between:-1000,1000'],
         ]);
     }
 }
