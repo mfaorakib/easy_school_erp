@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Http\Controllers;
 
+use App\Core\Rules\UniqueScoped;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -66,7 +67,8 @@ class ItemController extends Controller implements HasMiddleware
     private function validated(Request $request): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:200'],
+            'name' => ['required', 'string', 'max:200',
+                new UniqueScoped(Item::class, 'name', $request->route('item')?->id, 'An item with this name already exists.')],
             'item_category_id' => ['nullable', 'exists:item_categories,id'],
             'unit' => ['nullable', 'string', 'max:30'],
             'description' => ['nullable', 'string', 'max:255'],
