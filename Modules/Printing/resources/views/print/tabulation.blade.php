@@ -37,7 +37,7 @@
                     <td>{{ $row['roll'] }}</td>
                     <td class="name">{{ optional($row['student'])->full_name }}</td>
                     @foreach($data['subjects'] as $sc)<td>{{ $row['cells'][$sc->subject_id] ?? '—' }}</td>@endforeach
-                    <td class="tot">{{ $row['total'] !== null ? (int) $row['total'] : '—' }}</td>
+                    <td class="tot">{{ $row['total'] !== null ? (0 + $row['total']) : '—' }}</td>
                     <td>{{ $row['gpa'] !== null ? number_format($row['gpa'], 2) : '—' }}</td>
                     <td>{{ $row['grade'] }}</td>
                     <td>{{ $row['position'] ?: '—' }}</td>

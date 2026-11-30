@@ -43,7 +43,7 @@
             @forelse($data['terms'] as $t)
                 <tr>
                     <td class="ex">{{ $t['exam'] }}</td>
-                    <td>{{ (int) $t['total'] }}</td>
+                    <td>{{ (0 + $t['total']) }}</td>
                     <td>{{ (int) $t['full'] }}</td>
                     <td>{{ number_format($t['gpa'], 2) }}</td>
                     <td>{{ $t['grade'] ?: '—' }}</td>

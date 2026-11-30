@@ -51,7 +51,7 @@
                     <td class="subj">{{ $row['subject'] }}</td>
                     <td>{{ (int) $row['full'] }}</td>
                     <td>{{ (int) $row['pass'] }}</td>
-                    <td>{{ $row['obtained'] === null ? 'Abs' : (int) $row['obtained'] }}</td>
+                    <td>{{ $row['obtained'] === null ? 'Abs' : (0 + $row['obtained']) }}</td>
                     <td>{{ $row['grade'] }}</td>
                     <td class="{{ $row['is_pass'] ? '' : 'fail' }}">{{ $row['is_pass'] ? 'Pass' : 'Fail' }}</td>
                 </tr>
@@ -59,7 +59,7 @@
             </tbody>
         </table>
         <div class="summary">
-            <div class="b"><b>{{ $r ? (int) $r->total_marks : '—' }}</b><small>Total</small></div>
+            <div class="b"><b>{{ $r ? (0 + $r->total_marks) : '—' }}</b><small>Total</small></div>
             <div class="b"><b>{{ $r ? number_format((float) $r->gpa, 2) : '—' }}</b><small>GPA</small></div>
             <div class="b"><b>{{ $r->grade ?? '—' }}</b><small>Grade</small></div>
             <div class="b"><b>{{ $r && $r->position ? $r->position : '—' }}</b><small>Position</small></div>
