@@ -5,10 +5,11 @@ namespace Modules\Lesson\Models;
 use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LessonTopic extends Model
 {
-    use LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = ['lesson_id', 'title', 'is_complete', 'completed_on', 'position'];
 

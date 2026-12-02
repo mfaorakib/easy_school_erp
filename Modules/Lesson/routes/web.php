@@ -6,12 +6,14 @@ use Modules\Lesson\Http\Controllers\OverviewController;
 use Modules\Lesson\Http\Controllers\TopicController;
 
 Route::middleware('auth')->prefix('lesson')->name('lesson.')->group(function () {
-    Route::resource('lessons', LessonController::class)->except('show')->parameters(['lessons' => 'lesson']);
+    Route::trashRoutes('lessons', LessonController::class, 'lessons');
+    Route::resource('lessons', LessonController::class)->parameters(['lessons' => 'lesson']);
 
-    Route::get('topics', [TopicController::class, 'index'])->name('topics.index');
-    Route::post('topics', [TopicController::class, 'store'])->name('topics.store');
+    // Topics hang under a lesson: `topics/create?lesson_id=` replaces the old inline form (which
+    // 404'd as a page of its own); toggle marks a topic done/undone.
+    Route::trashRoutes('topics', TopicController::class, 'topics');
     Route::post('topics/{topic}/toggle', [TopicController::class, 'toggle'])->name('topics.toggle');
-    Route::delete('topics/{topic}', [TopicController::class, 'destroy'])->name('topics.destroy');
+    Route::resource('topics', TopicController::class)->parameters(['topics' => 'topic']);
 
     Route::get('overview', [OverviewController::class, 'index'])->name('overview.index');
 });

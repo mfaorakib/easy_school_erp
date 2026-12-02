@@ -11,10 +11,11 @@ use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
 use Modules\HumanResource\Models\Staff;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Lesson extends Model
 {
-    use BelongsToAcademicYear, LogsActivity;
+    use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'class_id', 'section_id', 'subject_id', 'teacher_id', 'title',
@@ -48,14 +49,20 @@ class Lesson extends Model
         return $this->hasMany(LessonTopic::class)->orderBy('position')->orderBy('id');
     }
 
-    /** Completion percentage from its topics (0 when it has none). */
+    /**
+     * Completion percentage from its topics (0 when it has none). Uses the `topics_count` /
+     * `completed_count` columns when the query loaded them, so a list of lessons does not run
+     * two queries per row.
+     */
     public function progress(): int
     {
-        $total = $this->topics()->count();
+        $total = $this->getAttribute('topics_count') ?? $this->topics()->count();
         if ($total === 0) {
             return 0;
         }
 
-        return (int) round($this->topics()->where('is_complete', true)->count() / $total * 100);
+        $done = $this->getAttribute('completed_count') ?? $this->topics()->where('is_complete', true)->count();
+
+        return (int) round($done / $total * 100);
     }
 }
