@@ -6,7 +6,7 @@
         ['key' => 'absent',  'value' => $staffAttendance['absent'],  'color' => '--danger',  'label' => __('ui.absent')],
     ];
 @endphp
-<div class="widget">
+<div class="widget" data-widget="staff-attendance">
   <div class="widget-title">
      <span>{{ __('ui.staff_attendance_today') }}</span>
      @can('attendance.staff.view')

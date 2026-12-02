@@ -1,4 +1,4 @@
-<div class="widget">
+<div class="widget" data-widget="attendance-trend">
     <div class="widget-title">
         <span>{{ __('ui.attendance_trend') }}</span>
         <div class="period-toggle" id="attendanceTrendPeriod">

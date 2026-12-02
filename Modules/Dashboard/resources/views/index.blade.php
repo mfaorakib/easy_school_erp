@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', 'Dashboard')
+@section('title', __('ui.dashboard'))
 
 @push('scripts')
     <script>
@@ -21,8 +21,8 @@
         padding:.5rem .85rem;font-size:.85rem;font-weight:600;text-decoration:none;transition:background .15s}
     .qbtn:hover{background:rgba(255,255,255,.28)}
 
-    .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:1.1rem}
-    @media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+    /* Tiles are permission-gated, so the row flows with however many are shown. */
+    .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.1rem}
     @media(max-width:620px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
     .kpi{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.2rem;
         box-shadow:0 8px 22px -16px rgba(2,6,23,.5)}
@@ -31,9 +31,12 @@
     .kpi .l{font-size:.78rem;color:var(--muted);margin-top:.25rem}
 
     .dash-grid{display:grid;gap:1rem;margin-bottom:1rem}
-    .dash-2{grid-template-columns:1.6fr 1fr}
     .dash-11{grid-template-columns:1fr 1fr}
-    @media(max-width:900px){.dash-2,.dash-11{grid-template-columns:1fr}}
+    @media(max-width:900px){.dash-11{grid-template-columns:1fr}}
+    /* The chart widgets flow in one grid: each is permission-gated, so a hidden one must not leave a gap. */
+    .dash-auto{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
+    @media(min-width:1100px){.dash-auto .widget.is-wide{grid-column:span 2}}
+    .dash-auto .widget{min-width:0}
     .widget{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.15rem 1.25rem}
     .widget-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 .85rem;font-size:1rem}
     .widget-title a{font-size:.78rem;color:var(--primary);text-decoration:none;font-weight:600}
@@ -64,10 +67,25 @@
     .todo-list{list-style:none;margin:.4rem 0 0;padding:0}
     .todo-list li{display:flex;align-items:center;gap:.55rem;padding:.4rem 0;border-bottom:1px solid var(--border)}
     .todo-list li:last-child{border-bottom:0}
-    .todo-list li.done label{text-decoration:line-through;color:var(--muted)}
+    .todo-list li.done .es-check span{text-decoration:line-through;color:var(--muted)}
     .todo-list li form{display:inline;margin:0}
-    .todo-list li label{flex:1;font-size:.9rem;cursor:default}
+    .todo-list li form.todo-toggle{flex:1;min-width:0}
+    .todo-list .es-field{margin:0}
+    .todo-add{display:flex;gap:.5rem;align-items:flex-start}
+    .todo-add .es-field{flex:1;min-width:0;margin:0}
     .dash-empty{color:var(--muted);font-size:.85rem;padding:.6rem 0}
+
+    /* Phones: every control is at least 44px to tap (QA M-12). */
+    @media(max-width:900px){
+        .dash-hello{padding:1rem}
+        .qbtn{min-height:44px;display:inline-flex;align-items:center}
+        .period-toggle button{min-height:44px;padding:0 .9rem;font-size:.8rem}
+        .widget-title{gap:.5rem}
+        .widget-title a{display:inline-flex;align-items:center;min-height:44px;padding:0 .35rem}
+        .feed li a{display:inline-flex;align-items:center;min-height:44px}
+        .todo-list li{min-height:44px}
+        .todo-add .btn{min-width:44px;justify-content:center}
+    }
 </style>
 
 @php $hour = (int) now()->format('G'); $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening'); @endphp
@@ -89,39 +107,34 @@
 @include('dashboard::partials.kpis')
 
 <div id="dashboardCharts">
-    @if($viewMode === 'admin')
-        <div class="dash-grid dash-2">
+    {{-- Every widget below is shown only to someone who may open the page it summarises (QA M-13).
+         A teacher-only user additionally gets figures for their own classes, never school-wide ones. --}}
+    <div class="dash-grid dash-auto">
+        @if($see['finance'])
             @include('dashboard::partials.finance')
+        @endif
+        @if($see['attendance'])
             @include('dashboard::partials.attendance')
-        </div>
-
-        <div class="dash-grid dash-11">
+        @endif
+        @if($see['students'])
             @include('dashboard::partials.students-by-class')
+        @endif
+        @if($see['attendance'])
             @include('dashboard::partials.attendance-trend')
-        </div>
-
-        <div class="dash-grid dash-11">
+        @endif
+        @if($see['fees'])
             @include('dashboard::partials.fee-trend')
+        @endif
+        @if($see['staffAttendance'])
             @include('dashboard::partials.staff-attendance')
-        </div>
-
-        <div class="dash-grid dash-11">
+        @endif
+        @if($see['exams'])
             @include('dashboard::partials.exam-results')
+        @endif
+        @if($see['fees'])
             @include('dashboard::partials.fee-due')
-        </div>
-    @else
-        {{-- Teacher-only view: scoped to their own classes, no school-wide
-             finance/payroll figures they have no reason to see. --}}
-        <div class="dash-grid dash-2">
-            @include('dashboard::partials.attendance')
-            @include('dashboard::partials.exam-results')
-        </div>
-
-        <div class="dash-grid dash-11">
-            @include('dashboard::partials.students-by-class')
-            @include('dashboard::partials.attendance-trend')
-        </div>
-    @endif
+        @endif
+    </div>
 </div>
 
 <div class="dash-grid dash-11">

@@ -1,29 +1,22 @@
+{{-- Each tile is shown only to someone who may open the page behind it (QA M-13). --}}
+@php
+    $__tiles = collect([
+        ['perm' => 'students', 'key' => 'students', 'icon' => 'fa-graduation-cap', 'bg' => '#eef2ff', 'fg' => '#4f46e5', 'label' => __('ui.total_students')],
+        ['perm' => 'staff', 'key' => 'teachers', 'icon' => 'fa-chalkboard-user', 'bg' => '#ecfeff', 'fg' => '#0891b2', 'label' => __('ui.total_teachers')],
+        ['perm' => 'staff', 'key' => 'staff', 'icon' => 'fa-briefcase', 'bg' => '#f0fdf4', 'fg' => '#16a34a', 'label' => __('ui.total_staff')],
+        ['perm' => 'students', 'key' => 'guardians', 'icon' => 'fa-people-roof', 'bg' => '#fff7ed', 'fg' => '#ea580c', 'label' => __('ui.total_guardians')],
+        ['perm' => 'classes', 'key' => 'classes', 'icon' => 'fa-chalkboard', 'bg' => '#fdf2f8', 'fg' => '#db2777', 'label' => __('ui.total_classes')],
+    ])->filter(fn ($t) => ! empty($see[$t['perm']]));
+@endphp
+@if($__tiles->isNotEmpty())
 <div class="kpi-row">
-    <div class="kpi">
-        <div class="ic" style="background:#eef2ff;color:#4f46e5"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></div>
-        <div class="n" data-count="{{ (int) $kpis['students'] }}">{{ number_format($kpis['students']) }}</div>
-        <div class="l">{{ __('ui.total_students') }}</div>
+    @foreach($__tiles as $t)
+    <div class="kpi" data-kpi="{{ $t['key'] }}">
+        <div class="ic" style="background:{{ $t['bg'] }};color:{{ $t['fg'] }}"><i class="fa-solid {{ $t['icon'] }}" aria-hidden="true"></i></div>
+        <div class="n" data-count="{{ (int) $kpis[$t['key']] }}">{{ number_format($kpis[$t['key']]) }}</div>
+        <div class="l">{{ $t['label'] }}</div>
     </div>
-    <div class="kpi">
-        <div class="ic" style="background:#ecfeff;color:#0891b2"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i></div>
-        <div class="n" data-count="{{ (int) $kpis['teachers'] }}">{{ number_format($kpis['teachers']) }}</div>
-        <div class="l">{{ __('ui.total_teachers') }}</div>
-    </div>
-    <div class="kpi">
-        <div class="ic" style="background:#f0fdf4;color:#16a34a"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></div>
-        <div class="n" data-count="{{ (int) $kpis['staff'] }}">{{ number_format($kpis['staff']) }}</div>
-        <div class="l">{{ __('ui.total_staff') }}</div>
-    </div>
-    <div class="kpi">
-        <div class="ic" style="background:#fff7ed;color:#ea580c"><i class="fa-solid fa-people-roof" aria-hidden="true"></i></div>
-        <div class="n" data-count="{{ (int) $kpis['guardians'] }}">{{ number_format($kpis['guardians']) }}</div>
-        <div class="l">{{ __('ui.total_guardians') }}</div>
-    </div>
-    <div class="kpi">
-        <div class="ic" style="background:#fdf2f8;color:#db2777"><i class="fa-solid fa-chalkboard" aria-hidden="true"></i></div>
-        <div class="n" data-count="{{ (int) $kpis['classes'] }}">{{ number_format($kpis['classes']) }}</div>
-        <div class="l">{{ __('ui.total_classes') }}</div>
-    </div>
+    @endforeach
 </div>
 <script>
 (function(){
@@ -54,3 +47,4 @@
     });
 })();
 </script>
+@endif

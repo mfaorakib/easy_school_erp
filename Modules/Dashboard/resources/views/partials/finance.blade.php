@@ -1,4 +1,4 @@
-<div class="widget">
+<div class="widget is-wide" data-widget="finance">
   <div class="widget-title">
      <span>{{ __('ui.income_expense') }}</span>
      <div style="display:flex;align-items:center;gap:.6rem">

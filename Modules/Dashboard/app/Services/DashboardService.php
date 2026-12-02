@@ -2,6 +2,7 @@
 
 namespace Modules\Dashboard\Services;
 
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -342,9 +343,12 @@ class DashboardService
         });
     }
 
-    public function notices(int $limit = 5): Collection
+    /** @param  string|null  $role  narrow to the notices addressed to this role (null = every notice, for a super admin). */
+    public function notices(int $limit = 5, ?string $role = null): Collection
     {
-        return Notice::published()->latest('notice_date')->latest('id')->take($limit)->get();
+        return Notice::published()
+            ->when($role !== null, fn ($q) => $q->forRole($role))
+            ->latest('notice_date')->latest('id')->take($limit)->get();
     }
 
     public function upcomingEvents(int $limit = 5): Collection
@@ -353,30 +357,39 @@ class DashboardService
     }
 
     /**
-     * A merged recent-activity feed from a few modules.
+     * A merged recent-activity feed from a few modules. Each source is included only when $user may
+     * open the matching module (front office, fees) — the feed named people and amounts to anyone
+     * with dashboard access. A null $user means "no filtering" (tests, internal use).
      *
      * @return array<int,array{icon:string,text:string,time:?Carbon,url?:string,can?:string}>
      */
-    public function recentActivity(int $limit = 6): array
+    public function recentActivity(int $limit = 6, ?User $user = null): array
     {
         $items = collect();
+        $may = fn (string $permission) => $user === null || $user->can($permission);
 
-        foreach (AdmissionEnquiry::latest('id')->take(4)->get() as $e) {
-            $items->push(['icon' => 'fa-solid fa-pen-to-square', 'text' => 'Admission enquiry — '.$e->name, 'time' => $e->created_at]);
-        }
-        foreach (FeePayment::with('assignment.student')->latest('id')->take(4)->get() as $p) {
-            $student = optional($p->assignment)->student;
-            $name = optional($student)->full_name ?? 'a student';
-            $item = ['icon' => 'fa-solid fa-sack-dollar', 'text' => 'Fee payment '.number_format((float) $p->amount, 0).' — '.$name, 'time' => $p->created_at];
-            if ($student) {
-                $item['url'] = route('academic.students.show', $student->id);
-                // The feed is built for everyone; the view only links it for someone who can open it.
-                $item['can'] = 'students.view';
+        if ($may('front_office.view')) {
+            foreach (AdmissionEnquiry::latest('id')->take(4)->get() as $e) {
+                $items->push(['icon' => 'fa-solid fa-pen-to-square', 'text' => 'Admission enquiry — '.$e->name, 'time' => $e->created_at]);
             }
-            $items->push($item);
         }
-        foreach (Complaint::latest('id')->take(3)->get() as $c) {
-            $items->push(['icon' => 'fa-solid fa-triangle-exclamation', 'text' => 'Complaint — '.$c->complainant_name, 'time' => $c->created_at]);
+        if ($may('fees.view')) {
+            foreach (FeePayment::with('assignment.student')->latest('id')->take(4)->get() as $p) {
+                $student = optional($p->assignment)->student;
+                $name = optional($student)->full_name ?? 'a student';
+                $item = ['icon' => 'fa-solid fa-sack-dollar', 'text' => 'Fee payment '.number_format((float) $p->amount, 0).' — '.$name, 'time' => $p->created_at];
+                if ($student) {
+                    $item['url'] = route('academic.students.show', $student->id);
+                    // The feed is built for everyone; the view only links it for someone who can open it.
+                    $item['can'] = 'students.view';
+                }
+                $items->push($item);
+            }
+        }
+        if ($may('front_office.view')) {
+            foreach (Complaint::latest('id')->take(3)->get() as $c) {
+                $items->push(['icon' => 'fa-solid fa-triangle-exclamation', 'text' => 'Complaint — '.$c->complainant_name, 'time' => $c->created_at]);
+            }
         }
 
         return $items->sortByDesc('time')->take($limit)->values()->all();

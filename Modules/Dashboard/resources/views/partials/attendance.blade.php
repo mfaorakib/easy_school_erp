@@ -6,7 +6,7 @@
         ['key' => 'absent',  'value' => $attendance['absent'],  'color' => '--danger',  'label' => __('ui.absent')],
     ];
 @endphp
-<div class="widget">
+<div class="widget" data-widget="attendance">
   <div class="widget-title"><span>{{ __('ui.todays_attendance') }}</span></div>
   @if($attendance['total'] > 0)
      <div class="donut-canvas-wrap">

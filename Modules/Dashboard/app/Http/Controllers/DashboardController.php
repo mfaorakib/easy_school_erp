@@ -35,22 +35,51 @@ class DashboardController extends Controller implements HasMiddleware
         $isTeacherOnly = $this->isTeacherOnly($user);
         $classIds = $isTeacherOnly ? $this->teacherClassIds($user, $dashboard, $staffPortal) : [];
 
+        // M-13: what the dashboard computes AND shows follows what the user may open. A
+        // receptionist without students.view used to see the student/teacher/staff/guardian
+        // counts, a driver the school's bank balance. The charts' data is only fetched when it will be shown.
+        $see = $this->visibility($user);
+        $role = $user->getRoleNames()->first() ?? 'all';
+
         return view('dashboard::index', [
             'viewMode' => $isTeacherOnly ? 'teacher' : 'admin',
+            'see' => $see,
             'kpis' => $dashboard->kpis(),
-            'finance' => $dashboard->finance(),
-            'attendance' => $dashboard->attendanceToday($classIds),
-            'staffAttendance' => $dashboard->staffAttendanceToday(),
-            'attendanceTrend' => $dashboard->attendanceTrend(7, $classIds),
-            'feeCollectionTrend' => $dashboard->feeCollectionTrend(),
-            'studentsByClass' => $dashboard->studentsByClass($classIds),
-            'examResults' => $dashboard->examResultDistribution(null, $classIds),
-            'feeDueStatus' => $dashboard->feeDueStatus($classIds),
-            'notices' => $dashboard->notices(),
+            'finance' => $see['finance'] ? $dashboard->finance() : null,
+            'attendance' => $see['attendance'] ? $dashboard->attendanceToday($classIds) : null,
+            'staffAttendance' => $see['staffAttendance'] ? $dashboard->staffAttendanceToday() : null,
+            'attendanceTrend' => $see['attendance'] ? $dashboard->attendanceTrend(7, $classIds) : null,
+            'feeCollectionTrend' => $see['fees'] ? $dashboard->feeCollectionTrend() : null,
+            'studentsByClass' => $see['students'] ? $dashboard->studentsByClass($classIds) : null,
+            'examResults' => $see['exams'] ? $dashboard->examResultDistribution(null, $classIds) : null,
+            'feeDueStatus' => $see['fees'] ? $dashboard->feeDueStatus($classIds) : null,
+            'notices' => $dashboard->notices(5, $user->hasRole(Role::SuperAdmin->value) ? null : $role),
             'events' => $dashboard->upcomingEvents(),
-            'activity' => $dashboard->recentActivity(),
+            'activity' => $dashboard->recentActivity(6, $user),
             'todos' => Todo::forUser(auth()->id())->get(),
         ]);
+    }
+
+    /**
+     * Which dashboard sections the user may see, by the permission of the page each one summarises.
+     * One place, so the view, the data and the JSON widget endpoint can never disagree.
+     *
+     * @return array<string,bool>
+     */
+    private function visibility(?User $user): array
+    {
+        $can = fn (string ...$p) => $user && $user->canAny($p);
+
+        return [
+            'students' => $can('students.view'),
+            'staff' => $can('hr.view'),
+            'classes' => $can('academic.view'),
+            'finance' => $can('accounting.view'),
+            'fees' => $can('fees.view'),
+            'attendance' => $can('attendance.student.view'),
+            'staffAttendance' => $can('attendance.staff.view'),
+            'exams' => $can('examination.results.view'),
+        ];
     }
 
     /**
@@ -64,6 +93,14 @@ class DashboardController extends Controller implements HasMiddleware
         $request->validate(['widget' => ['required', 'in:finance,attendance-trend,fee-trend']]);
 
         $user = auth()->user();
+
+        // The chart's data is as private as the chart itself.
+        $see = $this->visibility($user);
+        abort_unless(match ($request->string('widget')->toString()) {
+            'finance' => $see['finance'],
+            'attendance-trend' => $see['attendance'],
+            'fee-trend' => $see['fees'],
+        }, 403);
         $classIds = $this->isTeacherOnly($user) ? $this->teacherClassIds($user, $dashboard, $staffPortal) : [];
 
         return match ($request->string('widget')->toString()) {

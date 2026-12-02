@@ -1,5 +1,5 @@
 @php $rows = $studentsByClass ?? []; @endphp
-<div class="widget">
+<div class="widget" data-widget="students-by-class">
     <div class="widget-title"><span>{{ __('ui.students_by_class') }}</span></div>
     @if(empty($rows))
         <p class="dash-empty">{{ __('ui.no_classes_yet') }}</p>

@@ -6,7 +6,7 @@
     ];
     $totalAssignments = $feeDueStatus['paid'] + $feeDueStatus['partial'] + $feeDueStatus['unpaid'];
 @endphp
-<div class="widget">
+<div class="widget" data-widget="fee-due">
   <div class="widget-title">
      <span>{{ __('ui.fee_due_status') }}</span>
      <a href="{{ route('reports.fees.due') }}">{{ __('ui.view_all') }}</a>

@@ -1,4 +1,4 @@
-<div class="widget">
+<div class="widget" data-widget="exam-results">
   <div class="widget-title">
      <span>{{ __('ui.exam_result_distribution') }}</span>
      @can('examination.results.view')

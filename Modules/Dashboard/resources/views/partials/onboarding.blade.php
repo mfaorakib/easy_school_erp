@@ -1,13 +1,15 @@
+{{-- Set-up checklist: a step is offered only to someone who may actually perform it (it was a 403 otherwise). --}}
 @php
-    $__steps = [
-        ['done' => $kpis['classes'] > 0, 'label' => __('ui.onboarding_step_class'), 'url' => route('academic.classes.create')],
-        ['done' => \Modules\AcademicCore\Models\Section::count() > 0, 'label' => __('ui.onboarding_step_section'), 'url' => route('academic.sections.create')],
-        ['done' => \Modules\AcademicCore\Models\Subject::count() > 0, 'label' => __('ui.onboarding_step_subject'), 'url' => route('academic.subjects.create')],
-        ['done' => $kpis['students'] > 0, 'label' => __('ui.onboarding_step_student'), 'url' => route('academic.students.create')],
-    ];
+    $__u = auth()->user();
+    $__steps = collect([
+        ['perm' => 'academic.create', 'done' => $kpis['classes'] > 0, 'label' => __('ui.onboarding_step_class'), 'url' => route('academic.classes.create')],
+        ['perm' => 'academic.create', 'done' => \Modules\AcademicCore\Models\Section::count() > 0, 'label' => __('ui.onboarding_step_section'), 'url' => route('academic.sections.create')],
+        ['perm' => 'academic.create', 'done' => \Modules\AcademicCore\Models\Subject::count() > 0, 'label' => __('ui.onboarding_step_subject'), 'url' => route('academic.subjects.create')],
+        ['perm' => 'students.create', 'done' => $kpis['students'] > 0, 'label' => __('ui.onboarding_step_student'), 'url' => route('academic.students.create')],
+    ])->filter(fn ($st) => $__u && $__u->can($st['perm']))->values()->all();
     $__doneCount = collect($__steps)->where('done', true)->count();
 @endphp
-@if($__doneCount < count($__steps))
+@if(count($__steps) > 0 && $__doneCount < count($__steps))
 <div class="card onboarding-card" style="margin-bottom:1.1rem">
     <div class="widget-title">
         <span><i class="fa-solid fa-rocket" aria-hidden="true" style="color:var(--primary);margin-inline-end:.4rem"></i>{{ __('ui.onboarding_title') }}</span>
