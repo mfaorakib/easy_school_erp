@@ -2,13 +2,18 @@
 
 namespace Modules\QuestionBank\Http\Controllers;
 
+use App\Core\Concerns\ManagesTrash;
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
+use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Subject;
 use Modules\QuestionBank\Http\Requests\StoreQbPaperRequest;
+use Modules\QuestionBank\Http\Requests\UpdateQbPaperRequest;
 use Modules\QuestionBank\Models\QbChapter;
 use Modules\QuestionBank\Models\QbPaper;
 use Modules\QuestionBank\Models\QbPaperTemplate;
@@ -17,19 +22,37 @@ use Modules\QuestionBank\Services\PaperBuilderService;
 
 class QbPaperController extends Controller implements HasMiddleware
 {
+    use ManagesTrash;
+
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:qbank.view', only: ['index', 'show', 'pdf']),
+            new Middleware('permission:qbank.view', only: ['index', 'show', 'pdf', 'print']),
             new Middleware('permission:qbank.create', only: ['create', 'store']),
-            new Middleware('permission:qbank.delete', only: ['destroy']),
+            new Middleware('permission:qbank.edit', only: ['edit', 'update']),
+            new Middleware('permission:qbank.delete', only: ['destroy', 'restore', 'forceDestroy', 'bulk']),
         ];
     }
 
-    public function index()
+    protected function trashModel(): string
     {
+        return QbPaper::class;
+    }
+
+    public function index(Request $request)
+    {
+        $papers = $this->scopeTrash(QbPaper::query()->with(['schoolClass', 'subject'])->withCount('questions'), $request)
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['name', 'subject.name', 'schoolClass.name']))
+            ->when($request->filled('class_id'), fn ($q) => $q->where('class_id', (int) $request->input('class_id')))
+            ->when($request->filled('subject_id'), fn ($q) => $q->where('subject_id', (int) $request->input('subject_id')))
+            ->orderByDesc('id')
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
+
         return view('questionbank::papers.index', [
-            'papers' => QbPaper::with(['schoolClass', 'subject'])->withCount('questions')->orderByDesc('id')->paginate(20),
+            'papers' => $papers,
+            'classes' => SchoolClass::orderBy('name')->pluck('name', 'id'),
+            'subjects' => Subject::orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -39,8 +62,9 @@ class QbPaperController extends Controller implements HasMiddleware
         $subjectId = $request->input('subject_id');
 
         return view('questionbank::papers.form', [
-            'classes' => SchoolClass::orderBy('name')->get(),
-            'subjects' => Subject::orderBy('name')->get(),
+            'paper' => new QbPaper,
+            'classes' => SchoolClass::orderBy('name')->pluck('name', 'id'),
+            'subjects' => Subject::orderBy('name')->pluck('name', 'id'),
             'classId' => $classId,
             'subjectId' => $subjectId,
             'chapters' => ($classId && $subjectId)
@@ -66,33 +90,79 @@ class QbPaperController extends Controller implements HasMiddleware
             $request->difficulty(),
         );
 
-        return redirect()->route('qb.papers.show', $paper)->with('status', 'Paper created.');
+        return redirect()->route('qb.papers.show', $paper)->with('status', __('a6.paper_created'));
     }
 
-    public function show(QbPaper $paper)
+    public function show(Request $request, QbPaper $paper)
     {
         return view('questionbank::papers.show', [
-            'paper' => $paper->load(['schoolClass', 'subject']),
-            'questions' => $paper->questions()->with('options')->get(),
+            'paper' => $paper->load(['schoolClass', 'subject', 'creator']),
+            'questions' => $paper->questions()->paginate(TableQuery::perPage($request, 20))->withQueryString(),
+            'questionCount' => $paper->questions()->reorder()->count(),
         ]);
+    }
+
+    /** QA QB-1: a paper can be edited (details and which questions it holds), not just viewed and deleted. */
+    public function edit(QbPaper $paper)
+    {
+        $questions = QbQuestion::where('class_id', $paper->class_id)->where('subject_id', $paper->subject_id)
+            ->where('is_approved', true)->with('chapter')->orderBy('qb_chapter_id')->get();
+
+        return view('questionbank::papers.form', [
+            'paper' => $paper->load(['schoolClass', 'subject']),
+            'classes' => SchoolClass::orderBy('name')->pluck('name', 'id'),
+            'subjects' => Subject::orderBy('name')->pluck('name', 'id'),
+            'classId' => $paper->class_id,
+            'subjectId' => $paper->subject_id,
+            'chapters' => collect(),
+            'questions' => $questions,
+            'pickedQuestions' => $paper->questions()->pluck('qb_questions.id')->all(),
+        ]);
+    }
+
+    public function update(UpdateQbPaperRequest $request, QbPaper $paper)
+    {
+        DB::transaction(function () use ($request, $paper) {
+            $paper->update($request->paperAttributes());
+
+            $positions = [];
+            foreach (array_values($request->questionIds()) as $position => $id) {
+                $positions[$id] = ['position' => $position];
+            }
+            $paper->questions()->sync($positions);
+        });
+
+        return redirect()->route('qb.papers.show', $paper)->with('status', __('a6.paper_updated'));
     }
 
     public function destroy(QbPaper $paper)
     {
         $paper->delete();
 
-        return redirect()->route('qb.papers.index')->with('status', 'Paper deleted.');
+        return redirect()->route('qb.papers.index')->with('status', __('kit.trashed', ['name' => $paper->name]));
     }
 
     /**
-     * A print-friendly page (with a Print button) rather than a server-
-     * rendered PDF: DomPDF has no real text-shaping engine, so Bangla
-     * conjuncts (যুক্তাক্ষর) render as blank boxes — see the shared
-     * documents::print.layout used here, which loads a real Bangla font
-     * and lets the browser's own text shaping do this correctly. "Save as
-     * PDF" from the browser's print dialog covers the PDF-download need.
+     * QA QB-1: the real thing - a PDF file (the old "View PDF" button opened an HTML page).
+     * The HTML print page (print()) stays for the browser's own Print / Save as PDF.
      */
     public function pdf(QbPaper $paper)
+    {
+        $html = $this->printView($paper)->render();
+
+        return BanglaPdf::stream($html, 'question-paper-'.$paper->id.'.pdf');
+    }
+
+    /**
+     * A print-friendly page (with a Print button): the browser shapes Bangla
+     * conjuncts (যুক্তাক্ষর) correctly, which a server-side renderer may not.
+     */
+    public function print(QbPaper $paper)
+    {
+        return $this->printView($paper);
+    }
+
+    private function printView(QbPaper $paper)
     {
         $paper->load(['schoolClass', 'subject']);
 

@@ -56,7 +56,7 @@ class PaperTemplateAndSettingsTest extends QuestionBankTestCase
         QbPaperTemplate::current()->forceFill(['accent_color' => 'red;}x{'])->save();
 
         $paper = QbPaper::create($this->paperPost() + ['exam_date' => null]);
-        $html = $this->get("/question-bank/papers/{$paper->id}/pdf")->assertOk()->getContent();
+        $html = $this->get("/question-bank/papers/{$paper->id}/print")->assertOk()->getContent();
 
         $this->assertStringNotContainsString('red;}x{', $html);
         $this->assertStringContainsString('#4f46e5', $html);
@@ -90,7 +90,7 @@ class PaperTemplateAndSettingsTest extends QuestionBankTestCase
         $html = $this->get('/question-bank/settings')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('AIzaSECRETKEY123', $html);
-        $this->assertMatchesRegularExpression('/<input type="password" name="qb_gemini_api_key" value=""/', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*type="password"[^>]*name="qb_gemini_api_key"[^>]*value=""/', $html);
         $this->assertStringContainsString('saved', $html);
         $this->assertStringContainsString('name="remove_gemini_api_key"', $html);
     }

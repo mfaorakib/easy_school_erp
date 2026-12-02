@@ -2,8 +2,12 @@
 
 namespace Modules\QuestionBank\Http\Controllers;
 
+use App\Core\Concerns\ManagesTrash;
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -13,37 +17,52 @@ use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Subject;
 use Modules\QuestionBank\Models\QbChapter;
+use Modules\QuestionBank\Models\QbPdfUpload;
+use Modules\QuestionBank\Support\StillInUse;
 
 class QbChapterController extends Controller implements HasMiddleware
 {
+    use ManagesTrash;
+
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:qbank.view', only: ['index']),
+            new Middleware('permission:qbank.view', only: ['index', 'show']),
             new Middleware('permission:qbank.create', only: ['create', 'store']),
             new Middleware('permission:qbank.edit', only: ['edit', 'update']),
-            new Middleware('permission:qbank.delete', only: ['destroy']),
+            new Middleware('permission:qbank.delete', only: ['destroy', 'restore', 'forceDestroy', 'bulk']),
         ];
+    }
+
+    protected function trashModel(): string
+    {
+        return QbChapter::class;
     }
 
     public function index(Request $request)
     {
-        $classId = $request->input('class_id');
-        $subjectId = $request->input('subject_id');
-
-        $chapters = QbChapter::with(['schoolClass', 'subject'])
-            ->withCount('questions')
-            ->when($classId, fn ($q) => $q->where('class_id', $classId))
-            ->when($subjectId, fn ($q) => $q->where('subject_id', $subjectId))
+        $chapters = $this->scopeTrash(QbChapter::query()->with(['schoolClass', 'subject'])->withCount('questions'), $request)
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['name', 'subject.name', 'schoolClass.name']))
+            ->when($request->filled('class_id'), fn ($q) => $q->where('class_id', (int) $request->input('class_id')))
+            ->when($request->filled('subject_id'), fn ($q) => $q->where('subject_id', (int) $request->input('subject_id')))
             ->orderBy('name')
-            ->get();
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
 
         return view('questionbank::chapters.index', [
             'chapters' => $chapters,
-            'classes' => SchoolClass::orderBy('name')->get(),
-            'subjects' => Subject::orderBy('name')->get(),
-            'classId' => $classId,
-            'subjectId' => $subjectId,
+            'classes' => SchoolClass::orderBy('name')->pluck('name', 'id'),
+            'subjects' => Subject::orderBy('name')->pluck('name', 'id'),
+        ]);
+    }
+
+    public function show(Request $request, QbChapter $chapter)
+    {
+        $chapter->load(['schoolClass', 'subject']);
+
+        return view('questionbank::chapters.show', [
+            'chapter' => $chapter,
+            'questions' => $chapter->questions()->latest('id')->paginate(TableQuery::perPage($request, 10))->withQueryString(),
         ]);
     }
 
@@ -51,8 +70,8 @@ class QbChapterController extends Controller implements HasMiddleware
     {
         return view('questionbank::chapters.form', [
             'chapter' => new QbChapter,
-            'classes' => SchoolClass::orderBy('name')->get(),
-            'subjects' => Subject::orderBy('name')->get(),
+            'classes' => SchoolClass::orderBy('name')->pluck('name', 'id'),
+            'subjects' => Subject::orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -64,15 +83,15 @@ class QbChapterController extends Controller implements HasMiddleware
             QbChapter::create($data);
         });
 
-        return redirect()->route('qb.chapters.index')->with('status', 'Chapter added.');
+        return redirect()->route('qb.chapters.index')->with('status', __('a6.chapter_added'));
     }
 
     public function edit(QbChapter $chapter)
     {
         return view('questionbank::chapters.form', [
             'chapter' => $chapter,
-            'classes' => SchoolClass::orderBy('name')->get(),
-            'subjects' => Subject::orderBy('name')->get(),
+            'classes' => SchoolClass::orderBy('name')->pluck('name', 'id'),
+            'subjects' => Subject::orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -95,7 +114,7 @@ class QbChapterController extends Controller implements HasMiddleware
             }
         }, $chapter);
 
-        return redirect()->route('qb.chapters.index')->with('status', 'Chapter updated.');
+        return redirect()->route('qb.chapters.index')->with('status', __('a6.chapter_updated'));
     }
 
     public function destroy(QbChapter $chapter)
@@ -107,7 +126,46 @@ class QbChapterController extends Controller implements HasMiddleware
 
         $chapter->delete();
 
-        return redirect()->route('qb.chapters.index')->with('status', 'Chapter deleted.');
+        return redirect()->route('qb.chapters.index')->with('status', __('kit.trashed', ['name' => $chapter->name]));
+    }
+
+    /** A bulk delete keeps destroy()'s rule: a chapter that still has questions stays. */
+    protected function bulkDelete(Model $model): void
+    {
+        if ($model->questions()->exists()) {
+            throw new StillInUse('chapter has questions');
+        }
+
+        $model->delete();
+    }
+
+    /**
+     * Deleting a chapter for good cascades into its questions (and so into every saved
+     * paper that used them) and its AI uploads - only a chapter with nothing left may go.
+     */
+    protected function beforeForceDelete(Model $model): void
+    {
+        if ($model->questions()->withTrashed()->exists()
+            || QbPdfUpload::withTrashed()->where('qb_chapter_id', $model->getKey())->exists()) {
+            throw new StillInUse('chapter still has questions or uploads');
+        }
+    }
+
+    /**
+     * Restoring a chapter whose name has since been taken by another (the unique index
+     * counts trashed rows) is a message, not a database error.
+     */
+    public function restore(Request $request, $id): RedirectResponse
+    {
+        $chapter = QbChapter::onlyTrashed()->findOrFail($id);
+
+        try {
+            $chapter->restore();
+        } catch (UniqueConstraintViolationException) {
+            return back()->with('error', __('a6.chapter_restore_clash', ['name' => $chapter->name]));
+        }
+
+        return back()->with('status', __('kit.restored', ['name' => $chapter->name]));
     }
 
     private function validated(Request $request, ?QbChapter $chapter = null): array

@@ -9,6 +9,10 @@ use Modules\QuestionBank\Tests\QuestionBankTestCase;
  * chapter boxes were `disabled` and the script only re-enabled elements whose
  * own class was `qb-auto-field` - but that class sat on the wrapping <label>,
  * not on the <input>.
+ *
+ * The screen is now built from the shared form components; what matters is unchanged:
+ * each mode's panel is switched wholesale (every input/select/textarea inside it), so
+ * auto mode posts its chapters and manual mode posts its questions.
  */
 class PaperFormMarkupTest extends QuestionBankTestCase
 {
@@ -22,13 +26,18 @@ class PaperFormMarkupTest extends QuestionBankTestCase
             ->getContent();
     }
 
-    public function test_the_chapter_checkboxes_and_difficulty_select_carry_the_class_the_script_toggles(): void
+    public function test_the_chapter_checkboxes_and_difficulty_select_live_inside_the_auto_panel(): void
     {
         $html = $this->page();
 
-        $this->assertMatchesRegularExpression('/<input type="checkbox" class="qb-auto-field" name="chapter_ids\[\]"/', $html);
-        $this->assertMatchesRegularExpression('/<select name="auto_difficulty" class="qb-auto-field"/', $html);
-        $this->assertMatchesRegularExpression('/<input type="checkbox" class="qb-manual-field" name="question_ids\[\]"/', $html);
+        $auto = substr($html, strpos($html, 'id="qb-mode-auto"'));
+        $auto = substr($auto, 0, strpos($auto, '</form>'));
+
+        $this->assertMatchesRegularExpression('/<input type="checkbox" name="chapter_ids\[\]" value="\d+"/', $auto);
+        $this->assertMatchesRegularExpression('/<select[^>]*name="auto_difficulty"/', $auto);
+
+        $manual = substr($html, strpos($html, 'id="qb-mode-manual"'), strpos($html, 'id="qb-mode-auto"') - strpos($html, 'id="qb-mode-manual"'));
+        $this->assertMatchesRegularExpression('/<input type="checkbox" name="question_ids\[\]" value="\d+"/', $manual);
     }
 
     public function test_the_script_switches_every_field_inside_each_panel_not_just_labels(): void

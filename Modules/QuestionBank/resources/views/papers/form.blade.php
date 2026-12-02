@@ -1,126 +1,89 @@
 @extends('layouts.admin')
-@section('title', __('ui.qb_create_paper'))
+@section('title', $paper->exists ? __('ui.edit') : __('ui.qb_create_paper'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.qb_create_paper') }}</h1>
-    <a href="{{ route('qb.papers.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="$paper->exists ? __('ui.edit').' — '.$paper->name : __('ui.qb_create_paper')"
+                :back="$paper->exists ? route('qb.papers.show', $paper) : route('qb.papers.index')" />
 
-<div class="card form-full">
-    <form method="GET" action="{{ route('qb.papers.create') }}">
-        <label>{{ __('ui.classes') }} *</label>
-        <select name="class_id" required>
-            <option value="">—</option>
-            @foreach($classes as $c)<option value="{{ $c->id }}" {{ (string) $classId === (string) $c->id ? 'selected' : '' }}>{{ $c->name }}</option>@endforeach
-        </select>
-        <label style="margin-top:.75rem">{{ __('ui.subjects') }} *</label>
-        <select name="subject_id" required>
-            <option value="">—</option>
-            @foreach($subjects as $s)<option value="{{ $s->id }}" {{ (string) $subjectId === (string) $s->id ? 'selected' : '' }}>{{ $s->name }}</option>@endforeach
-        </select>
-        <div style="margin-top:1rem"><button class="btn">{{ __('ui.search') }}</button></div>
-    </form>
-</div>
+@unless($paper->exists)
+    {{-- Step 1: which class and subject (a GET form: it only filters what step 2 offers). --}}
+    <x-form method="GET" :action="route('qb.papers.create')" :submit="__('ui.search')">
+        <x-form.select name="class_id" :label="__('ui.classes')" :options="$classes" :value="$classId" required col="6" />
+        <x-form.select name="subject_id" :label="__('ui.subjects')" :options="$subjects" :value="$subjectId" required col="6" />
+    </x-form>
+@endunless
 
 @if($classId && $subjectId)
 @php
     $mode = old('mode', 'manual');
-    $pickedQuestions = array_map('intval', (array) old('question_ids', []));
+    $picked = $paper->exists
+        ? (old('question_ids') !== null ? array_map('intval', (array) old('question_ids')) : $pickedQuestions)
+        : array_map('intval', (array) old('question_ids', []));
     $pickedChapters = array_map('intval', (array) old('chapter_ids', []));
+    $questionOptions = $questions->mapWithKeys(fn ($q) => [
+        $q->id => ($q->chapter->name ?? '').' · '.\Illuminate\Support\Str::limit($q->question_text, 90).' ['.$q->marks.']',
+    ])->all();
+    $marksById = $questions->mapWithKeys(fn ($q) => [$q->id => (int) $q->marks])->all();
+    $chapterOptions = $chapters->mapWithKeys(fn ($c) => [$c->id => $c->name.' ('.$c->questions_count.' '.__('ui.qb_questions').')'])->all();
 @endphp
-<div class="card form-full">
-    <form method="POST" action="{{ route('qb.papers.store') }}">
-        @csrf
+
+<x-form :action="$paper->exists ? route('qb.papers.update', $paper) : route('qb.papers.store')"
+        :method="$paper->exists ? 'PUT' : 'POST'" :model="$paper"
+        :cancel="$paper->exists ? route('qb.papers.show', $paper) : route('qb.papers.index')">
+
+    @unless($paper->exists)
         <input type="hidden" name="class_id" value="{{ $classId }}">
         <input type="hidden" name="subject_id" value="{{ $subjectId }}">
+    @endunless
 
-        <label>{{ __('ui.name') }} *</label>
-        <input name="name" value="{{ old('name') }}" required maxlength="150" placeholder="e.g. Half-Yearly Exam 2026 — Physics">
-        @error('name')<small class="badge btn-danger">{{ $message }}</small>@enderror
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" placeholder="e.g. Half-Yearly Exam 2026 — Physics" />
 
-        <div class="grid" style="margin-top:.75rem">
-            <div><label>{{ __('ui.date') }} ({{ __('ui.optional') }})</label>
-                <input type="date" name="exam_date" value="{{ old('exam_date') }}" min="2000-01-01" max="2100-12-31">
-                @error('exam_date')<small class="badge btn-danger">{{ $message }}</small>@enderror
-            </div>
-            <div><label>{{ __('ui.qb_total_marks') }} *</label>
-                <input type="number" name="total_marks" id="qb-total-marks" min="1" max="1000" value="{{ old('total_marks') }}" required oninput="qbUpdateMarks()">
-                @error('total_marks')<small class="badge btn-danger">{{ $message }}</small>@enderror
-            </div>
-            <div><label>{{ __('ui.qb_duration') }}</label>
-                <input type="number" name="duration_minutes" min="1" max="600" value="{{ old('duration_minutes') }}" placeholder="{{ __('ui.optional') }}">
-                @error('duration_minutes')<small class="badge btn-danger">{{ $message }}</small>@enderror
-            </div>
-        </div>
+    <x-form.input name="exam_date" type="date" :label="__('ui.date').' ('.__('ui.optional').')'" min="2000-01-01" max="2100-12-31"
+                  :value="$paper->exam_date?->format('Y-m-d')" col="4" />
+    <x-form.input name="total_marks" type="number" :label="__('ui.qb_total_marks')" min="1" max="1000" step="1" required id="qb-total-marks" col="4" />
+    <x-form.input name="duration_minutes" type="number" :label="__('ui.qb_duration')" min="1" max="600" step="1" :suffix="__('ui.qb_minutes')" col="4" />
 
-        <label style="margin-top:.75rem">{{ __('ui.qb_instructions') }}</label>
-        <textarea name="instructions" rows="2" maxlength="5000">{{ old('instructions') }}</textarea>
-        @error('instructions')<small class="badge btn-danger">{{ $message }}</small>@enderror
+    <x-form.textarea name="instructions" :label="__('ui.qb_instructions')" rows="2" maxlength="5000" />
 
-        <label style="margin-top:1rem;display:block">{{ __('ui.qb_build_mode') }}</label>
-        <div style="display:flex;gap:1.5rem;margin-top:.35rem">
-            <label style="display:flex;gap:.4rem;align-items:center"><input type="radio" name="mode" value="manual" {{ $mode === 'manual' ? 'checked' : '' }} onchange="qbToggleMode()"> {{ __('ui.qb_manual') }}</label>
-            <label style="display:flex;gap:.4rem;align-items:center"><input type="radio" name="mode" value="auto" {{ $mode === 'auto' ? 'checked' : '' }} onchange="qbToggleMode()"> {{ __('ui.qb_auto') }}</label>
-        </div>
+    @unless($paper->exists)
+        <x-form.radio name="mode" :label="__('ui.qb_build_mode')" :value="$mode"
+                      :options="['manual' => __('ui.qb_manual'), 'auto' => __('ui.qb_auto')]" />
+    @endunless
 
-        {{-- Everything inside a mode panel is switched off (and so NOT submitted)
-             while the other mode is chosen - see qbToggleMode(). --}}
-        <div id="qb-mode-manual" style="margin-top:1rem">
-            @if($questions->isEmpty())
-                <div class="empty">{{ __('ui.qb_no_approved_questions') }}</div>
-            @else
-            <div class="overflow-x-auto" style="max-height:360px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:.5rem;padding:.5rem">
-                @foreach($questions->groupBy('qb_chapter_id') as $chapterQuestions)
-                    <div style="font-weight:600;margin:.5rem 0 .25rem">{{ $chapterQuestions->first()->chapter->name ?? '' }}</div>
-                    @foreach($chapterQuestions as $q)
-                        <label style="display:flex;gap:.5rem;align-items:flex-start;margin:.25rem 0">
-                            <input type="checkbox" class="qb-manual-field" name="question_ids[]" value="{{ $q->id }}" data-marks="{{ $q->marks }}" {{ in_array($q->id, $pickedQuestions, true) ? 'checked' : '' }} onchange="qbUpdateMarks()">
-                            <span>{{ \Illuminate\Support\Str::limit($q->question_text, 100) }} <span class="badge">{{ $q->marks }} {{ __('ui.qb_marks') }}</span></span>
-                        </label>
-                    @endforeach
-                @endforeach
-            </div>
+    {{-- Everything inside a mode panel is switched off (and so NOT submitted)
+         while the other mode is chosen - see qbToggleMode(). --}}
+    <div class="es-field col-12" id="qb-mode-manual">
+        @if($questions->isEmpty())
+            <x-ui.empty :text="__('ui.qb_no_approved_questions')" />
+        @else
+            <x-form.checkbox-group name="question_ids[]" :label="__('ui.qb_questions')" :options="$questionOptions" :value="$picked" cols="1" filter />
             <div id="qb-marks-sum" style="margin-top:.5rem;font-weight:600"></div>
-            @endif
-            @error('question_ids')<small class="badge btn-danger">{{ $message }}</small>@enderror
-            @error('question_ids.*')<small class="badge btn-danger">{{ $message }}</small>@enderror
-        </div>
+        @endif
+    </div>
 
-        <div id="qb-mode-auto" style="margin-top:1rem;display:none">
-            <label>{{ __('ui.qb_chapters') }} *</label>
-            @foreach($chapters as $c)
-                <label style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0">
-                    <input type="checkbox" class="qb-auto-field" name="chapter_ids[]" value="{{ $c->id }}" {{ in_array($c->id, $pickedChapters, true) ? 'checked' : '' }}>
-                    {{ $c->name }} <span class="badge">{{ $c->questions_count }} {{ __('ui.qb_questions') }}</span>
-                </label>
-            @endforeach
-            @error('chapter_ids')<small class="badge btn-danger">{{ $message }}</small>@enderror
-            @error('chapter_ids.*')<small class="badge btn-danger">{{ $message }}</small>@enderror
-            <label style="margin-top:.5rem">{{ __('ui.qb_difficulty') }}</label>
-            <select name="auto_difficulty" class="qb-auto-field">
-                @foreach(['mixed' => __('ui.qb_mixed'), 'easy' => __('ui.qb_easy'), 'medium' => __('ui.qb_medium'), 'hard' => __('ui.qb_hard')] as $val => $label)
-                    <option value="{{ $val }}" {{ old('auto_difficulty', 'mixed') === $val ? 'selected' : '' }}>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div style="margin-top:1.25rem"><button class="btn">{{ __('ui.create') }}</button></div>
-    </form>
-</div>
-@endif
+    @unless($paper->exists)
+    <div class="es-field col-12" id="qb-mode-auto" hidden>
+        <x-form.checkbox-group name="chapter_ids[]" :label="__('ui.qb_chapters')" :options="$chapterOptions" :value="$pickedChapters" cols="2" />
+        <x-form.select name="auto_difficulty" :label="__('ui.qb_difficulty')" :blank="false" :value="old('auto_difficulty', 'mixed')"
+                       :options="['mixed' => __('ui.qb_mixed'), 'easy' => __('ui.qb_easy'), 'medium' => __('ui.qb_medium'), 'hard' => __('ui.qb_hard')]" />
+    </div>
+    @endunless
+</x-form>
 
 <script>
+var qbMarks = @json($marksById);
+
 // Turns the manual / auto panels on and off. A hidden panel is also DISABLED,
 // because a disabled control is not submitted: auto mode never posts the manual
 // question boxes, and manual mode never posts chapters or a difficulty.
 function qbToggleMode() {
     var checked = document.querySelector('input[name="mode"]:checked');
-    if (!checked) { return; }
-    var mode = checked.value;
+    var mode = checked ? checked.value : 'manual';
     [['manual', 'qb-mode-manual'], ['auto', 'qb-mode-auto']].forEach(function (panel) {
         var active = mode === panel[0];
         var el = document.getElementById(panel[1]);
         if (!el) { return; }
-        el.style.display = active ? '' : 'none';
+        el.hidden = !active;
         el.querySelectorAll('input, select, textarea').forEach(function (field) { field.disabled = !active; });
     });
     qbUpdateMarks();
@@ -133,17 +96,23 @@ function qbUpdateMarks() {
     if (!out || !totalEl) { return; }
     var sum = 0;
     document.querySelectorAll('input[name="question_ids[]"]:checked').forEach(function (box) {
-        sum += parseInt(box.getAttribute('data-marks'), 10) || 0;
+        sum += qbMarks[box.value] || 0;
     });
     var total = parseInt(totalEl.value, 10);
-    var msg = 'Selected: ' + sum + ' marks';
+    var msg = @json(__('a6.selected_marks')) + ': ' + sum;
     if (!isNaN(total)) {
-        msg += ' / ' + total + (sum === total ? ' ✔' : sum < total ? ' (' + (total - sum) + ' short)' : ' (' + (sum - total) + ' over)');
+        msg += ' / ' + total + (sum === total ? ' ✔' : sum < total ? ' (' + (total - sum) + ' ' + @json(__('a6.short')) + ')' : ' (' + (sum - total) + ' ' + @json(__('a6.over')) + ')');
     }
     out.textContent = msg;
     out.style.color = (!isNaN(total) && sum === total) ? 'green' : '';
 }
 
+document.addEventListener('change', function (e) {
+    if (e.target.name === 'mode') { qbToggleMode(); }
+    else if (e.target.name === 'question_ids[]') { qbUpdateMarks(); }
+});
+document.addEventListener('input', function (e) { if (e.target.id === 'qb-total-marks') { qbUpdateMarks(); } });
 document.addEventListener('DOMContentLoaded', qbToggleMode);
 </script>
+@endif
 @endsection

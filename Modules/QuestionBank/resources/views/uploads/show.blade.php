@@ -2,49 +2,59 @@
 @section('title', $upload->original_filename)
 
 @section('content')
-<div class="page-head"><h1>{{ $upload->original_filename }}</h1>
-    <a href="{{ route('qb.uploads.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+@php $stall = $upload->stalledReason(); @endphp
+<x-ui.page-head :title="$upload->original_filename" :subtitle="__('ui.qb_ai_generate')" :back="route('qb.uploads.index')" />
 
-<div class="card">
-    <div class="grid">
-        <div><label>{{ __('ui.qb_chapters') }}</label><div>{{ $upload->schoolClass->name ?? '' }} — {{ $upload->subject->name ?? '' }} — {{ $upload->chapter->name ?? '' }}</div></div>
-        <div><label>{{ __('ui.status') }}</label><div><span class="badge">{{ ucfirst($upload->status) }}</span></div></div>
-        <div><label>{{ __('ui.type') }}</label><div>{{ strtoupper($upload->question_type) }}</div></div>
-        <div><label>{{ __('ui.qb_how_many') }}</label><div>{{ $upload->requested_count }}</div></div>
+@if($stall)
+    <div class="card" role="alert" style="border-color:var(--warning);background:var(--warning-soft);color:var(--text)">
+        <strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ __('a6.worker_title') }}</strong>
+        <p style="margin:.35rem 0 0">{{ __('a6.stalled_'.$stall) }} {{ __('a6.worker_help') }}</p>
     </div>
-    @if($upload->status === 'failed')
-        <div style="margin-top:1rem" class="badge btn-danger">{{ $upload->error_message }}</div>
-    @elseif($upload->status !== 'completed')
-        <div class="empty" style="margin-top:1rem">{{ __('ui.qb_still_processing') }}</div>
-    @endif
-</div>
-
-@if($questions->isNotEmpty())
-<div class="card">
-    <h3 style="margin-top:0">{{ __('ui.qb_ai_drafts') }} ({{ $questions->count() }})</h3>
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.question') }}</th><th>{{ __('ui.answer') }}</th><th>{{ __('ui.qb_marks') }}</th><th>{{ __('ui.status') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($questions as $q)
-            <tr>
-                <td style="max-width:320px">{{ \Illuminate\Support\Str::limit($q->question_text, 100) }}</td>
-                <td>{{ \Illuminate\Support\Str::limit($q->answer_text, 60) }}</td>
-                <td>{{ $q->marks }}</td>
-                <td>
-                    @if($q->isPendingReview())<span class="badge" style="background:#fef3c7">{{ __('ui.pending_review') }}</span>@else<span class="badge">{{ __('ui.approved') }}</span>@endif
-                </td>
-                <td class="actions">
-                    @if($q->isPendingReview())
-                        <form method="POST" action="{{ route('qb.questions.approve', $q) }}" style="display:inline">@csrf<button class="btn btn-sm">{{ __('ui.approve') }}</button></form>
-                    @endif
-                    <a href="{{ route('qb.questions.edit', $q) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-</div>
 @endif
+
+<x-ui.detail>
+    <div><dt>{{ __('ui.qb_chapters') }}</dt><dd>{{ $upload->schoolClass->name ?? '' }} — {{ $upload->subject->name ?? '' }} — {{ $upload->chapter->name ?? '' }}</dd></div>
+    <div><dt>{{ __('ui.status') }}</dt><dd><x-ui.badge :status="$upload->status" :label="__('a6.upload_'.$upload->status)" /></dd></div>
+    <div><dt>{{ __('ui.type') }}</dt><dd>{{ strtoupper($upload->question_type) }}</dd></div>
+    <div><dt>{{ __('ui.qb_how_many') }}</dt><dd>{{ $upload->requested_count }}</dd></div>
+    <div><dt>{{ __('ui.qb_difficulty') }}</dt><dd>{{ ucfirst($upload->difficulty) }}</dd></div>
+    <div><dt>{{ __('a6.uploaded_at') }}</dt><dd>{{ $upload->created_at?->format('d M Y, h:i A') }}</dd></div>
+    @if($upload->status === 'failed')
+        <div class="is-wide"><dt>{{ __('a6.failure_reason') }}</dt><dd style="color:var(--danger)">{{ $upload->friendlyError() }}</dd></div>
+    @elseif(! in_array($upload->status, ['completed'], true) && ! $stall)
+        <div class="is-wide"><dt>{{ __('ui.status') }}</dt><dd style="font-weight:500">{{ __('ui.qb_still_processing') }}</dd></div>
+    @endif
+</x-ui.detail>
+
+<x-ui.table :paginator="$questions" :title="__('ui.qb_ai_drafts')" :empty="__('a6.no_drafts_yet')">
+    <x-slot:head>
+        <th>{{ __('ui.question') }}</th>
+        <th>{{ __('ui.answer') }}</th>
+        <th class="col-num">{{ __('ui.qb_marks') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+    @foreach($questions as $q)
+        <x-ui.tr :loop="$loop" :row="$q">
+            <td>{{ \Illuminate\Support\Str::limit($q->question_text, 100) }}</td>
+            <td>{{ \Illuminate\Support\Str::limit($q->answer_text, 60) }}</td>
+            <td class="col-num">{{ $q->marks }}</td>
+            <td>
+                @if($q->isPendingReview())<x-ui.badge tone="warning" :label="__('ui.pending_review')" />@else<x-ui.badge tone="success" :label="__('ui.approved')" />@endif
+            </td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions :view="route('qb.questions.show', $q)" view-can="qbank.view" :edit="route('qb.questions.edit', $q)" edit-can="qbank.edit">
+                    @if($q->isPendingReview())
+                        @can('qbank.edit')
+                            <form method="POST" action="{{ route('qb.questions.approve', $q) }}">
+                                @csrf
+                                <button type="submit" class="ui-act is-extra" title="{{ __('ui.approve') }}" aria-label="{{ __('ui.approve') }}"><i class="fa-solid fa-check" aria-hidden="true"></i><span>{{ __('ui.approve') }}</span></button>
+                            </form>
+                        @endcan
+                    @endif
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

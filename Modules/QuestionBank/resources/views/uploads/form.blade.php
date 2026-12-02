@@ -2,51 +2,22 @@
 @section('title', __('ui.qb_upload_pdf'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.qb_upload_pdf') }}</h1>
-    <a href="{{ route('qb.uploads.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="__('ui.qb_upload_pdf')" :back="route('qb.uploads.index')" />
 
-<div class="card form-full">
-    <p style="opacity:.75;margin-top:0">{{ __('ui.qb_ai_help') }}</p>
-    <form method="POST" action="{{ route('qb.uploads.store') }}" enctype="multipart/form-data">
-        @csrf
-        <label>{{ __('ui.qb_chapters') }} *</label>
-        <select name="qb_chapter_id" required>
-            <option value="">—</option>
-            @foreach($chapters as $c)
-                <option value="{{ $c->id }}" {{ old('qb_chapter_id') == $c->id ? 'selected' : '' }}>
-                    {{ $c->schoolClass->name ?? '' }} — {{ $c->subject->name ?? '' }} — {{ $c->name }}
-                </option>
-            @endforeach
-        </select>
-        @error('qb_chapter_id')<small class="badge btn-danger">{{ $message }}</small>@enderror
-        @if($chapters->isEmpty())<small class="badge btn-danger">{{ __('ui.qb_no_chapters_yet') }}</small>@endif
+<x-form :action="route('qb.uploads.store')" :files="true" :cancel="route('qb.uploads.index')" :submit="__('ui.qb_generate')">
+    <div class="es-field col-12"><p style="margin:0;opacity:.75">{{ __('ui.qb_ai_help') }}</p></div>
 
-        <label style="margin-top:.75rem">PDF *</label>
-        <input type="file" name="file" accept="application/pdf" required>
-        @error('file')<small class="badge btn-danger">{{ $message }}</small>@enderror
+    <x-form.select name="qb_chapter_id" :label="__('ui.qb_chapters')" :options="$chapters" required />
+    @if($chapters->isEmpty())
+        <div class="es-field col-12"><p class="es-error">{{ __('ui.qb_no_chapters_yet') }}</p></div>
+    @endif
 
-        <div class="grid" style="margin-top:.75rem">
-            <div><label>{{ __('ui.type') }} *</label>
-                <select name="question_type" required>
-                    <option value="mixed">{{ __('ui.qb_mixed') }}</option>
-                    <option value="mcq">MCQ</option>
-                    <option value="theory">{{ __('ui.theory') }}</option>
-                </select>
-            </div>
-            <div><label>{{ __('ui.qb_how_many') }} *</label>
-                <input type="number" name="requested_count" min="1" max="30" value="10" required>
-            </div>
-            <div><label>{{ __('ui.qb_difficulty') }} *</label>
-                <select name="difficulty" required>
-                    <option value="mixed">{{ __('ui.qb_mixed') }}</option>
-                    <option value="easy">{{ __('ui.qb_easy') }}</option>
-                    <option value="medium">{{ __('ui.qb_medium') }}</option>
-                    <option value="hard">{{ __('ui.qb_hard') }}</option>
-                </select>
-            </div>
-        </div>
+    <x-form.file name="file" label="PDF" accept="application/pdf" required :hint="__('a6.pdf_hint')" />
 
-        <div style="margin-top:1.25rem"><button class="btn">{{ __('ui.qb_generate') }}</button></div>
-    </form>
-</div>
+    <x-form.select name="question_type" :label="__('ui.type')" required :blank="false" col="4" :value="old('question_type', 'mixed')"
+                   :options="['mixed' => __('ui.qb_mixed'), 'mcq' => 'MCQ', 'theory' => __('ui.theory')]" />
+    <x-form.input name="requested_count" type="number" :label="__('ui.qb_how_many')" min="1" max="30" step="1" required value="10" col="4" />
+    <x-form.select name="difficulty" :label="__('ui.qb_difficulty')" required :blank="false" col="4" :value="old('difficulty', 'mixed')"
+                   :options="['mixed' => __('ui.qb_mixed'), 'easy' => __('ui.qb_easy'), 'medium' => __('ui.qb_medium'), 'hard' => __('ui.qb_hard')]" />
+</x-form>
 @endsection

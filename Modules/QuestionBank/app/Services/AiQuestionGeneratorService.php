@@ -2,11 +2,13 @@
 
 namespace Modules\QuestionBank\Services;
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\QuestionBank\Models\QbPdfUpload;
 use Modules\QuestionBank\Models\QbQuestion;
 use Modules\QuestionBank\Models\QbQuestionOption;
+use Modules\QuestionBank\Support\AiErrors;
 use Modules\QuestionBank\Support\GeminiClient;
 use Modules\QuestionBank\Support\GeminiException;
 use Modules\Settings\Services\SettingsService;
@@ -52,7 +54,10 @@ class AiQuestionGeneratorService
 
             return $created;
         } catch (\Throwable $e) {
-            $upload->update(['status' => 'failed', 'error_message' => $e->getMessage()]);
+            // The screen shows AiErrors::friendly(); the raw text (minus any API key) stays on the row
+            // and in the log for whoever has to diagnose it.
+            Log::warning('Question generation failed for upload #'.$upload->id.': '.AiErrors::scrub($e->getMessage()));
+            $upload->update(['status' => 'failed', 'error_message' => AiErrors::scrub($e->getMessage())]);
             throw $e;
         }
     }

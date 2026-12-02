@@ -4,11 +4,12 @@ namespace Modules\QuestionBank\Models;
 
 use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** The one design configuration for printed question papers. */
 class QbPaperTemplate extends Model
 {
-    use LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'logo_path', 'accent_color', 'font_family', 'columns',

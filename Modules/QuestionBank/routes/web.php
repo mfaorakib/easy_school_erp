@@ -9,14 +9,20 @@ use Modules\QuestionBank\Http\Controllers\QbQuestionController;
 use Modules\QuestionBank\Http\Controllers\QbSettingController;
 
 Route::middleware(['auth', 'license:question_bank'])->prefix('question-bank')->name('qb.')->group(function () {
-    Route::resource('chapters', QbChapterController::class)->except('show');
-    Route::resource('questions', QbQuestionController::class)->except('show');
+    Route::trashRoutes('chapters', QbChapterController::class, 'chapters');
+    Route::resource('chapters', QbChapterController::class);
+
+    Route::trashRoutes('questions', QbQuestionController::class, 'questions');
+    Route::resource('questions', QbQuestionController::class);
     Route::post('questions/{question}/approve', [QbQuestionController::class, 'approve'])->name('questions.approve');
 
+    Route::trashRoutes('uploads', QbPdfUploadController::class, 'uploads');
     Route::resource('uploads', QbPdfUploadController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
 
-    Route::resource('papers', QbPaperController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
+    Route::trashRoutes('papers', QbPaperController::class, 'papers');
+    Route::resource('papers', QbPaperController::class);
     Route::get('papers/{paper}/pdf', [QbPaperController::class, 'pdf'])->name('papers.pdf');
+    Route::get('papers/{paper}/print', [QbPaperController::class, 'print'])->name('papers.print');
 
     // Paper look-and-feel: logo, accent color, font, columns, watermark, footer note.
     Route::get('paper-template', [QbPaperTemplateController::class, 'edit'])->name('paperTemplate.edit');

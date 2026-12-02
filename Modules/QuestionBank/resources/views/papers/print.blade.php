@@ -13,7 +13,7 @@
         };
         $columns = in_array($template->columns, [1, 2], true) ? $template->columns : 1;
     @endphp
-    .qbpaper{background:#fff;max-width:{{ $columns === 2 ? '980px' : '800px' }};margin:24px auto;padding:34px 40px;box-shadow:0 14px 36px -18px rgba(2,6,23,.35);border:1px solid #e5e7eb;font-family:{{ $fontStack }};position:relative;overflow:hidden}
+    .qbpaper{background:#fff;max-width:{{ $columns === 2 ? '980px' : '800px' }};margin:24px auto;padding:24px 28px;padding:clamp(1rem,4vw,2.2rem) clamp(1rem,5vw,2.5rem);box-shadow:0 14px 36px -18px rgba(2,6,23,.35);border:1px solid #e5e7eb;font-family:{{ $fontStack }};position:relative;overflow:hidden}
     .qbpaper .top{text-align:center;border-bottom:3px double {{ $accent }};padding-bottom:12px;margin-bottom:16px}
     .qbpaper .top .logo{max-height:60px;object-fit:contain;margin-bottom:6px}
     .qbpaper .top h2{margin:0;font-size:1.4rem;color:#1e293b}
@@ -22,7 +22,9 @@
     .qbpaper ol.questions{padding-inline-start:1.25rem;margin:0}
     @if($columns === 2)
     .qbpaper ol.questions{column-count:2;column-gap:32px}
+    @media (max-width:640px){ .qbpaper ol.questions{column-count:1} }
     @endif
+    @media (max-width:640px){ .qbpaper .watermark{font-size:3rem} .qbpaper{margin:12px auto} }
     .qbpaper ol.questions>li{margin-bottom:1rem;break-inside:avoid}
     .qbpaper .marks{font-weight:700;color:{{ $accent }}}
     .qbpaper ul.options{list-style-type:lower-alpha;margin:.4rem 0 0;padding-inline-start:1.4rem}
@@ -33,7 +35,7 @@
 @endsection
 
 @section('documents')
-@php($schoolName = \Modules\Builder\Models\SiteSetting::current()->site_name)
+@php($schoolName = \App\Support\School::name())
 <div class="qbpaper">
     @if($template->show_watermark)
         <div class="watermark">{{ $template->watermark_text ?: 'DRAFT' }}</div>

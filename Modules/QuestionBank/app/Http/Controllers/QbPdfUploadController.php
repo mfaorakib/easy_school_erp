@@ -2,7 +2,10 @@
 
 namespace Modules\QuestionBank\Http\Controllers;
 
+use App\Core\Concerns\ManagesTrash;
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -14,29 +17,48 @@ use Modules\QuestionBank\Models\QbPdfUpload;
 
 class QbPdfUploadController extends Controller implements HasMiddleware
 {
+    use ManagesTrash;
+
     public static function middleware(): array
     {
         return [
             new Middleware('permission:qbank.view', only: ['index', 'show']),
             new Middleware('permission:qbank.create', only: ['create', 'store']),
-            new Middleware('permission:qbank.delete', only: ['destroy']),
+            new Middleware('permission:qbank.delete', only: ['destroy', 'restore', 'forceDestroy', 'bulk']),
         ];
     }
 
-    public function index()
+    protected function trashModel(): string
     {
+        return QbPdfUpload::class;
+    }
+
+    protected function trashName(Model $model): string
+    {
+        return (string) $model->getAttribute('original_filename');
+    }
+
+    public function index(Request $request)
+    {
+        $uploads = $this->scopeTrash(QbPdfUpload::query()->with(['schoolClass', 'subject', 'chapter'])->withCount('questions'), $request)
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['original_filename', 'chapter.name']))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->orderByDesc('id')
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
+
         return view('questionbank::uploads.index', [
-            'uploads' => QbPdfUpload::with(['schoolClass', 'subject', 'chapter'])
-                ->withCount('questions')
-                ->orderByDesc('id')
-                ->paginate(20),
+            'uploads' => $uploads,
+            // QA AI-1: say so when generation cannot be progressing (no queue worker running).
+            'stalled' => $uploads->getCollection()->contains(fn (QbPdfUpload $u) => $u->stalledReason() === 'not_started'),
         ]);
     }
 
     public function create()
     {
         return view('questionbank::uploads.form', [
-            'chapters' => QbChapter::with(['schoolClass', 'subject'])->orderBy('name')->get(),
+            'chapters' => QbChapter::with(['schoolClass', 'subject'])->orderBy('name')->get()
+                ->mapWithKeys(fn ($c) => [$c->id => ($c->schoolClass->name ?? '').' — '.($c->subject->name ?? '').' — '.$c->name]),
         ]);
     }
 
@@ -70,22 +92,30 @@ class QbPdfUploadController extends Controller implements HasMiddleware
 
         GenerateQuestionsFromPdfJob::dispatch($upload->id);
 
-        return redirect()->route('qb.uploads.index')->with('status', 'Uploaded — question generation is running in the background, refresh this page shortly.');
+        return redirect()->route('qb.uploads.index')->with('status', __('a6.upload_queued'));
     }
 
     public function show(QbPdfUpload $upload)
     {
         return view('questionbank::uploads.show', [
             'upload' => $upload->load(['schoolClass', 'subject', 'chapter']),
-            'questions' => $upload->questions()->with('options')->orderBy('id')->get(),
+            'questions' => $upload->questions()->with('options')->orderBy('id')->paginate(TableQuery::perPage(request(), 10))->withQueryString(),
         ]);
     }
 
+    /** Soft delete keeps the file, so a restored upload still has its PDF. */
     public function destroy(QbPdfUpload $upload)
     {
-        Storage::delete($upload->file_path);
         $upload->delete();
 
-        return redirect()->route('qb.uploads.index')->with('status', 'Upload removed.');
+        return redirect()->route('qb.uploads.index')->with('status', __('kit.trashed', ['name' => $upload->original_filename]));
+    }
+
+    /** The stored PDF goes with the record, and only then. */
+    protected function beforeForceDelete(Model $model): void
+    {
+        if ($model->file_path) {
+            Storage::delete($model->file_path);
+        }
     }
 }
