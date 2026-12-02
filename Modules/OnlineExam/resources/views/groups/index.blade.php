@@ -1,34 +1,35 @@
 @extends('layouts.admin')
-@section('title', 'Question Groups')
+@section('title', __('ui.question_groups'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.question_groups') }}</h1>
-    <a href="{{ route('onlineexam.groups.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
+<x-ui.page-head :title="__('ui.question_groups')">
+    <x-ui.btn-add :href="route('onlineexam.groups.create')" can="online_exam.create" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($groups->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th># Questions</th><th>{{ __('ui.status') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($groups as $group)
-            <tr>
-                <td><strong>{{ $group->title }}</strong></td>
-                <td><span class="badge">{{ $group->questions_count }}</span></td>
-                <td>
-                    @if($group->is_active)<span class="badge">Active</span>@else<span class="badge">Inactive</span>@endif
-                </td>
-                <td class="actions">
-                    <a href="{{ route('onlineexam.groups.edit', $group) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('onlineexam.groups.destroy', $group) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$groups" search trash selectable
+            :bulk="route('onlineexam.groups.bulk')" bulk-can="online_exam.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th class="col-num">{{ __('ui.questions') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($groups as $g)
+        <x-ui.tr :loop="$loop" :row="$g">
+            <td><div class="ui-cell-title">{{ $g->title }}</div></td>
+            <td class="col-num">{{ $g->questions_count }}</td>
+            <td><x-ui.badge :status="$g->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('onlineexam.groups.show', $g)" view-can="online_exam.view"
+                    :edit="route('onlineexam.groups.edit', $g)" edit-can="online_exam.edit"
+                    :delete="route('onlineexam.groups.destroy', $g)" delete-can="online_exam.delete"
+                    :restore="route('onlineexam.groups.restore', $g->id)"
+                    :force="route('onlineexam.groups.force', $g->id)"
+                    :trashed="$g->trashed()" :name="$g->title" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

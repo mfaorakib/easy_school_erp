@@ -1,19 +1,12 @@
 @extends('layouts.admin')
-@section('title', 'Question Groups')
+@section('title', __('ui.question_groups'))
 
 @section('content')
-<div class="page-head"><h1>{{ $group->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.question_groups') }}</h1>
-    <a href="{{ route('onlineexam.groups.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $group->exists ? route('onlineexam.groups.update', $group) : route('onlineexam.groups.store') }}">
-        @csrf @if($group->exists) @method('PUT') @endif
-        <div class="grid">
-            <div style="grid-column:1/-1"><label>{{ __('ui.name') }} *</label>
-                <input name="title" type="text" maxlength="200" value="{{ old('title', $group->title) }}" required></div>
-            <div style="grid-column:1/-1"><label>
-                <input name="is_active" type="checkbox" value="1" {{ old('is_active', $group->exists ? $group->is_active : true) ? 'checked' : '' }}> Active</label></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $group->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($group->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.question_groups')" :back="route('onlineexam.groups.index')" />
+
+<x-form :action="$group->exists ? route('onlineexam.groups.update', $group) : route('onlineexam.groups.store')"
+        :method="$group->exists ? 'PUT' : 'POST'" :model="$group" :cancel="route('onlineexam.groups.index')">
+    <x-form.input name="title" :label="__('ui.name')" required maxlength="200" col="8" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :checked="$group->exists ? $group->is_active : true" col="4" />
+</x-form>
 @endsection

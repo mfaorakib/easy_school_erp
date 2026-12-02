@@ -2,6 +2,7 @@
 
 namespace Modules\OnlineExam\Http\Controllers;
 
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -11,6 +12,15 @@ use Modules\OnlineExam\Models\OnlineExam;
 use Modules\OnlineExam\Models\OnlineExamAttempt;
 use Modules\OnlineExam\Services\OnlineExamService;
 
+/**
+ * The student's side: the list of exams, starting one, taking it against the
+ * clock, and reading the result.
+ *
+ * Starting is its own step (POST start) so that merely opening the page never
+ * creates an attempt, and the server - not the browser - owns the clock: the
+ * deadline is derived from started_at, the duration and the exam's end time,
+ * and a late submit is not accepted (QA O-1 / O-2).
+ */
 class StudentExamController extends Controller implements HasMiddleware
 {
     public static function middleware(): array
@@ -20,90 +30,140 @@ class StudentExamController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index()
+    public function index(Request $request, OnlineExamService $service)
     {
         $student = $this->currentStudent();
-
-        if (! $student) {
-            return view('onlineexam::student.index', [
-                'student' => null,
-                'exams' => collect(),
-                'attempts' => collect(),
-            ]);
-        }
-
-        $rec = $student->liveRecord()->first();
+        $rec = $student?->liveRecord()->first();
 
         // No live enrolment => no class to match, so no exams. when($rec, ...)
         // dropped the filter instead and listed EVERY published exam in the
         // school to such a student (after promotion that is nearly all of
         // them) — ExamRoutineService, on the same condition, returns nothing.
-        if (! $rec) {
+        if (! $student || ! $rec) {
             return view('onlineexam::student.index', [
                 'student' => $student,
-                'exams' => collect(),
+                'exams' => null,
                 'attempts' => collect(),
             ]);
         }
 
-        $exams = OnlineExam::published()
+        $exams = OnlineExam::takeable()
             ->where('class_id', $rec->class_id)
             ->where('section_id', $rec->section_id)
-            ->with(['subject'])
-            ->latest()
-            ->get();
+            ->with('subject')
+            ->withCount('questions')
+            ->withSum('questions as total_marks_sum', 'question_banks.marks')
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['title', 'subject.name']))
+            ->latest('id')
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
 
-        $attempts = OnlineExamAttempt::where('student_id', $student->id)
+        $attempts = OnlineExamAttempt::withTrashed()
+            ->where('student_id', $student->id)
+            ->whereIn('online_exam_id', $exams->pluck('id'))
             ->get()
             ->keyBy('online_exam_id');
+
+        // An attempt whose time ran out while the student was away is handed in now,
+        // so the list never offers "Resume" on a paper that can no longer be sat.
+        foreach ($exams as $exam) {
+            $attempt = $attempts->get($exam->id);
+            if ($attempt && ! $attempt->trashed() && ! $attempt->isSubmitted() && $service->isExpired($exam, $attempt)) {
+                $attempts[$exam->id] = $service->closeExpired($exam, $attempt);
+            }
+        }
 
         return view('onlineexam::student.index', compact('student', 'exams', 'attempts'));
     }
 
+    /** The paper itself (resume) - or, before the student has started, the "ready?" page. */
     public function take(OnlineExam $exam, OnlineExamService $service)
     {
         $student = $this->currentStudent();
 
-        if (! $student) {
-            return redirect()->route('onlineexam.student.index')->with('status', 'No student account.');
+        if ($redirect = $this->refuseUnlessEnrolled($student, $exam)) {
+            return $redirect;
         }
 
-        if (! $this->isEnrolledFor($student, $exam)) {
-            return redirect()->route('onlineexam.student.index')
-                ->with('status', 'This exam is not for your class.');
+        $attempt = $service->findAttempt($exam, $student);
+
+        if ($blocker = $service->startBlocker($exam, $attempt)) {
+            return redirect()->route('onlineexam.student.index')->with('error', $blocker);
         }
 
-        $attempt = $service->startAttempt($exam, $student);
+        if (! $attempt) {
+            $exam->loadCount('questions');
+            $exam->load('subject');
+
+            return view('onlineexam::student.start', compact('exam'));
+        }
 
         if ($attempt->isSubmitted()) {
             return redirect()->route('onlineexam.student.result', $attempt);
         }
 
+        if ($service->isExpired($exam, $attempt)) {
+            $service->closeExpired($exam, $attempt);
+
+            return redirect()->route('onlineexam.student.result', $attempt)->with('error', __('a6.time_is_up'));
+        }
+
         $exam->load('questions.options');
 
-        return view('onlineexam::student.take', compact('exam', 'attempt'));
+        return view('onlineexam::student.take', [
+            'exam' => $exam,
+            'attempt' => $attempt,
+            'deadline' => $exam->deadlineFor($attempt),
+        ]);
+    }
+
+    /** Start (or carry on with) the exam: this is the moment the clock starts. */
+    public function start(OnlineExam $exam, OnlineExamService $service)
+    {
+        $student = $this->currentStudent();
+
+        if ($redirect = $this->refuseUnlessEnrolled($student, $exam)) {
+            return $redirect;
+        }
+
+        $existing = $service->findAttempt($exam, $student);
+
+        if ($blocker = $service->startBlocker($exam, $existing)) {
+            return redirect()->route('onlineexam.student.index')->with('error', $blocker);
+        }
+
+        $service->startAttempt($exam, $student);
+
+        return redirect()->route('onlineexam.student.take', $exam);
     }
 
     public function submit(Request $request, OnlineExam $exam, OnlineExamService $service)
     {
         $student = $this->currentStudent();
 
-        if (! $student) {
-            return redirect()->route('onlineexam.student.index')->with('status', 'No student account.');
+        if ($redirect = $this->refuseUnlessEnrolled($student, $exam)) {
+            return $redirect;
         }
 
-        if (! $this->isEnrolledFor($student, $exam)) {
-            return redirect()->route('onlineexam.student.index')
-                ->with('status', 'This exam is not for your class.');
+        $attempt = $service->findAttempt($exam, $student);
+
+        if (! $attempt) {
+            return redirect()->route('onlineexam.student.take', $exam)->with('error', __('a6.start_first'));
         }
 
-        $attempt = $service->startAttempt($exam, $student);
+        if ($blocker = $service->startBlocker($exam, $attempt)) {
+            return redirect()->route('onlineexam.student.index')->with('error', $blocker);
+        }
 
         if ($attempt->isSubmitted()) {
             return redirect()->route('onlineexam.student.result', $attempt);
         }
 
-        $raw = $request->input('answers', []);
+        // Past the deadline (plus a short grace for the page's own auto-submit to arrive)
+        // the answers are not accepted: the attempt is handed in blank.
+        $late = $service->isExpired($exam, $attempt, OnlineExamService::GRACE_SECONDS);
+
+        $raw = $late ? [] : $request->input('answers', []);
 
         $responses = [];
         foreach ($exam->questions as $q) {
@@ -114,9 +174,14 @@ class StudentExamController extends Controller implements HasMiddleware
             ];
         }
 
+        $attempt->setRelation('exam', $exam);
         $service->submitAttempt($attempt, $responses);
 
-        return redirect()->route('onlineexam.student.result', $attempt)->with('status', 'Submitted.');
+        $redirect = redirect()->route('onlineexam.student.result', $attempt);
+
+        return $late
+            ? $redirect->with('error', __('a6.submitted_too_late'))
+            : $redirect->with('status', __('a6.exam_submitted'));
     }
 
     public function result(OnlineExamAttempt $attempt)
@@ -135,6 +200,20 @@ class StudentExamController extends Controller implements HasMiddleware
     private function currentStudent(): ?Student
     {
         return Student::where('user_id', auth()->id())->first();
+    }
+
+    /** Redirect away unless this signed-in user is a student enrolled in the exam's class and section. */
+    private function refuseUnlessEnrolled(?Student $student, OnlineExam $exam)
+    {
+        if (! $student) {
+            return redirect()->route('onlineexam.student.index')->with('status', __('a6.no_student_account'));
+        }
+
+        if (! $this->isEnrolledFor($student, $exam)) {
+            return redirect()->route('onlineexam.student.index')->with('status', __('a6.exam_not_your_class'));
+        }
+
+        return null;
     }
 
     /**

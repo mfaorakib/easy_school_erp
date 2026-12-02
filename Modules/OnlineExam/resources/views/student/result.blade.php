@@ -2,58 +2,52 @@
 @section('title', __('ui.results'))
 
 @section('content')
-<div class="page-head">
-    <h1>{{ $attempt->exam->title }} <span class="badge">{{ __('ui.results') }}</span></h1>
-    <a href="{{ route('onlineexam.student.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.back') }}</a>
-</div>
+@php $key = $attempt->statusKey(); @endphp
+<x-ui.page-head :title="$attempt->exam?->title ?? __('ui.results')" :subtitle="__('ui.results')" :back="route('onlineexam.student.index')" />
 
-<div class="card">
-    <div class="page-head">
-        <h1>
-            <span class="badge">{{ ucfirst($attempt->status) }}</span>
-            {{ $attempt->total_marks }} / {{ $attempt->exam->totalMarks() }}
-        </h1>
-    </div>
-    @if($attempt->awaitsMarking())
-        <p class="badge">{{ __('ui.awaiting_marking') }}</p>
-    @endif
-</div>
+<x-ui.detail>
+    <div><dt>{{ __('ui.total_marks') }}</dt><dd>{{ ($attempt->total_marks + 0) }} / {{ $attempt->exam ? $attempt->exam->totalMarks() + 0 : 0 }}</dd></div>
+    <div><dt>{{ __('ui.status') }}</dt><dd>
+        <x-ui.badge :tone="['in_progress' => 'info', 'awaiting' => 'warning', 'marked' => 'success'][$key]"
+                    :label="['in_progress' => __('a6.status_in_progress'), 'awaiting' => __('ui.awaiting_marking'), 'marked' => __('a6.status_marked')][$key]" />
+    </dd></div>
+    <div><dt>{{ __('a6.submitted_at') }}</dt><dd>{{ $attempt->submitted_at ? $attempt->submitted_at->format('d M Y, h:i A') : '—' }}</dd></div>
+</x-ui.detail>
 
-@foreach($attempt->answers as $answer)
-<div class="card">
-    <div class="page-head">
-        <h1>{{ optional($answer->question)->question }}</h1>
-        <span class="badge">{{ optional($answer->question)->type }}</span>
-    </div>
-
-    <p>
-        <strong>{{ __('ui.your_answer') }}:</strong>
-        @php($q = $answer->question)
-        @if($q && $q->isMcq())
-            @php($selected = collect($answer->selected_options ?? []))
-            {{ $q->options->whereIn('id', $selected)->pluck('title')->implode(', ') ?: '—' }}
-        @elseif($q && $q->isTrueFalse())
-            {{ ! is_null($answer->bool_answer) ? ($answer->bool_answer ? __('ui.true') : __('ui.false')) : '—' }}
-        @else
-            {{ $answer->text_answer ?: '—' }}
-        @endif
-    </p>
-
-    <p>
-        <strong>{{ __('ui.marks') }}:</strong>
-        @if(is_null($answer->obtain_marks))
-            <span class="badge">{{ __('ui.awaiting_marking') }}</span>
-        @else
-            {{ $answer->obtain_marks }} / {{ optional($answer->question)->marks }}
-        @endif
-        @if(! is_null($answer->is_correct))
-            @if($answer->is_correct)
-                <span class="badge">{{ __('ui.correct_answer') }}</span>
-            @else
-                <span class="badge">Wrong</span>
-            @endif
-        @endif
-    </p>
-</div>
-@endforeach
+<x-ui.table :title="__('ui.questions')">
+    <x-slot:head>
+        <th>{{ __('ui.question') }}</th>
+        <th>{{ __('ui.your_answer') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-num">{{ __('ui.marks') }}</th>
+    </x-slot:head>
+    @foreach($attempt->answers as $answer)
+        @php $q = $answer->question; @endphp
+        <x-ui.tr :loop="$loop">
+            <td>
+                <div class="ui-cell-title">{{ $q?->question }}</div>
+                <div class="ui-cell-sub">{{ $q ? __('a6.type_'.$q->type) : '' }}</div>
+            </td>
+            <td>
+                @if($q && $q->isMcq())
+                    {{ $q->options->whereIn('id', collect($answer->selected_options ?? []))->pluck('title')->implode(', ') ?: '—' }}
+                @elseif($q && $q->isTrueFalse())
+                    {{ ! is_null($answer->bool_answer) ? ($answer->bool_answer ? __('ui.true') : __('ui.false')) : '—' }}
+                @else
+                    {{ $answer->text_answer ?: '—' }}
+                @endif
+            </td>
+            <td>
+                @if(is_null($answer->obtain_marks))
+                    <x-ui.badge tone="warning" :label="__('ui.awaiting_marking')" />
+                @elseif($answer->is_correct)
+                    <x-ui.badge tone="success" :label="__('a6.correct')" />
+                @else
+                    <x-ui.badge tone="danger" :label="__('a6.wrong')" />
+                @endif
+            </td>
+            <td class="col-num">{{ is_null($answer->obtain_marks) ? '—' : $answer->obtain_marks + 0 }} / {{ $q ? $q->marks + 0 : 0 }}</td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

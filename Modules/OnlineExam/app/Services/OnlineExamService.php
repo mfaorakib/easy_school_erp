@@ -39,13 +39,90 @@ class OnlineExamService
         $exam->questions()->sync($sync);
     }
 
-    /** Get (or start) a student's attempt for an exam. */
+    /**
+     * Update the exam's questions from ONE page of the (paginated) assign screen:
+     * the questions shown on that page become exactly the ticked ones, every
+     * question on other pages is left as it was.
+     *
+     * @param  list<int>  $pageIds  every question id shown on the page
+     * @param  list<int>  $checked  the ids ticked
+     */
+    public function assignQuestionsOnPage(OnlineExam $exam, array $pageIds, array $checked): void
+    {
+        $current = $exam->questions()->pluck('question_banks.id')->map(fn ($id) => (int) $id)->all();
+        $kept = array_values(array_filter($current, fn ($id) => ! in_array($id, $pageIds, true) || in_array($id, $checked, true)));
+        $added = array_values(array_diff($checked, $kept));
+
+        $this->assignQuestions($exam, array_merge($kept, $added));
+    }
+
+    /** Seconds after the deadline during which a submit is still accepted (network + page latency). */
+    public const GRACE_SECONDS = 60;
+
+    /** The student's attempt for an exam, including one a teacher moved to the trash. Null = never started. */
+    public function findAttempt(OnlineExam $exam, Student $student): ?OnlineExamAttempt
+    {
+        return OnlineExamAttempt::withTrashed()
+            ->where('online_exam_id', $exam->id)
+            ->where('student_id', $student->id)
+            ->first();
+    }
+
+    /**
+     * Why this student cannot START the exam right now, or null when they can.
+     * (QA O-1 / O-3: the exam date, start/end time, publication and having
+     * questions are all enforced here, on the server, not just hidden in a list.)
+     */
+    public function startBlocker(OnlineExam $exam, ?OnlineExamAttempt $existing = null): ?string
+    {
+        if ($existing) {
+            return $existing->trashed() ? __('a6.attempt_removed') : null;
+        }
+
+        if (! $exam->is_published || ! $exam->questions()->exists()) {
+            return __('a6.exam_not_available');
+        }
+
+        return match ($exam->windowState()) {
+            'upcoming' => __('a6.exam_not_started', ['when' => $exam->opensAt()->format('d M Y, h:i A')]),
+            'closed' => __('a6.exam_closed'),
+            default => null,
+        };
+    }
+
+    /**
+     * Start the clock. Creates the attempt only here — merely opening the exam
+     * page no longer leaves a "Pending" attempt behind (QA O-2).
+     */
     public function startAttempt(OnlineExam $exam, Student $student): OnlineExamAttempt
     {
         return OnlineExamAttempt::firstOrCreate(
             ['online_exam_id' => $exam->id, 'student_id' => $student->id],
-            ['status' => OnlineExamAttempt::STATUS_PENDING],
+            ['status' => OnlineExamAttempt::STATUS_PENDING, 'started_at' => now()],
         );
+    }
+
+    /** Has the attempt's time run out (allowing the submit grace)? */
+    public function isExpired(OnlineExam $exam, OnlineExamAttempt $attempt, int $graceSeconds = 0): bool
+    {
+        $deadline = $exam->deadlineFor($attempt);
+
+        return $deadline !== null && now()->gt($deadline->copy()->addSeconds($graceSeconds));
+    }
+
+    /**
+     * Hand in an attempt whose time has run out, with whatever answers the
+     * student never got to send (blank). Idempotent.
+     */
+    public function closeExpired(OnlineExam $exam, OnlineExamAttempt $attempt): OnlineExamAttempt
+    {
+        if ($attempt->isSubmitted()) {
+            return $attempt;
+        }
+
+        $attempt->setRelation('exam', $exam);
+
+        return $this->submitAttempt($attempt, []);
     }
 
     /**
@@ -56,6 +133,11 @@ class OnlineExamService
      */
     public function submitAttempt(OnlineExamAttempt $attempt, array $responses): OnlineExamAttempt
     {
+        // Handing in twice (double-click, back button) must not write the answers a second time.
+        if ($attempt->isSubmitted()) {
+            return $attempt;
+        }
+
         $exam = $attempt->exam;
         $autoMark = (bool) $exam->auto_mark;
         $questions = $exam->questions()->with('options')->get()->keyBy('id');
