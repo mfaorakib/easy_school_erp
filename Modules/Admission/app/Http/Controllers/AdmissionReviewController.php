@@ -40,7 +40,7 @@ class AdmissionReviewController extends Controller implements HasMiddleware
 
         return redirect()
             ->route('admission.admin.applications.show', $application)
-            ->with('status', 'Application confirmed — student enrolled.');
+            ->with('status', __('a1.application_confirmed'));
     }
 
     public function reject(Request $request, AdmissionApplication $application, AdmissionService $svc)
@@ -53,6 +53,6 @@ class AdmissionReviewController extends Controller implements HasMiddleware
 
         return redirect()
             ->route('admission.admin.applications.show', $application)
-            ->with('status', 'Application rejected.');
+            ->with('status', __('a1.application_rejected'));
     }
 }

@@ -4,12 +4,14 @@ namespace Modules\Admission\Http\Controllers;
 
 use App\Core\Rules\PhoneNumber;
 use App\Http\Controllers\Controller;
+use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\AcademicCore\Models\DocumentType;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
+use Modules\AcademicCore\Rules\RealisticBirthDate;
 use Modules\Admission\Models\AdmissionApplication;
 use Modules\Admission\Models\AdmissionApplicationDocument;
 use Modules\Admission\Services\AdmissionService;
@@ -21,8 +23,12 @@ class PublicApplyController extends Controller
     public function create(): View
     {
         $classes = SchoolClass::active()->with(['sections' => fn ($q) => $q->active()])->orderBy('name')->get();
-        $genderGroup = BaseGroup::where('slug', 'gender')->first();
-        $genders = $genderGroup ? $genderGroup->setups()->where('is_active', true)->get() : collect();
+        $options = fn (string $slug) => ($g = BaseGroup::where('slug', $slug)->first())
+            ? $g->setups()->where('is_active', true)->orderBy('position')->pluck('name', 'id')->all()
+            : [];
+        $genders = $options('gender');
+        $religions = $options('religion');
+        $bloodGroups = $options('blood_group');
         $documentTypes = DocumentType::active()->get();
 
         // Sections per class, keyed for the class->section cascading select —
@@ -31,7 +37,7 @@ class PublicApplyController extends Controller
             $class->id => $class->sections->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values(),
         ]);
 
-        return view('admission::public.apply', compact('classes', 'genders', 'documentTypes', 'sectionsByClass'));
+        return view('admission::public.apply', compact('classes', 'genders', 'religions', 'bloodGroups', 'documentTypes', 'sectionsByClass'));
     }
 
     public function store(Request $request, AdmissionService $svc): RedirectResponse
@@ -42,7 +48,10 @@ class PublicApplyController extends Controller
             'first_name' => 'required|string|max:70',
             'last_name' => 'nullable|string|max:70',
             'gender_id' => 'nullable|integer|exists:base_setups,id',
-            'date_of_birth' => 'nullable|date|before_or_equal:today',
+            'religion_id' => 'nullable|integer|exists:base_setups,id',
+            'blood_group_id' => 'nullable|integer|exists:base_setups,id',
+            'date_of_birth' => ['nullable', 'date', 'before_or_equal:today', new RealisticBirthDate],
+            'birth_registration_no' => 'nullable|string|max:30',
             'desired_class_id' => 'required|integer|exists:classes,id',
             'desired_section_id' => 'nullable|integer|exists:sections,id',
             'guardian_name' => 'nullable|string|max:120',
@@ -86,7 +95,7 @@ class PublicApplyController extends Controller
             AdmissionApplicationDocument::create([
                 'admission_application_id' => $application->id,
                 'document_type_id' => $typeId,
-                'file_path' => $file->store('admission/documents', 'public'),
+                'file_path' => PrivateFile::store($file, 'admission/documents'), // private disk, streamed by admission.admin.applications.documents.file
             ]);
         }
 

@@ -21,7 +21,7 @@
 @section('documents')
 <div class="slip">
     <div class="top">
-        <h2>{{ \Modules\Builder\Models\SiteSetting::current()->site_name ?: config('app.name') }}</h2>
+        <h2>{{ \App\Support\School::name() }}</h2>
         <div class="sub">{{ __('ui.admission_confirmation') }}</div>
     </div>
 

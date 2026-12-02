@@ -19,8 +19,8 @@
 <section>
     <div class="wrap narrow">
         <div class="sec-head">
-            <span class="eyebrow">Admissions</span>
-            <h2>Check Your Application Status</h2>
+            <span class="eyebrow">{{ __('a1.pub_admissions') }}</span>
+            <h2>{{ __('a1.pub_status_title') }}</h2>
         </div>
 
         @if($errors->any())
@@ -35,11 +35,11 @@
             <form class="status-form" method="POST" action="{{ route('admission.status.lookup') }}">
                 @csrf
                 <div class="field">
-                    <label for="reference_no">Reference Number</label>
-                    <input type="text" id="reference_no" name="reference_no" placeholder="e.g. APP-XXXXXXXX" value="{{ old('reference_no', $searched ?? '') }}">
+                    <label for="reference_no">{{ __('a1.pub_reference_number') }}</label>
+                    <input type="text" id="reference_no" name="reference_no" placeholder="{{ __('a1.pub_reference_ph') }}" value="{{ old('reference_no', $searched ?? '') }}">
                 </div>
                 <div class="submit-row">
-                    <button type="submit" class="btn btn-primary">Check Status</button>
+                    <button type="submit" class="btn btn-primary">{{ __('ui.check_status') }}</button>
                 </div>
             </form>
         </div>
@@ -47,39 +47,39 @@
         @isset($application)
             <div class="card status-result">
                 <dl>
-                    <dt>Applicant</dt>
+                    <dt>{{ __('a1.pub_applicant') }}</dt>
                     <dd>{{ $application->first_name }} {{ $application->last_name }}</dd>
 
-                    <dt>Reference No.</dt>
+                    <dt>{{ __('ui.reference_no') }}</dt>
                     <dd>{{ $application->reference_no }}</dd>
 
-                    <dt>Desired Class</dt>
+                    <dt>{{ __('ui.desired_class') }}</dt>
                     <dd>{{ $application->desiredClass->name ?? '—' }}</dd>
 
-                    <dt>Submitted</dt>
+                    <dt>{{ __('a1.pub_submitted') }}</dt>
                     <dd>{{ $application->created_at->format('d M Y') }}</dd>
 
-                    <dt>Status</dt>
+                    <dt>{{ __('ui.status') }}</dt>
                     <dd>
                         @if($application->status === \Modules\Admission\Models\AdmissionApplication::STATUS_PENDING)
-                            <span style="display:inline-block;padding:.3rem .8rem;border-radius:999px;font-weight:600;font-size:.85rem;background:#fef3c7;color:#92400e">Pending Review</span>
+                            <span style="display:inline-block;padding:.3rem .8rem;border-radius:999px;font-weight:600;font-size:.85rem;background:#fef3c7;color:#92400e">{{ __('a1.pub_pending_review') }}</span>
                         @elseif($application->status === \Modules\Admission\Models\AdmissionApplication::STATUS_CONFIRMED)
-                            <span style="display:inline-block;padding:.3rem .8rem;border-radius:999px;font-weight:600;font-size:.85rem;background:#dcfce7;color:#166534">Confirmed <i class="fa-solid fa-check" aria-hidden="true"></i></span>
-                            <p style="margin:.75rem 0 0">Congratulations! Your application has been confirmed.</p>
+                            <span style="display:inline-block;padding:.3rem .8rem;border-radius:999px;font-weight:600;font-size:.85rem;background:#dcfce7;color:#166534">{{ __('ui.confirmed') }} <i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                            <p style="margin:.75rem 0 0">{{ __('a1.pub_congrats') }}</p>
                         @elseif($application->status === \Modules\Admission\Models\AdmissionApplication::STATUS_REJECTED)
-                            <span style="display:inline-block;padding:.3rem .8rem;border-radius:999px;font-weight:600;font-size:.85rem;background:#fee2e2;color:#991b1b">Not Approved</span>
+                            <span style="display:inline-block;padding:.3rem .8rem;border-radius:999px;font-weight:600;font-size:.85rem;background:#fee2e2;color:#991b1b">{{ __('a1.pub_not_approved') }}</span>
                             @if($application->rejection_reason)
-                                <p style="margin:.75rem 0 0">Reason: {{ $application->rejection_reason }}</p>
+                                <p style="margin:.75rem 0 0">{{ __('a1.pub_reason') }}: {{ $application->rejection_reason }}</p>
                             @endif
                         @endif
                     </dd>
                 </dl>
             </div>
         @elseif(isset($searched))
-            <p class="status-none">No application found for reference number "{{ $searched }}". Please check and try again.</p>
+            <p class="status-none">{{ __('a1.pub_not_found', ['ref' => $searched]) }}</p>
         @endisset
 
-        <a class="back-link" href="{{ url('/') }}">← Back to Home</a>
+        <a class="back-link" href="{{ url('/') }}">← {{ __('a1.pub_back_home') }}</a>
     </div>
 </section>
 @endsection

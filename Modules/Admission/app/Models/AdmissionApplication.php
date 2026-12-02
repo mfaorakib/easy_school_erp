@@ -25,7 +25,7 @@ class AdmissionApplication extends Model
     public const STATUS_REJECTED = 'rejected';
 
     protected $fillable = [
-        'reference_no', 'first_name', 'last_name', 'gender_id', 'date_of_birth', 'desired_class_id', 'desired_section_id',
+        'reference_no', 'first_name', 'last_name', 'gender_id', 'religion_id', 'blood_group_id', 'date_of_birth', 'birth_registration_no', 'desired_class_id', 'desired_section_id',
         'guardian_name', 'guardian_relation', 'guardian_mobile', 'guardian_email',
         'present_address', 'previous_school', 'photo_path',
         'status', 'rejection_reason', 'reviewed_by', 'reviewed_at',
@@ -50,6 +50,16 @@ class AdmissionApplication extends Model
     public function gender(): BelongsTo
     {
         return $this->belongsTo(BaseSetup::class, 'gender_id');
+    }
+
+    public function religion(): BelongsTo
+    {
+        return $this->belongsTo(BaseSetup::class, 'religion_id');
+    }
+
+    public function bloodGroup(): BelongsTo
+    {
+        return $this->belongsTo(BaseSetup::class, 'blood_group_id');
     }
 
     public function reviewer(): BelongsTo
