@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Services\AccountingService;
 use Modules\Fees\Models\StipendAward;
 use Modules\Fees\Models\StipendDisbursement;
 use Modules\Fees\Models\StipendProgram;
+use Modules\Fees\Support\PaymentChannel;
 
 /**
  * Stipend / scholarship disbursement (the government upobritti, trust funds,
@@ -24,7 +26,8 @@ use Modules\Fees\Models\StipendProgram;
  *
  * Every disbursement posts into Accounting as an expense through the same
  * idempotent (source_module, source_id) path fee collection uses for income, so
- * stipend money never bypasses the school's books.
+ * stipend money never bypasses the school's books. Voiding a disbursement takes
+ * that expense out again (and Restore puts it back).
  */
 class StipendService
 {
@@ -36,14 +39,18 @@ class StipendService
         $yearId = $data['academic_year_id'] ?? Context::academicYearId();
 
         // allYears() so an award that exists in ANOTHER year doesn't hide behind
-        // the active-year scope and then collide with the unique index.
-        $existing = StipendAward::allYears()
+        // the active-year scope and then collide with the unique index; withTrashed()
+        // because a revoked (trashed) award still holds that unique index.
+        $existing = StipendAward::allYears()->withTrashed()
             ->where('stipend_program_id', $program->id)
             ->where('student_id', $studentId)
             ->where('academic_year_id', $yearId)
             ->first();
 
         if ($existing) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
             $existing->update(array_filter([
                 'amount' => $data['amount'] ?? null,
                 'payee_name' => $data['payee_name'] ?? null,
@@ -107,40 +114,56 @@ class StipendService
     /**
      * Record one instalment actually paid to a student.
      *
-     * The duplicate guard mirrors FeeService::collect(): the same award, amount
-     * and period recorded twice is a double-submitted form, not two real
-     * payments — a stipend period is paid once by definition.
+     * Guards (QA ST-A):
+     *  - a disbursement may not exceed the award's instalment amount (a 300
+     *    instalment could be "paid" as 99,999 and the books took it);
+     *  - the SAME form token arriving twice is a double-click and returns the first
+     *    row, but a second payment for a period that is already paid is REFUSED
+     *    with a message (it used to be dropped silently while saying "recorded");
+     *  - the expense it posts is reversible: voiding the disbursement takes it out
+     *    of the books again (see voidDisbursement()).
      */
     public function disburse(StipendAward $award, array $data): StipendDisbursement
     {
         $amount = round((float) ($data['amount'] ?? $award->instalmentAmount()), 2);
+        $key = trim((string) ($data['idempotency_key'] ?? ''));
+        $key = $key !== '' ? mb_substr($key, 0, 64) : null;
+
+        if ($key !== null && ($seen = StipendDisbursement::withTrashed()->where('idempotency_key', $key)->first())) {
+            return $seen;
+        }
 
         if ($amount <= 0) {
+            throw ValidationException::withMessages(['amount' => __('a4.stp_amount_positive')]);
+        }
+
+        $ceiling = $award->instalmentAmount();
+        if ($ceiling > 0 && $amount > $ceiling) {
             throw ValidationException::withMessages([
-                'amount' => 'Disbursement amount must be greater than zero.',
+                'amount' => __('a4.stp_over_instalment', ['max' => number_format($ceiling, 2)]),
             ]);
         }
 
         if ($award->status !== StipendAward::STATUS_ACTIVE) {
             throw ValidationException::withMessages([
-                'amount' => "This award is {$award->status} and cannot be paid.",
+                'amount' => __('a4.stp_award_not_active', ['status' => $award->status]),
             ]);
         }
 
-        return DB::transaction(function () use ($award, $data, $amount) {
+        return DB::transaction(function () use ($award, $data, $amount, $key) {
             $period = trim((string) ($data['period'] ?? ''));
 
-            $duplicate = StipendDisbursement::where('stipend_award_id', $award->id)
-                ->where('amount', $amount)
-                ->when(
-                    $period !== '',
-                    fn ($q) => $q->where('period', $period),
-                    fn ($q) => $q->whereDate('paid_on', $data['paid_on'] ?? now()->toDateString()),
-                )
-                ->first();
-
-            if ($duplicate) {
-                return $duplicate;
+            if ($period !== '') {
+                $paid = StipendDisbursement::where('stipend_award_id', $award->id)->where('period', $period)->first();
+                if ($paid) {
+                    throw ValidationException::withMessages([
+                        'period' => __('a4.stp_period_paid', [
+                            'period' => $period,
+                            'amount' => number_format((float) $paid->amount, 2),
+                            'date' => $paid->paid_on?->format('d M Y'),
+                        ]),
+                    ]);
+                }
             }
 
             $disbursement = StipendDisbursement::create([
@@ -152,23 +175,78 @@ class StipendService
                 'reference' => $data['reference'] ?? null,
                 'note' => $data['note'] ?? null,
                 'paid_by' => Auth::id(),
+                'idempotency_key' => $key,
             ]);
 
-            // Money leaving the school is an expense, even when the school is
-            // only passing a government grant through — otherwise the books
-            // show the grant arriving and never leaving.
-            $this->accounting->postFromSource(
-                'stipend',
-                $disbursement->id,
-                'expense',
-                'Stipends & Scholarships',
-                $amount,
-                $disbursement->paid_on->toDateString(),
-                'Stipend — '.($award->program?->name ?? 'programme').' — '.($award->student?->full_name ?? 'student'),
-            );
+            $this->post($disbursement, $award);
 
             return $disbursement;
         });
+    }
+
+    /** Money leaving the school is an expense, even when it only passes a government grant through. */
+    private function post(StipendDisbursement $disbursement, StipendAward $award): void
+    {
+        $this->accounting->postFromSource(
+            'stipend',
+            $disbursement->id,
+            'expense',
+            'Stipends & Scholarships',
+            (float) $disbursement->amount,
+            $disbursement->paid_on->toDateString(),
+            'Stipend — '.($award->program?->name ?? 'programme').' — '.($award->student?->full_name ?? 'student'),
+        );
+    }
+
+    /**
+     * Void a disbursement (a wrong entry): it stops counting towards what the
+     * student was paid and the expense it auto-posted leaves the books (see the
+     * StipendDisbursement model events). The row is kept, with the reason, and
+     * Restore puts both back.
+     */
+    public function voidDisbursement(StipendDisbursement $disbursement, string $reason): void
+    {
+        DB::transaction(function () use ($disbursement, $reason) {
+            $disbursement->forceFill(['void_reason' => mb_substr($reason, 0, 255)])->save();
+            $disbursement->delete();
+        });
+    }
+
+    /** Model-event hook: the disbursement was voided — its expense leaves the books. */
+    public function onVoided(StipendDisbursement $disbursement): void
+    {
+        AccountTransaction::allYears()
+            ->where('source_module', 'stipend')->where('source_id', $disbursement->id)->get()
+            ->each->delete();
+    }
+
+    /** Model-event hook (before restore): the award must still exist and the period must not have been paid again meanwhile. */
+    public function assertRestorable(StipendDisbursement $disbursement): void
+    {
+        if (! StipendAward::allYears()->find($disbursement->stipend_award_id)) {
+            throw PaymentChannel::inUse(__('a4.stp_award_gone'));
+        }
+
+        if ($disbursement->period && StipendDisbursement::where('stipend_award_id', $disbursement->stipend_award_id)
+            ->where('period', $disbursement->period)->exists()) {
+            throw PaymentChannel::inUse(__('a4.stp_restore_clash', ['period' => $disbursement->period]));
+        }
+    }
+
+    /** Model-event hook (after restore): the expense is re-applied. */
+    public function onRestored(StipendDisbursement $disbursement): void
+    {
+        $txns = AccountTransaction::allYears()->onlyTrashed()
+            ->where('source_module', 'stipend')->where('source_id', $disbursement->id)->get();
+
+        if ($txns->isNotEmpty()) {
+            $txns->each->restore();
+        } else {
+            $award = StipendAward::allYears()->with(['program', 'student'])->find($disbursement->stipend_award_id);
+            if ($award) {
+                $this->post($disbursement, $award);
+            }
+        }
     }
 
     /**
@@ -180,7 +258,19 @@ class StipendService
      */
     public function report(array $filters = []): array
     {
-        $rows = StipendDisbursement::query()
+        $rows = $this->reportQuery($filters)->get();
+
+        return [
+            'rows' => $rows,
+            'total' => round((float) $rows->sum('amount'), 2),
+            'students' => $rows->pluck('award.student_id')->filter()->unique()->count(),
+        ];
+    }
+
+    /** The report's rows as a query, so the screen can paginate while the totals stay whole. */
+    public function reportQuery(array $filters = []): \Illuminate\Database\Eloquent\Builder
+    {
+        return StipendDisbursement::query()
             ->with(['award.program', 'award.student', 'payer'])
             ->when(
                 ! empty($filters['program_id']),
@@ -197,13 +287,6 @@ class StipendService
                 fn ($q) => $q->whereHas('award.program', fn ($p) => $p->where('source', $filters['source'])),
             )
             ->orderByDesc('paid_on')
-            ->orderByDesc('id')
-            ->get();
-
-        return [
-            'rows' => $rows,
-            'total' => round((float) $rows->sum('amount'), 2),
-            'students' => $rows->pluck('award.student_id')->filter()->unique()->count(),
-        ];
+            ->orderByDesc('id');
     }
 }

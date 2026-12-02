@@ -7,11 +7,12 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Settings\Models\PaymentMethod;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A tracked online-checkout attempt for one fee assignment. See migration comment for the full flow. */
 class FeePaymentIntent extends Model
 {
-    use LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
 

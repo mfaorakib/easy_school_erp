@@ -2,53 +2,52 @@
 @section('title', __('ui.confirm_payment'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.confirm_payment') }}</h1></div>
+<x-ui.page-head :title="__('ui.confirm_payment')" :subtitle="__('a4.intents_hint')" />
 
-<div class="card">
-    @if($intents->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-        <tr>
-            <th>{{ __('ui.name') }}</th>
-            <th>Fee</th>
-            <th>{{ __('ui.amount') }}</th>
-            <th>Method</th>
-            <th>{{ __('ui.transaction_reference') }}</th>
-            <th>Started by</th>
-            <th>{{ __('ui.date') }}</th>
-            <th>{{ __('ui.actions') }}</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach($intents as $i)
-            <tr>
-                <td>{{ $i->assignment->student->full_name ?? '—' }}</td>
-                <td>{{ $i->assignment->master->type->name ?? '—' }}</td>
-                <td>{{ number_format($i->amount, 2) }}</td>
-                <td>{{ $i->method->name }} <span class="badge">{{ $i->method->driver }}</span></td>
-                <td>{{ $i->gateway_reference ?? '—' }}</td>
-                <td>{{ $i->initiator->name ?? '—' }}</td>
-                <td>{{ $i->created_at->format('d M Y, h:i A') }}</td>
-                <td>
-                    <form method="POST" action="{{ route('fees.intents.confirm', $i) }}" onsubmit="return confirm('{{ __('ui.confirm_payment') }}?')">
-                        @csrf
-                        <button class="btn btn-sm">{{ __('ui.confirm_payment') }}</button>
-                    </form>
-                    <form method="POST" action="{{ route('fees.intents.reject', $i) }}" style="margin-top:.3rem">
-                        @csrf
-                        <input type="text" name="reason" placeholder="{{ __('ui.reason') }}" required style="font-size:.75rem;padding:.25rem .4rem;width:120px">
-                        <button class="btn btn-sm btn-danger">{{ __('ui.reject') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $intents->links() }}
-    @endif
-</div>
+<x-ui.table :paginator="$intents" search trash selectable
+            :bulk="route('fees.intents.bulk')" bulk-can="fees.intents.confirm">
+    <x-slot:filters>
+        <x-form.select name="status" :value="$status" :blank="false"
+                       :options="['pending' => __('a4.st_pending'), 'completed' => __('a4.st_completed'), 'failed' => __('a4.st_failed'), 'all' => __('ui.all')]" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.student') }}</th>
+        <th>{{ __('a4.fee') }}</th>
+        <th class="col-num">{{ __('ui.amount') }}</th>
+        <th>{{ __('a4.pay_method') }}</th>
+        <th>{{ __('ui.transaction_reference') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($intents as $i)
+        <x-ui.tr :loop="$loop" :row="$i">
+            <td><div class="ui-cell-title">{{ $i->assignment?->student?->full_name ?? '—' }}</div><div class="ui-cell-sub">{{ $i->created_at->format('d M Y, h:i A') }}</div></td>
+            <td>{{ $i->assignment?->master?->type?->name ?? '—' }}</td>
+            <td class="col-num">{{ number_format($i->amount, 2) }}</td>
+            <td>{{ $i->method?->name ?? '—' }}@if($i->method)<div class="ui-cell-sub">{{ $i->method->driver }}</div>@endif</td>
+            <td>{{ $i->gateway_reference ?: '—' }}</td>
+            <td><x-ui.badge :status="$i->status" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('fees.intents.show', $i)" view-can="fees.view"
+                    :delete="route('fees.intents.destroy', $i)" delete-can="fees.intents.confirm"
+                    :restore="route('fees.intents.restore', $i->id)"
+                    :force="route('fees.intents.force', $i->id)"
+                    :trashed="$i->trashed()" :name="'#'.$i->id">
+                    @if($i->isPending() && ! $i->trashed())
+                        @can('fees.intents.confirm')
+                            <form method="POST" action="{{ route('fees.intents.confirm', $i) }}"
+                                  data-confirm="{{ __('a4.intent_confirm_q', ['amount' => number_format($i->amount, 2)]) }}" data-confirm-tone="neutral" data-confirm-ok="{{ __('ui.confirm_payment') }}">
+                                @csrf
+                                <button type="submit" class="ui-act is-restore" title="{{ __('ui.confirm_payment') }}" aria-label="{{ __('ui.confirm_payment') }}"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>{{ __('ui.confirm_payment') }}</span></button>
+                            </form>
+                            <a href="{{ route('fees.intents.show', $i) }}#reject" class="ui-act is-extra" title="{{ __('ui.reject') }}"><i class="fa-solid fa-ban" aria-hidden="true"></i><span>{{ __('ui.reject') }}</span></a>
+                        @endcan
+                    @endif
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

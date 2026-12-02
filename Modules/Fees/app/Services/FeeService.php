@@ -5,17 +5,21 @@ namespace Modules\Fees\Services;
 use App\Models\User;
 use App\Notifications\FeePaymentReceived;
 use App\Notifications\PaymentConfirmedForGuardian;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Modules\AcademicCore\Models\StudentRecord;
 use Modules\Access\Enums\Role;
+use Modules\Access\Support\ActivityLogger;
+use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Services\AccountingService;
 use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeeCarryForward;
 use Modules\Fees\Models\FeeDiscount;
 use Modules\Fees\Models\FeeMaster;
 use Modules\Fees\Models\FeePayment;
+use Modules\Fees\Support\PaymentChannel;
 use Modules\Foundation\Services\SettingService;
 use Modules\Foundation\Support\IdPattern;
 
@@ -26,7 +30,8 @@ use Modules\Foundation\Support\IdPattern;
  *   net      = master.amount − assignment-level discounts
  *   settled  = Σ(payment.amount + payment.discount)   // discount settles principal
  *   due      = max(0, net − settled)
- *   fine_due = master fine if due > 0 and past due date, less fines already collected on this assignment
+ *   fine_due = automatic late fine (only while Fee rules → "Automatic late fines" is ON) if due > 0 and past
+ *              due date, less fines already collected on this assignment; always 0 while the switch is off
  *   status   = settled ≤ 0 → unpaid | due ≤ 0 → paid | else partial
  */
 class FeeService
@@ -48,12 +53,7 @@ class FeeService
 
         $count = 0;
         foreach ($records as $record) {
-            $created = FeeAssignment::firstOrCreate(
-                ['fee_master_id' => $master->id, 'student_id' => $record->student_id],
-                ['academic_year_id' => $master->academic_year_id, 'status' => 'unpaid'],
-            )->wasRecentlyCreated;
-
-            $count += $created ? 1 : 0;
+            $count += $this->assignOnce($master, (int) $record->student_id)['created'] ? 1 : 0;
         }
 
         return $count;
@@ -61,23 +61,66 @@ class FeeService
 
     public function assignToStudent(FeeMaster $master, int $studentId): FeeAssignment
     {
-        return FeeAssignment::firstOrCreate(
-            ['fee_master_id' => $master->id, 'student_id' => $studentId],
-            ['academic_year_id' => $master->academic_year_id, 'status' => 'unpaid'],
-        );
+        return $this->assignOnce($master, $studentId)['assignment'];
+    }
+
+    /**
+     * One assignment per (fee, student). An assignment that was "unassigned"
+     * (soft deleted) still holds the unique index, so assigning again brings it
+     * back instead of colliding with it (which used to be a 500).
+     *
+     * @return array{assignment: FeeAssignment, created: bool}
+     */
+    private function assignOnce(FeeMaster $master, int $studentId): array
+    {
+        $existing = FeeAssignment::allYears()->withTrashed()
+            ->where('fee_master_id', $master->id)->where('student_id', $studentId)->first();
+
+        if ($existing) {
+            $wasTrashed = $existing->trashed();
+            if ($wasTrashed) {
+                $existing->restore();
+            }
+
+            return ['assignment' => $existing, 'created' => $wasTrashed];
+        }
+
+        return [
+            'assignment' => FeeAssignment::create([
+                'fee_master_id' => $master->id, 'student_id' => $studentId,
+                'academic_year_id' => $master->academic_year_id, 'status' => 'unpaid',
+            ]),
+            'created' => true,
+        ];
     }
 
     /** @return array{amount:float,discount:float,net:float,settled:float,paid:float,due:float,fine_due:float,status:string} */
     public function balance(FeeAssignment $assignment, ?\DateTimeInterface $on = null): array
     {
         $on ??= now();
+
+        // FeeMaster and FeeDiscount are year-scoped: while another year is active, a PAST
+        // year's assignment finds neither when they are lazy-loaded (the fee read as 0).
+        // So for such an assignment, load whatever the caller has NOT already loaded across
+        // years. Relations the caller eager-loaded (the student profile does, with `type`) are
+        // trusted and kept, so there is no extra query and no overwritten data.
+        $activeYear = \App\Core\Support\Context::academicYearId();
+        if ($assignment->academic_year_id && $activeYear && (int) $assignment->academic_year_id !== (int) $activeYear) {
+            if (! $assignment->relationLoaded('master')) {
+                $assignment->setRelation('master', FeeMaster::allYears()->withTrashed()->with('type')->find($assignment->fee_master_id));
+            }
+            if (! $assignment->relationLoaded('discounts')) {
+                $assignment->setRelation('discounts', $assignment->discounts()->withoutGlobalScope(\App\Core\Scopes\AcademicYearScope::class)->get());
+            }
+        }
+
         $assignment->loadMissing(['master', 'discounts', 'payments']);
         // A master soft-deleted before the delete guard existed leaves its
         // assignments orphaned. Fall back to the trashed row so the amount is
         // still real — a missing master must never silently read as due = 0,
         // and must never 500 the collect page either.
         $master = $assignment->master
-            ?? FeeMaster::withTrashed()->find($assignment->fee_master_id);
+            ?? FeeMaster::allYears()->withTrashed()->find($assignment->fee_master_id);
 
         // A carried-forward balance owes the student's own figure, not the shared "Previous dues" fee's
         // placeholder amount. Every other assignment has no override and uses its fee's amount, as before.
@@ -117,24 +160,51 @@ class FeeService
 
     /**
      * Attach a discount/scholarship/waiver to one student's fee assignment,
-     * with a mandatory reason and the approving user — this is the piece that
-     * was previously missing entirely (FeeDiscount existed but nothing ever
-     * applied one to a student). Re-attaching the same discount just updates
-     * the reason/approver rather than duplicating the pivot row.
+     * with a mandatory reason, an optional free-text reference (who recommended
+     * it) and the approving user — this is the piece that was previously
+     * missing entirely (FeeDiscount existed but nothing ever applied one to a
+     * student). Re-attaching the same discount just updates the
+     * reason/reference/approver rather than duplicating the pivot row.
+     *
+     * The pivot has no model, so the audit trail is written here explicitly.
      */
-    public function attachDiscount(FeeAssignment $assignment, FeeDiscount $discount, string $reason, User $approver): void
+    public function attachDiscount(FeeAssignment $assignment, FeeDiscount $discount, string $reason, User $approver, ?string $reference = null): void
     {
+        $reference = $this->cleanReference($reference);
+
         $assignment->discounts()->syncWithoutDetaching([
-            $discount->id => ['reason' => $reason, 'applied_by' => $approver->id, 'applied_at' => now()],
+            $discount->id => ['reason' => $reason, 'reference_name' => $reference, 'applied_by' => $approver->id, 'applied_at' => now()],
         ]);
 
         $assignment->update(['status' => $this->balance($assignment->fresh())['status']]);
+
+        ActivityLogger::log(
+            'fee_assignment.discount_applied',
+            "Applied discount \"{$discount->name}\" to a student's fee (#{$assignment->id}).",
+            $assignment,
+            ['fee_discount_id' => $discount->id, 'student_id' => $assignment->student_id, 'reason' => $reason, 'reference_name' => $reference],
+        );
     }
 
     public function detachDiscount(FeeAssignment $assignment, FeeDiscount $discount): void
     {
         $assignment->discounts()->detach($discount->id);
         $assignment->update(['status' => $this->balance($assignment->fresh())['status']]);
+
+        ActivityLogger::log(
+            'fee_assignment.discount_removed',
+            "Removed discount \"{$discount->name}\" from a student's fee (#{$assignment->id}).",
+            $assignment,
+            ['fee_discount_id' => $discount->id, 'student_id' => $assignment->student_id],
+        );
+    }
+
+    /** The free-text "who recommended it" note: trimmed, empty = none, capped at the column size. */
+    private function cleanReference(?string $reference): ?string
+    {
+        $reference = trim((string) $reference);
+
+        return $reference === '' ? null : mb_substr($reference, 0, 150);
     }
 
     /**
@@ -142,21 +212,37 @@ class FeeService
      * both the admin manual-collection screen and, via FeePaymentIntentService,
      * a confirmed online gateway payment — one code path, one receipt scheme,
      * regardless of who or what triggered it.
+     *
+     * Double-submit protection (QA F-1): the collect form carries a one-off
+     * `idempotency_key` token. The SAME token arriving twice (a double-clicked
+     * Save, a re-posted page) returns the original payment; a second, genuine
+     * instalment of the same size on the same day comes with a fresh token and
+     * is recorded as its own receipt. Without a token nothing is collapsed.
      */
     public function collect(FeeAssignment $assignment, array $data): FeePayment
     {
-        return DB::transaction(function () use ($assignment, $data) {
-            // Double-submit guard (a double-clicked Save, or a retried POST):
-            // an identical payment — same assignment, amount and date, and the
-            // same non-empty reference — recorded within the last minute is
-            // almost certainly the same collection arriving twice, so return
-            // the original receipt instead of billing the student again.
-            // Mirrors Payroll's isPaid() guard against double salary payment.
-            $duplicate = $this->findRecentDuplicate($assignment, $data);
-            if ($duplicate) {
-                return $duplicate;
+        $key = trim((string) ($data['idempotency_key'] ?? ''));
+        $key = $key !== '' ? mb_substr($key, 0, 64) : null;
+
+        if ($key !== null && ($seen = FeePayment::withTrashed()->where('idempotency_key', $key)->first())) {
+            return $seen;
+        }
+
+        try {
+            return $this->record($assignment, $data, $key);
+        } catch (UniqueConstraintViolationException $e) {
+            // Two simultaneous posts of the same token: the loser reads the winner's row.
+            if ($key !== null && ($seen = FeePayment::withTrashed()->where('idempotency_key', $key)->first())) {
+                return $seen;
             }
 
+            throw $e;
+        }
+    }
+
+    private function record(FeeAssignment $assignment, array $data, ?string $key): FeePayment
+    {
+        return DB::transaction(function () use ($assignment, $data, $key) {
             $payment = $assignment->payments()->create([
                 'receipt_no' => $this->generateReceiptNo(),
                 'amount' => $data['amount'] ?? 0,
@@ -167,6 +253,7 @@ class FeeService
                 'reference' => $data['reference'] ?? null,
                 'note' => $data['note'] ?? null,
                 'received_by' => $data['received_by'] ?? Auth::id(),
+                'idempotency_key' => $key,
             ]);
 
             $this->accounting->postFromSource(
@@ -179,7 +266,7 @@ class FeeService
                 'Fee payment — receipt '.$payment->receipt_no,
             );
 
-            $assignment->update(['status' => $this->balance($assignment->fresh())['status']]);
+            $this->refreshStatus($assignment);
 
             $recipients = User::role([Role::SuperAdmin->value, Role::Admin->value, Role::Accountant->value])->get();
             Notification::send($recipients, new FeePaymentReceived($payment));
@@ -194,30 +281,81 @@ class FeeService
         });
     }
 
-    /**
-     * An identical payment against the same assignment recorded moments ago.
-     * Only treats it as a repeat when the amount, paid-on date and reference
-     * all match, so two genuinely separate instalments of the same size are
-     * still recorded separately as long as they carry different references —
-     * or are more than a minute apart.
-     */
-    private function findRecentDuplicate(FeeAssignment $assignment, array $data): ?FeePayment
+    /** Re-cache the assignment's unpaid/partial/paid status from its live payments. */
+    public function refreshStatus(FeeAssignment $assignment): void
     {
-        $reference = trim((string) ($data['reference'] ?? ''));
-        $amount = round((float) ($data['amount'] ?? 0), 2);
-        $paidOn = $data['paid_on'] ?? now()->toDateString();
+        $fresh = FeeAssignment::allYears()->withTrashed()->find($assignment->getKey());
+        if ($fresh) {
+            $fresh->update(['status' => $this->balance($fresh)['status']]);
+        }
+    }
 
-        return $assignment->payments()
-            ->where('amount', $amount)
-            ->whereDate('paid_on', $paidOn)
-            ->when(
-                $reference !== '',
-                fn ($q) => $q->where('reference', $reference),
-                fn ($q) => $q->where(fn ($w) => $w->whereNull('reference')->orWhere('reference', '')),
-            )
-            ->where('created_at', '>=', now()->subMinute())
-            ->latest('id')
-            ->first();
+    /**
+     * Void a payment: it leaves the ledger (so the fee is owed again) and the
+     * income it posted leaves the books, but the row stays — in the trash, with
+     * the reason — so the history is still there and Restore can re-apply it.
+     * The ledger/books side effects live in FeePayment's model events (so a bulk
+     * action or a restore from the trash behaves exactly like this call); a
+     * payment that was (partly) refunded cannot be voided — the refund is already
+     * its correction and voiding on top would count the money twice.
+     */
+    public function voidPayment(FeePayment $payment, string $reason): void
+    {
+        DB::transaction(function () use ($payment, $reason) {
+            $payment->forceFill(['void_reason' => mb_substr($reason, 0, 255)])->save();
+            $payment->delete();
+        });
+    }
+
+    /** Model-event hook: a payment was voided — take its income out of the books and re-open the fee. */
+    public function onPaymentVoided(FeePayment $payment): void
+    {
+        AccountTransaction::allYears()
+            ->where('source_module', 'fees')->where('source_id', $payment->id)->get()
+            ->each->delete();
+
+        $this->refreshStatusById((int) $payment->fee_assignment_id);
+    }
+
+    /** Model-event hook (before restore): a voided payment may only come back if it would not overpay the fee. */
+    public function assertPaymentRestorable(FeePayment $payment): void
+    {
+        $assignment = FeeAssignment::allYears()->find($payment->fee_assignment_id);
+        if (! $assignment) {
+            throw PaymentChannel::inUse(__('a4.restore_assignment_gone'));
+        }
+
+        $due = (float) $this->balance($assignment)['due'];
+        if (round((float) $payment->amount + (float) $payment->discount, 2) > $due + 0.001) {
+            throw PaymentChannel::inUse(__('a4.restore_overpays', ['due' => number_format($due, 2)]));
+        }
+    }
+
+    /** Model-event hook (after restore): the payment counts again — re-post its income. */
+    public function onPaymentRestored(FeePayment $payment): void
+    {
+        $txns = AccountTransaction::allYears()->onlyTrashed()
+            ->where('source_module', 'fees')->where('source_id', $payment->id)->get();
+
+        if ($txns->isNotEmpty()) {
+            $txns->each->restore();
+        } else {
+            $this->accounting->postFromSource(
+                'fees', $payment->id, 'income', 'Tuition Fees',
+                (float) $payment->amount + (float) $payment->fine,
+                $payment->paid_on->toDateString(),
+                'Fee payment — receipt '.$payment->receipt_no,
+            );
+        }
+
+        $this->refreshStatusById((int) $payment->fee_assignment_id);
+    }
+
+    private function refreshStatusById(int $assignmentId): void
+    {
+        if ($assignment = FeeAssignment::allYears()->find($assignmentId)) {
+            $this->refreshStatus($assignment);
+        }
     }
 
     /**
@@ -264,10 +402,15 @@ class FeeService
         // Count trashed rows too — a soft-deleted payment still holds its
         // receipt_no under the UNIQUE index, so excluding them would recompute
         // an already-taken number and 500 on the next collect (mirrors
-        // StudentFineService's withTrashed() approach).
+        // StudentFineService's withTrashed() approach). A payment that was
+        // deleted for good lowers the count, so step past any number in use.
         $seq = FeePayment::withTrashed()->whereNotNull('receipt_no')->count() + 1;
 
-        return IdPattern::format($pattern, (int) date('Y'), $seq);
+        do {
+            $no = IdPattern::format($pattern, (int) date('Y'), $seq++);
+        } while (FeePayment::withTrashed()->where('receipt_no', $no)->exists());
+
+        return $no;
     }
 
     /** Prefix of the code on the fee type that marks a "Previous dues" fee (carry-{from}-{to}). */

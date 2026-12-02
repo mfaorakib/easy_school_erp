@@ -23,7 +23,7 @@ class FeeRefundController extends Controller implements HasMiddleware
     public function store(Request $request, FeePayment $payment, FeeService $fees)
     {
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999.99'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
@@ -40,6 +40,6 @@ class FeeRefundController extends Controller implements HasMiddleware
             $data
         );
 
-        return redirect()->route('fees.payments.receipt', $payment)->with('status', 'Refund recorded.');
+        return redirect()->route('fees.payments.receipt', $payment)->with('status', __('a4.refund_recorded'));
     }
 }

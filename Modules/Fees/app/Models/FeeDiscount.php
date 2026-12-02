@@ -15,6 +15,14 @@ class FeeDiscount extends Model
 
     protected $casts = ['amount' => 'decimal:2', 'is_active' => 'boolean'];
 
+    /** The fee assignments this discount is currently applied to. */
+    public function assignments(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(FeeAssignment::class, 'fee_assignment_discount')
+            ->withPivot(['reason', 'reference_name', 'applied_by', 'applied_at'])
+            ->withTimestamps();
+    }
+
     /** Resolve this discount against a base amount. */
     public function resolve(float $base): float
     {

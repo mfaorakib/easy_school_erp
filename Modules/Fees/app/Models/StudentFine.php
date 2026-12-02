@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AcademicCore\Models\Student;
+use Modules\Fees\Services\StudentFineService;
 
 /**
  * An ad-hoc, one-off fine against a student — NOT part of the structured Fee
@@ -22,6 +23,9 @@ class StudentFine extends Model
     protected $fillable = [
         'student_id', 'academic_year_id', 'receipt_no', 'reason', 'amount',
         'fine_date', 'is_collected', 'collected_at', 'imposed_by',
+        'waived_at', 'waive_reason', 'void_reason',
+        // Who recommended the fine / its waiver (free text, optional) and who waived it.
+        'reference_name', 'waive_reference_name', 'waived_by',
     ];
 
     protected $casts = [
@@ -29,7 +33,22 @@ class StudentFine extends Model
         'fine_date' => 'date',
         'is_collected' => 'boolean',
         'collected_at' => 'datetime',
+        'waived_at' => 'datetime',
     ];
+
+    /** A collected fine's income follows it into and out of the trash, so deleting it never leaves the books overstated. */
+    protected static function booted(): void
+    {
+        static::deleted(function (StudentFine $f) {
+            if (! $f->isForceDeleting()) {
+                app(StudentFineService::class)->onVoided($f);
+            }
+        });
+        static::restored(function (StudentFine $f) {
+            $f->forceFill(['void_reason' => null])->saveQuietly();
+            app(StudentFineService::class)->onRestored($f);
+        });
+    }
 
     public function student(): BelongsTo
     {
@@ -39,6 +58,17 @@ class StudentFine extends Model
     public function imposedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'imposed_by');
+    }
+
+    public function waivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'waived_by');
+    }
+
+    /** pending | collected | waived — what the list badge and the row actions follow. */
+    public function status(): string
+    {
+        return $this->is_collected ? 'collected' : ($this->waived_at ? 'waived' : 'pending');
     }
 
     /**

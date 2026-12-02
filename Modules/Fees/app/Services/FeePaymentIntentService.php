@@ -95,6 +95,8 @@ class FeePaymentIntentService
                 'reference' => $gatewayReference,
                 'note' => 'Online payment via '.$intent->method->name,
                 'received_by' => $intent->initiated_by,
+                // One online attempt can only ever become one payment, whatever delivers it twice.
+                'idempotency_key' => 'intent-'.$intent->id,
             ]);
 
             $locked->update([

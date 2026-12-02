@@ -2,6 +2,7 @@
 
 namespace Modules\Fees\Http\Controllers;
 
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -10,6 +11,7 @@ use Modules\AcademicCore\Models\Section;
 use Modules\Fees\Models\FeeMaster;
 use Modules\Fees\Services\FeeService;
 
+/** "Assign Fees": push a fee from the structure onto every live student of its class (or one section). */
 class FeeAssignController extends Controller implements HasMiddleware
 {
     public static function middleware(): array
@@ -22,15 +24,20 @@ class FeeAssignController extends Controller implements HasMiddleware
 
     public function __construct(private readonly FeeService $service) {}
 
-    public function index()
+    public function index(Request $request)
     {
         $masters = FeeMaster::assignable()->with(['group', 'type', 'schoolClass'])
             ->withCount('assignments')
-            ->latest()->get();
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['type.name', 'group.name', 'schoolClass.name']))
+            ->latest()
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
 
         return view('fees::assign.index', [
             'masters' => $masters,
-            'sections' => Section::active()->orderBy('name')->get(),
+            'masterOptions' => FeeMaster::assignable()->with(['group', 'type', 'schoolClass'])->latest()->get()
+                ->mapWithKeys(fn ($m) => [$m->id => ($m->type?->name ?? '—').' · '.($m->group?->name ?? '—').' · '.($m->schoolClass?->name ?? __('a4.any_class')).' · '.number_format((float) $m->amount, 2)]),
+            'sections' => Section::active()->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -45,6 +52,6 @@ class FeeAssignController extends Controller implements HasMiddleware
         $count = $this->service->assignToClass($master, $data['section_id'] ?? null);
 
         return redirect()->route('fees.assign.index')
-            ->with('status', "Assigned to {$count} student(s).");
+            ->with('status', __('a4.assigned_n', ['n' => $count]));
     }
 }

@@ -2,29 +2,34 @@
 @section('title', __('ui.fee_groups'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.fee_groups') }}</h1>
-    <a href="{{ route('fees.groups.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<div class="card">
-    @if($groups->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th>Description</th><th></th></tr></thead>
-        <tbody>
-        @foreach($groups as $g)
-            <tr>
-                <td><strong>{{ $g->name }}</strong></td>
-                <td>{{ $g->description ?? '—' }}</td>
-                <td class="actions">
-                    <a href="{{ route('fees.groups.edit', $g) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('fees.groups.destroy', $g) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.fee_groups')">
+    <x-ui.btn-add :href="route('fees.groups.create')" can="fees.masters.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$groups" search trash selectable
+            :bulk="route('fees.groups.bulk')" bulk-can="fees.masters.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.description') }}</th>
+        <th class="col-num">{{ __('ui.fee_masters') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($groups as $g)
+        <x-ui.tr :loop="$loop" :row="$g">
+            <td><div class="ui-cell-title">{{ $g->name }}</div></td>
+            <td>{{ $g->description ?: '—' }}</td>
+            <td class="col-num">{{ $g->masters_count }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('fees.groups.show', $g)" view-can="fees.masters.view"
+                    :edit="route('fees.groups.edit', $g)" edit-can="fees.masters.edit"
+                    :delete="route('fees.groups.destroy', $g)" delete-can="fees.masters.delete"
+                    :restore="route('fees.groups.restore', $g->id)"
+                    :force="route('fees.groups.force', $g->id)"
+                    :trashed="$g->trashed()" :name="$g->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

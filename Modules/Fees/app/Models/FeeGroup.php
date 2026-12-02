@@ -14,4 +14,9 @@ class FeeGroup extends Model
     protected $fillable = ['name', 'description', 'is_active', 'academic_year_id'];
 
     protected $casts = ['is_active' => 'boolean'];
+
+    public function masters(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(FeeMaster::class, 'fee_group_id');
+    }
 }

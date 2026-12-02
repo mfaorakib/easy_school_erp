@@ -8,6 +8,7 @@ use Modules\Fees\Models\FeeAssignment;
 use Modules\Fees\Models\FeeGroup;
 use Modules\Fees\Models\FeeMaster;
 use Modules\Fees\Models\FeeType;
+use Modules\Fees\Services\FeeRules;
 use Modules\Fees\Services\FeeService;
 use Tests\TestCase;
 
@@ -32,6 +33,9 @@ class FineChargedOnceTest extends TestCase
         parent::setUp();
         $this->seedCore();
         $this->actingAsRole('super-admin');
+
+        // These tests are about the AUTOMATIC late fine, which is a school setting that is off by default (Fees -> Fee rules).
+        app(FeeRules::class)->setAutoLateFine(true);
 
         $placement = $this->classAndSection();
         $student = app(StudentAdmissionService::class)->admit(['first_name' => 'Late'] + $placement);

@@ -2,42 +2,31 @@
 @section('title', __('ui.fee_masters'))
 
 @section('content')
-<div class="page-head"><h1>{{ $master->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.fee_masters') }}</h1>
-    <a href="{{ route('fees.masters.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $master->exists ? route('fees.masters.update', $master) : route('fees.masters.store') }}">
-        @csrf @if($master->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>Group *</label>
-                <select name="fee_group_id" required>
-                    <option value="">—</option>
-                    @foreach($groups as $g)<option value="{{ $g->id }}" {{ old('fee_group_id', $master->fee_group_id) == $g->id ? 'selected' : '' }}>{{ $g->name }}</option>@endforeach
-                </select>
-            </div>
-            <div><label>Type *</label>
-                <select name="fee_type_id" required>
-                    <option value="">—</option>
-                    @foreach($types as $t)<option value="{{ $t->id }}" {{ old('fee_type_id', $master->fee_type_id) == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>@endforeach
-                </select>
-            </div>
-            <div><label>{{ __('ui.classes') }} (optional)</label>
-                <select name="class_id">
-                    <option value="">Any class</option>
-                    @foreach($classes as $c)<option value="{{ $c->id }}" {{ old('class_id', $master->class_id) == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>@endforeach
-                </select>
-            </div>
-            <div><label>{{ __('ui.amount') }} *</label><input name="amount" type="number" step="any" value="{{ old('amount', $master->amount) }}" required></div>
-            <div><label>Due date</label><input name="due_date" type="date" value="{{ old('due_date', optional($master->due_date)->format('Y-m-d')) }}"></div>
-            <div><label>Fine type</label>
-                <select name="fine_type">
-                    @foreach(['none' => 'None', 'percentage' => 'Percentage', 'fixed' => 'Fixed'] as $v => $l)
-                        <option value="{{ $v }}" {{ old('fine_type', $master->fine_type ?? 'none') === $v ? 'selected' : '' }}>{{ $l }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div><label>Fine value</label><input name="fine_value" type="number" step="any" value="{{ old('fine_value', $master->fine_value ?? 0) }}"></div>
+<x-ui.page-head :title="($master->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.fee_masters')" :back="route('fees.masters.index')" />
+
+<x-form :action="$master->exists ? route('fees.masters.update', $master) : route('fees.masters.store')"
+        :method="$master->exists ? 'PUT' : 'POST'" :model="$master" :cancel="route('fees.masters.index')">
+    <x-form.section :title="__('a4.fee')" />
+    <x-form.select name="fee_group_id" :label="__('a4.group')" :options="$groups" required col="4" />
+    <x-form.select name="fee_type_id" :label="__('a4.type')" :options="$types" required col="4" />
+    <x-form.select name="class_id" :label="__('ui.classes').' ('.__('ui.optional').')'" :options="$classes" :placeholder="__('a4.any_class')" col="4" />
+    <x-form.input name="amount" type="number" :label="__('ui.amount')" required step="0.01" min="0.01" max="9999999.99" col="4" />
+    <x-form.input name="due_date" type="date" :label="__('a4.due_date')" min="2000-01-02" max="2099-12-31" col="4" />
+
+    @if($autoLateFine)
+        <x-form.section :title="__('a4.late_fine')" :description="__('a4.late_fine_hint')" />
+        <x-form.radio name="fine_type" :label="__('a4.fine_type')" required col="6"
+                      :options="['none' => __('a4.fine_none'), 'percentage' => __('a4.percentage'), 'fixed' => __('a4.fixed')]"
+                      :value="$master->fine_type ?? 'none'" />
+        <x-form.input name="fine_value" type="number" :label="__('a4.fine_value')" step="0.01" min="0" max="9999999.99"
+                      :hint="__('a4.fine_value_hint')" col="6" />
+    @else
+        {{-- Automatic late fines are switched off: the fields are hidden, and what is saved on this fee is left as it is. --}}
+        <div class="es-field col-12">
+            <p class="es-hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ __('p12.master_fine_off_note') }}
+                @can('fees.masters.edit')<a href="{{ route('fees.rules.edit') }}">{{ __('p12.rules_title') }}</a>@endcan
+            </p>
         </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $master->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+    @endif
+</x-form>
 @endsection

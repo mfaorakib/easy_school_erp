@@ -2,16 +2,11 @@
 @section('title', __('ui.fee_groups'))
 
 @section('content')
-<div class="page-head"><h1>{{ $group->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.fee_groups') }}</h1>
-    <a href="{{ route('fees.groups.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $group->exists ? route('fees.groups.update', $group) : route('fees.groups.store') }}">
-        @csrf @if($group->exists) @method('PUT') @endif
-        <label>{{ __('ui.name') }} *</label>
-        <input name="name" value="{{ old('name', $group->name) }}" required>
-        <label>Description</label>
-        <input name="description" value="{{ old('description', $group->description) }}">
-        <div style="margin-top:1.25rem"><button class="btn">{{ $group->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($group->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.fee_groups')" :back="route('fees.groups.index')" />
+
+<x-form :action="$group->exists ? route('fees.groups.update', $group) : route('fees.groups.store')"
+        :method="$group->exists ? 'PUT' : 'POST'" :model="$group" :cancel="route('fees.groups.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="6" />
+    <x-form.input name="description" :label="__('ui.description')" maxlength="255" col="6" />
+</x-form>
 @endsection

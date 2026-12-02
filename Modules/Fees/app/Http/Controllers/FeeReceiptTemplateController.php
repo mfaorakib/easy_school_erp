@@ -36,7 +36,7 @@ class FeeReceiptTemplateController extends Controller implements HasMiddleware
 
         $template->update($data);
 
-        return redirect()->route('fees.receiptTemplate.edit')->with('status', 'Receipt design saved.');
+        return redirect()->route('fees.receiptTemplate.edit')->with('status', __('a4.receipt_saved'));
     }
 
     /**
@@ -66,15 +66,18 @@ class FeeReceiptTemplateController extends Controller implements HasMiddleware
     private function data(Request $request): array
     {
         $request->validate([
-            'accent_color' => ['nullable', 'string', 'max:7'],
+            // QA RC-1: the colour is printed straight into the receipt's CSS, so it must be a hex value and nothing else.
+            'accent_color' => ['nullable', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
             'font_family' => ['nullable', 'in:sans,serif,elegant'],
             'footer_note' => ['nullable', 'string', 'max:255'],
             'signature_label' => ['nullable', 'string', 'max:100'],
             'logo' => ['nullable', 'image', 'max:2048'],
+        ], [
+            'accent_color.regex' => __('a4.accent_hex'),
         ]);
 
         return [
-            'accent_color' => $request->input('accent_color') ?: '#0f766e',
+            'accent_color' => $request->input('accent_color') ?: FeeReceiptTemplate::DEFAULT_ACCENT,
             'font_family' => $request->input('font_family', 'sans'),
             'footer_note' => $request->input('footer_note'),
             'signature_label' => $request->input('signature_label'),

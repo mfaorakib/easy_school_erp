@@ -2,23 +2,16 @@
 @section('title', __('ui.fee_discounts'))
 
 @section('content')
-<div class="page-head"><h1>{{ $discount->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.fee_discounts') }}</h1>
-    <a href="{{ route('fees.discounts.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $discount->exists ? route('fees.discounts.update', $discount) : route('fees.discounts.store') }}">
-        @csrf @if($discount->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>{{ __('ui.name') }} *</label><input name="name" value="{{ old('name', $discount->name) }}" required></div>
-            <div><label>Code</label><input name="code" value="{{ old('code', $discount->code) }}"></div>
-            <div><label>Type *</label>
-                <select name="amount_type">
-                    <option value="fixed" {{ old('amount_type', $discount->amount_type) === 'fixed' ? 'selected' : '' }}>Fixed</option>
-                    <option value="percentage" {{ old('amount_type', $discount->amount_type) === 'percentage' ? 'selected' : '' }}>Percentage</option>
-                </select>
-            </div>
-            <div><label>{{ __('ui.amount') }} *</label><input name="amount" type="number" step="any" value="{{ old('amount', $discount->amount) }}" required></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $discount->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($discount->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.fee_discounts')" :back="route('fees.discounts.index')" />
+
+<x-form :action="$discount->exists ? route('fees.discounts.update', $discount) : route('fees.discounts.store')"
+        :method="$discount->exists ? 'PUT' : 'POST'" :model="$discount" :cancel="route('fees.discounts.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="6" />
+    <x-form.input name="code" :label="__('a4.code')" maxlength="50" :hint="__('a4.discount_code_hint')" col="6" />
+    <x-form.radio name="amount_type" :label="__('a4.type')" required col="6"
+                  :options="['fixed' => __('a4.fixed'), 'percentage' => __('a4.percentage')]" />
+    <x-form.input name="amount" type="number" :label="__('ui.amount')" required step="0.01" min="0.01" max="9999999.99"
+                  :hint="__('a4.discount_amount_hint')" col="6" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :hint="__('a4.discount_active_hint')" :checked="$discount->is_active ?? true" />
+</x-form>
 @endsection

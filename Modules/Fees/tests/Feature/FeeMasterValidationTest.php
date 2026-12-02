@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Fees\Models\FeeGroup;
 use Modules\Fees\Models\FeeMaster;
 use Modules\Fees\Models\FeeType;
+use Modules\Fees\Services\FeeRules;
 use Tests\TestCase;
 
 /**
@@ -66,6 +67,9 @@ class FeeMasterValidationTest extends TestCase
 
     public function test_a_percentage_fine_cannot_exceed_100(): void
     {
+        // The late-fine fields are only part of the form while "Automatic late fines" is on (off by default).
+        app(FeeRules::class)->setAutoLateFine(true);
+
         $this->post('/fees/masters', $this->payload(['fine_type' => 'percentage', 'fine_value' => 500]))
             ->assertSessionHasErrors('fine_value');
 
@@ -75,6 +79,8 @@ class FeeMasterValidationTest extends TestCase
 
     public function test_a_fixed_fine_may_exceed_100(): void
     {
+        app(FeeRules::class)->setAutoLateFine(true);
+
         $this->post('/fees/masters', $this->payload(['fine_type' => 'fixed', 'fine_value' => 500]))
             ->assertSessionHasNoErrors();
     }

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AcademicCore\Models\Student;
+use Modules\Fees\Support\PaymentChannel;
 
 /**
  * One fee owed by one student. Money math (net payable, paid, due, fine) is
@@ -28,6 +29,20 @@ class FeeAssignment extends Model
      */
     protected $casts = ['amount_override' => 'decimal:2'];
 
+    /** A fee with payment history (even voided) stays assigned; an unassigned one comes back only while its fee still exists. */
+    protected static function booted(): void
+    {
+        static::deleting(function (FeeAssignment $a) {
+            if ($a->payments()->withTrashed()->exists()) {
+                throw PaymentChannel::inUse(__('a4.assignment_has_payments'));
+            }
+        });
+        static::restoring(function (FeeAssignment $a) {
+            if (! FeeMaster::allYears()->find($a->fee_master_id)) {
+                throw PaymentChannel::inUse(__('a4.assignment_restore_master'));
+            }
+        });
+    }
 
     public function master(): BelongsTo
     {
@@ -47,7 +62,7 @@ class FeeAssignment extends Model
     public function discounts(): BelongsToMany
     {
         return $this->belongsToMany(FeeDiscount::class, 'fee_assignment_discount')
-            ->withPivot(['reason', 'applied_by', 'applied_at'])
+            ->withPivot(['reason', 'reference_name', 'applied_by', 'applied_at'])
             ->withTimestamps();
     }
 

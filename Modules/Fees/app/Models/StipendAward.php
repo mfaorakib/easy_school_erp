@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AcademicCore\Models\Student;
+use Modules\Fees\Support\PaymentChannel;
 
 /** One student's entitlement under one stipend programme for one year. */
 class StipendAward extends Model
@@ -31,6 +32,16 @@ class StipendAward extends Model
         'amount' => 'decimal:2',
         'awarded_on' => 'date',
     ];
+
+    /** An award only comes back from the trash while its programme still exists. */
+    protected static function booted(): void
+    {
+        static::restoring(function (StipendAward $a) {
+            if (! StipendProgram::find($a->stipend_program_id)) {
+                throw PaymentChannel::inUse(__('a4.award_restore_program'));
+            }
+        });
+    }
 
     public function program(): BelongsTo
     {
