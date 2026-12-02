@@ -10,6 +10,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Reports\Services\ReportService;
+use Modules\Reports\Support\Report;
 
 class AttendanceReportController extends Controller implements HasMiddleware
 {
@@ -24,16 +25,23 @@ class AttendanceReportController extends Controller implements HasMiddleware
     {
         $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
-        $from = $request->input('from', now()->startOfMonth()->toDateString());
-        $to = $request->input('to', now()->toDateString());
+        [$from, $to] = Report::range($request);
 
         $summary = ($classId && $sectionId)
             ? $service->attendanceSummary($classId, $sectionId, $from, $to)
             : null;
 
-        return view('reports::attendance', compact('summary', 'classId', 'sectionId', 'from', 'to') + [
-            'classes' => SchoolClass::active()->orderBy('name')->get(),
-            'sections' => Section::active()->orderBy('name')->get(),
+        $rows = $summary ? Report::search(collect($summary['rows']), $request, fn ($r) => $r['student']->full_name) : collect();
+
+        return view('reports::attendance', [
+            'summary' => $summary,
+            'rows' => Report::page($rows, $request),
+            'classId' => $classId,
+            'sectionId' => $sectionId,
+            'from' => $from,
+            'to' => $to,
+            'classes' => SchoolClass::active()->orderBy('name')->pluck('name', 'id'),
+            'sections' => Section::active()->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -42,8 +50,7 @@ class AttendanceReportController extends Controller implements HasMiddleware
     {
         $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
-        $from = $request->input('from', now()->startOfMonth()->toDateString());
-        $to = $request->input('to', now()->toDateString());
+        [$from, $to] = Report::range($request);
 
         $summary = ($classId && $sectionId) ? $service->attendanceSummary($classId, $sectionId, $from, $to) : ['rows' => []];
 
@@ -59,11 +66,6 @@ class AttendanceReportController extends Controller implements HasMiddleware
             $r['rate'].'%',
         ])->all();
 
-        return match ($format) {
-            'csv' => $exporter->csv('Attendance Summary', $headers, $rows),
-            'excel' => $exporter->excel('Attendance Summary', $headers, $rows),
-            'pdf' => $exporter->pdf('Attendance Summary', $headers, $rows),
-            default => abort(404),
-        };
+        return Report::export($format, $exporter, 'Attendance Summary', $headers, $rows);
     }
 }

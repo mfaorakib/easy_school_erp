@@ -2,80 +2,44 @@
 @section('title', __('ui.fees_collection_report'))
 
 @section('content')
-<div class="page-head">
-    <h1>{{ __('ui.fees_collection_report') }}</h1>
-    @include('partials.export-menu', ['route' => 'reports.fees.collection.export', 'params' => ['from' => $from, 'to' => $to, 'class_id' => $classId]])
-</div>
+<x-ui.page-head :title="__('ui.fees_collection_report')" :subtitle="$from.' → '.$to">
+    @include('reports::partials.export', ['route' => 'reports.fees.collection.export', 'params' => ['from' => $from, 'to' => $to, 'class_id' => $classId, 'method' => request('method')]])
+</x-ui.page-head>
 
-<div class="card">
-    <form method="GET" action="{{ route('reports.fees.collection') }}">
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.from_date') }}</label>
-                <input type="date" name="from" value="{{ $from }}">
-            </div>
-            <div>
-                <label>{{ __('ui.to_date') }}</label>
-                <input type="date" name="to" value="{{ $to }}">
-            </div>
-            <div>
-                <label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">—</option>
-                    @foreach($classes as $class)
-                        <option value="{{ $class->id }}" {{ $classId == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
-            </div>
-        </div>
-    </form>
-</div>
+<x-ui.detail :items="[
+    __('ui.collected') => number_format($data['total_amount'], 2),
+    __('a4.fine') => number_format($data['total_fine'], 2),
+    __('a4.discount') => number_format($data['total_discount'], 2),
+]" />
 
-<div class="card">
-    <div class="page-head">
-        <div>
-            <span class="badge">{{ __('ui.collected') }}: {{ number_format($data['total_amount'], 2) }}</span>
-            <span class="badge">Fine: {{ number_format($data['total_fine'], 2) }}</span>
-            <span class="badge">Discount: {{ number_format($data['total_discount'], 2) }}</span>
-        </div>
-    </div>
-
-    @if($data['payments']->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Student</th>
-                <th>Fee Type</th>
-                <th>Amount</th>
-                <th>Fine</th>
-                <th>Discount</th>
-                <th>Method</th>
-                <th>Received By</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($data['payments'] as $p)
-            <tr>
-                <td>{{ $p->paid_on?->format('d M Y') }}</td>
-                <td>{{ optional(optional($p->assignment)->student)->full_name ?? '—' }}</td>
-                <td>{{ optional(optional(optional($p->assignment)->master)->type)->name ?? '—' }}</td>
-                <td>{{ number_format($p->amount, 2) }}</td>
-                <td>{{ number_format($p->fine, 2) }}</td>
-                <td>{{ number_format($p->discount, 2) }}</td>
-                <td>{{ $p->method }}</td>
-                <td>{{ optional($p->receiver)->name ?? '—' }}</td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$payments">
+    <x-slot:filters>
+        <x-form.input type="date" name="from" :value="$from" :aria-label="__('ui.from_date')" />
+        <x-form.input type="date" name="to" :value="$to" :aria-label="__('ui.to_date')" />
+        <x-form.select name="class_id" :options="$classes" :value="$classId" :placeholder="__('ui.classes').': '.__('ui.all')" />
+        <x-form.select name="method" :options="$methods" :value="request('method')" :placeholder="__('a4.pay_method').': '.__('ui.all')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.date') }}</th>
+        <th>{{ __('ui.student') }}</th>
+        <th>{{ __('a4.fee_type') }}</th>
+        <th class="col-num">{{ __('ui.amount') }}</th>
+        <th class="col-num">{{ __('a4.fine') }}</th>
+        <th class="col-num">{{ __('a4.discount') }}</th>
+        <th>{{ __('a4.pay_method') }}</th>
+        <th>{{ __('a4.received_by') }}</th>
+    </x-slot:head>
+    @foreach($payments as $p)
+        <x-ui.tr :loop="$loop">
+            <td>{{ $p->paid_on?->format('d M Y') }}</td>
+            <td><div class="ui-cell-title">{{ optional(optional($p->assignment)->student)->full_name ?? '—' }}</div></td>
+            <td>{{ optional(optional(optional($p->assignment)->master)->type)->name ?? '—' }}</td>
+            <td class="col-num">{{ number_format($p->amount, 2) }}</td>
+            <td class="col-num">{{ number_format($p->fine, 2) }}</td>
+            <td class="col-num">{{ number_format($p->discount, 2) }}</td>
+            <td>{{ $p->method }}</td>
+            <td>{{ optional($p->receiver)->name ?? '—' }}</td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

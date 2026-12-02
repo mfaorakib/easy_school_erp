@@ -1,82 +1,35 @@
 @extends('layouts.admin')
-@section('title', 'Merit List')
+@section('title', __('ui.merit_list_report'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.merit_list_report') }}</h1></div>
-
-<div class="card">
-    <form method="GET" action="{{ route('reports.exam.merit') }}">
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.exams') }}</label>
-                <select name="exam_id">
-                    <option value="">—</option>
-                    @foreach($exams as $e)
-                        <option value="{{ $e->id }}" {{ $examId == $e->id ? 'selected' : '' }}>
-                            {{ $e->name }}{{ optional($e->type)->name ? ' — ' . optional($e->type)->name : '' }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">—</option>
-                    @foreach($classes as $c)
-                        <option value="{{ $c->id }}" {{ $classId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label>{{ __('ui.sections') }}</label>
-                <select name="section_id">
-                    <option value="">—</option>
-                    @foreach($sections as $s)
-                        <option value="{{ $s->id }}" {{ $sectionId == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label>Top N</label>
-                <input type="number" name="limit" value="{{ $limit }}" min="1">
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
-            </div>
-        </div>
-    </form>
-</div>
-
-<div class="card">
-    @if(is_null($results))
-        <div class="empty">Select exam, class and section, then Generate.</div>
-    @elseif($results->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }} — no students have passed yet.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>{{ __('ui.rank') }}</th>
-                <th>Student</th>
-                <th>Marks</th>
-                <th>{{ __('ui.gpa') }}</th>
-                <th>{{ __('ui.grade') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($results as $r)
-            <tr>
-                <td>{{ $r->position ?: $loop->iteration }}</td>
-                <td>{{ optional($r->student)->full_name ?? '—' }}</td>
-                <td>{{ $r->total_marks }} / {{ $r->total_full_mark }}</td>
-                <td>{{ $r->gpa }}</td>
-                <td><span class="badge">{{ $r->grade ?: '—' }}</span></td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
+<x-ui.page-head :title="__('ui.merit_list_report')">
+    @if($results !== null)
+        @include('reports::partials.export', ['route' => 'reports.exam.merit.export', 'params' => ['exam_id' => $examId, 'class_id' => $classId, 'section_id' => $sectionId, 'limit' => $limit]])
     @endif
-</div>
+</x-ui.page-head>
+
+<x-ui.table :paginator="$rows" :empty="$results === null ? __('a4.rep_select_exam') : __('a4.rep_no_merit')">
+    <x-slot:filters>
+        <x-form.select name="exam_id" :options="$exams" :value="$examId" :placeholder="__('ui.exams').': '.__('a4.choose')" />
+        <x-form.select name="class_id" :options="$classes" :value="$classId" :placeholder="__('ui.classes').': '.__('a4.choose')" />
+        <x-form.select name="section_id" :options="$sections" :value="$sectionId" :placeholder="__('ui.sections').': '.__('a4.choose')" />
+        <x-form.input type="number" name="limit" :value="$limit" min="1" max="1000" :aria-label="__('a4.top_n')" :placeholder="__('a4.top_n')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th class="col-num">{{ __('ui.rank') }}</th>
+        <th>{{ __('ui.student') }}</th>
+        <th class="col-num">{{ __('a4.marks') }}</th>
+        <th class="col-num">{{ __('ui.gpa') }}</th>
+        <th>{{ __('ui.grade') }}</th>
+    </x-slot:head>
+    @foreach($rows as $r)
+        <x-ui.tr :loop="$loop">
+            <td class="col-num">{{ $r->position ?: $loop->iteration }}</td>
+            <td><div class="ui-cell-title">{{ optional($r->student)->full_name ?? '—' }}</div></td>
+            <td class="col-num">{{ $r->total_marks }} / {{ $r->total_full_mark }}</td>
+            <td class="col-num">{{ $r->gpa }}</td>
+            <td><x-ui.badge tone="info" :label="$r->grade ?: '—'" /></td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

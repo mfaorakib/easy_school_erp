@@ -2,67 +2,32 @@
 @section('title', __('ui.student_report'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.student_report') }}</h1></div>
+<x-ui.page-head :title="__('ui.student_report')">
+    @include('reports::partials.export', ['route' => 'reports.students.export', 'params' => ['class_id' => $classId, 'section_id' => $sectionId, 'q' => request('q')]])
+</x-ui.page-head>
 
-<div class="card">
-    <form method="GET" action="{{ route('reports.students') }}">
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">—</option>
-                    @foreach($classes as $class)
-                        <option value="{{ $class->id }}" {{ $classId == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label>{{ __('ui.sections') }}</label>
-                <select name="section_id">
-                    <option value="">—</option>
-                    @foreach($sections as $section)
-                        <option value="{{ $section->id }}" {{ $sectionId == $section->id ? 'selected' : '' }}>{{ $section->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
-            </div>
-        </div>
-    </form>
-</div>
-
-<div class="card">
-    <div class="page-head"><h1>{{ __('ui.student_report') }} <span class="badge">{{ $rows->count() }}</span></h1></div>
-    @if($rows->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>Roll</th>
-                <th>{{ __('ui.name') }}</th>
-                <th>Admission No</th>
-                <th>Class</th>
-                <th>Section</th>
-                <th>{{ __('ui.mobile') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($rows as $row)
-            <tr>
-                <td>{{ $row['record']->roll_no }}</td>
-                <td><strong>{{ $row['student']->full_name }}</strong></td>
-                <td>{{ $row['student']->admission_no }}</td>
-                <td>{{ optional($row['record']->schoolClass)->name }}</td>
-                <td>{{ optional($row['record']->section)->name }}</td>
-                <td>{{ $row['student']->mobile ?: '—' }}</td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$rows" :search="__('a4.rep_student_search_ph')">
+    <x-slot:filters>
+        <x-form.select name="class_id" :options="$classes" :value="$classId" :placeholder="__('ui.classes').': '.__('ui.all')" />
+        <x-form.select name="section_id" :options="$sections" :value="$sectionId" :placeholder="__('ui.sections').': '.__('ui.all')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th class="col-num">{{ __('a4.roll') }}</th>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.admission_no') }}</th>
+        <th>{{ __('a4.class') }}</th>
+        <th>{{ __('a4.section') }}</th>
+        <th>{{ __('ui.mobile') }}</th>
+    </x-slot:head>
+    @foreach($rows as $row)
+        <x-ui.tr :loop="$loop">
+            <td class="col-num">{{ $row['record']->roll_no ?? '—' }}</td>
+            <td><div class="ui-cell-title">{{ $row['student']->full_name }}</div></td>
+            <td>{{ $row['student']->admission_no }}</td>
+            <td>{{ optional($row['record']->schoolClass)->name ?? '—' }}</td>
+            <td>{{ optional($row['record']->section)->name ?? '—' }}</td>
+            <td>{{ $row['student']->mobile ?: '—' }}</td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

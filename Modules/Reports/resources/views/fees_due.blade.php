@@ -2,93 +2,36 @@
 @section('title', __('ui.fees_due_report'))
 
 @section('content')
-<div class="page-head">
-    <h1>{{ __('ui.fees_due_report') }}</h1>
-    @include('partials.export-menu', ['route' => 'reports.fees.due.export', 'params' => ['class_id' => $classId, 'section_id' => $sectionId, 'academic_year_id' => $yearId]])
-</div>
+<x-ui.page-head :title="__('ui.fees_due_report')" :subtitle="$year ? __('a4.rep_due_year', ['year' => $year->title]) : null">
+    @include('reports::partials.export', ['route' => 'reports.fees.due.export', 'params' => ['class_id' => $classId, 'section_id' => $sectionId, 'academic_year_id' => $yearId]])
+</x-ui.page-head>
 
-<div class="card">
-    <form method="GET" action="{{ route('reports.fees.due') }}">
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">—</option>
-                    @foreach($classes as $class)
-                        <option value="{{ $class->id }}" {{ $classId == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label>{{ __('ui.sections') }}</label>
-                <select name="section_id">
-                    <option value="">—</option>
-                    @foreach($sections as $section)
-                        <option value="{{ $section->id }}" {{ $sectionId == $section->id ? 'selected' : '' }}>{{ $section->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                {{-- A past session's dues survive the students being promoted
-                     out of it; leaving this blank shows the live roster. --}}
-                <label>Academic Year</label>
-                <select name="academic_year_id">
-                    <option value="">Current roster</option>
-                    @foreach($years as $ay)
-                        <option value="{{ $ay->id }}" {{ $yearId == $ay->id ? 'selected' : '' }}>
-                            {{ $ay->title }}{{ $ay->is_active ? ' — ' . __('ui.active') : '' }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
-            </div>
-        </div>
-    </form>
-    @if($year)
-        <p style="color:var(--muted);font-size:.8rem;margin:.6rem 0 0">
-            Showing what <strong>{{ $year->title }}</strong> is still owed, including students promoted out of it since.
-        </p>
-    @endif
-</div>
+<x-ui.detail :items="[__('ui.total_due') => number_format($data['total_due'], 2)]" />
 
-<div class="card">
-    <div class="page-head">
-        <div>
-            <span class="badge">{{ __('ui.total_due') }}: {{ number_format($data['total_due'], 2) }}</span>
-        </div>
-    </div>
-
-    @if(empty($data['rows']))
-        <div class="empty">No dues.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>Roll</th>
-                <th>Student</th>
-                <th>Admission No</th>
-                <th>Net</th>
-                <th>Paid/Settled</th>
-                <th>Due</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($data['rows'] as $r)
-            <tr>
-                <td>{{ $r['roll_no'] }}</td>
-                <td>{{ $r['student']->full_name }}</td>
-                <td>{{ $r['student']->admission_no }}</td>
-                <td>{{ number_format($r['net'], 2) }}</td>
-                <td>{{ number_format($r['settled'], 2) }}</td>
-                <td><span class="badge">{{ number_format($r['due'], 2) }}</span></td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$rows" :search="__('a4.rep_student_search_ph')" :empty="__('a4.rep_no_dues')">
+    <x-slot:filters>
+        <x-form.select name="class_id" :options="$classes" :value="$classId" :placeholder="__('ui.classes').': '.__('ui.all')" />
+        <x-form.select name="section_id" :options="$sections" :value="$sectionId" :placeholder="__('ui.sections').': '.__('ui.all')" />
+        {{-- A past session's dues survive the students being promoted out of it; leaving this blank shows the live roster. --}}
+        <x-form.select name="academic_year_id" :options="$years" :value="$yearId" :placeholder="__('a4.rep_current_roster')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th class="col-num">{{ __('a4.roll') }}</th>
+        <th>{{ __('ui.student') }}</th>
+        <th>{{ __('ui.admission_no') }}</th>
+        <th class="col-num">{{ __('a4.net') }}</th>
+        <th class="col-num">{{ __('a4.paid_settled') }}</th>
+        <th class="col-num">{{ __('ui.due') }}</th>
+    </x-slot:head>
+    @foreach($rows as $r)
+        <x-ui.tr :loop="$loop">
+            <td class="col-num">{{ $r['roll_no'] }}</td>
+            <td><div class="ui-cell-title">{{ $r['student']->full_name }}</div></td>
+            <td>{{ $r['student']->admission_no }}</td>
+            <td class="col-num">{{ number_format($r['net'], 2) }}</td>
+            <td class="col-num">{{ number_format($r['settled'], 2) }}</td>
+            <td class="col-num"><x-ui.badge tone="danger" :label="number_format($r['due'], 2)" /></td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

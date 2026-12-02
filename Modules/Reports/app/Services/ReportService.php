@@ -129,12 +129,7 @@ class ReportService
      */
     public function feesCollection(string $from, string $to, ?int $classId = null): array
     {
-        $payments = FeePayment::query()
-            ->whereBetween('paid_on', [$from, $to])
-            ->with(['assignment.student', 'assignment.master.type', 'receiver'])
-            ->when($classId, fn ($q) => $q->whereHas('assignment.master', fn ($m) => $m->where('class_id', $classId)))
-            ->orderBy('paid_on')
-            ->get();
+        $payments = $this->feesCollectionQuery($from, $to, $classId)->get();
 
         return [
             'payments' => $payments,
@@ -142,6 +137,16 @@ class ReportService
             'total_fine' => (float) $payments->sum('fine'),
             'total_discount' => (float) $payments->sum('discount'),
         ];
+    }
+
+    /** The same payments as a query, so the screen can page them while its totals still cover the whole range. */
+    public function feesCollectionQuery(string $from, string $to, ?int $classId = null): \Illuminate\Database\Eloquent\Builder
+    {
+        return FeePayment::query()
+            ->whereBetween('paid_on', [$from, $to])
+            ->with(['assignment.student', 'assignment.master.type', 'receiver'])
+            ->when($classId, fn ($q) => $q->whereHas('assignment.master', fn ($m) => $m->where('class_id', $classId)))
+            ->orderBy('paid_on')->orderBy('id');
     }
 
     /**
@@ -222,11 +227,7 @@ class ReportService
      */
     public function walletReport(string $from, string $to): array
     {
-        $tx = WalletTransaction::query()
-            ->whereBetween('transacted_on', [$from, $to])
-            ->with('wallet.user')
-            ->orderBy('transacted_on')
-            ->get();
+        $tx = $this->walletQuery($from, $to)->get();
 
         return [
             'transactions' => $tx,
@@ -235,6 +236,13 @@ class ReportService
         ];
     }
 
+    public function walletQuery(string $from, string $to): \Illuminate\Database\Eloquent\Builder
+    {
+        return WalletTransaction::query()
+            ->whereBetween('transacted_on', [$from, $to])
+            ->with('wallet.user')
+            ->orderBy('transacted_on')->orderBy('id');
+    }
     // -------------------------------------------------------------- Examination
 
     /**

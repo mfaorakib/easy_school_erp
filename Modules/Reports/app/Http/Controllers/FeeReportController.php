@@ -2,6 +2,7 @@
 
 namespace Modules\Reports\Http\Controllers;
 
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
 use App\Support\TableExporter;
 use Illuminate\Http\Request;
@@ -11,6 +12,7 @@ use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Foundation\Models\AcademicYear;
 use Modules\Reports\Services\ReportService;
+use Modules\Reports\Support\Report;
 
 class FeeReportController extends Controller implements HasMiddleware
 {
@@ -23,15 +25,33 @@ class FeeReportController extends Controller implements HasMiddleware
 
     public function collection(Request $request, ReportService $service)
     {
-        $from = $request->input('from', now()->startOfMonth()->toDateString());
-        $to = $request->input('to', now()->toDateString());
+        [$from, $to] = Report::range($request);
         $classId = $request->integer('class_id') ?: null;
 
-        $data = $service->feesCollection($from, $to, $classId);
+        $query = $service->feesCollectionQuery($from, $to, $classId)
+            ->when($request->filled('method'), fn ($q) => $q->where('method', $request->query('method')));
 
-        $classes = SchoolClass::active()->orderBy('name')->get();
+        // Totals cover the whole range and class; only the table is paged.
+        $sums = (clone $query)->reorder()->selectRaw('COALESCE(SUM(amount),0) as a, COALESCE(SUM(fine),0) as f, COALESCE(SUM(discount),0) as d')->toBase()->first();
+        $data = [
+            'total_amount' => (float) ($sums->a ?? 0),
+            'total_fine' => (float) ($sums->f ?? 0),
+            'total_discount' => (float) ($sums->d ?? 0),
+        ];
 
-        return view('reports::fees_collection', compact('data', 'from', 'to', 'classId', 'classes'));
+        $payments = $query
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
+
+        return view('reports::fees_collection', [
+            'payments' => $payments,
+            'data' => $data,
+            'from' => $from,
+            'to' => $to,
+            'classId' => $classId,
+            'classes' => SchoolClass::active()->orderBy('name')->pluck('name', 'id'),
+            'methods' => \Modules\Fees\Models\FeePayment::query()->select('method')->distinct()->orderBy('method')->pluck('method', 'method'),
+        ]);
     }
 
     /**
@@ -52,25 +72,33 @@ class FeeReportController extends Controller implements HasMiddleware
         $year = $years->firstWhere('id', $yearId);
 
         $data = $service->feesDue($classId, $sectionId, $year?->id);
+        $rows = Report::search(collect($data['rows']), $request, fn ($r) => $r['student']->full_name.' '.$r['student']->admission_no);
 
-        $classes = SchoolClass::active()->orderBy('name')->get();
-        $sections = Section::active()->orderBy('name')->get();
-
-        return view('reports::fees_due', compact('data', 'classId', 'sectionId', 'classes', 'sections', 'years', 'year')
-            + ['yearId' => $year?->id]);
+        return view('reports::fees_due', [
+            'data' => $data,
+            'rows' => Report::page($rows, $request),
+            'classId' => $classId,
+            'sectionId' => $sectionId,
+            'classes' => SchoolClass::active()->orderBy('name')->pluck('name', 'id'),
+            'sections' => Section::active()->orderBy('name')->pluck('name', 'id'),
+            'years' => $years->mapWithKeys(fn ($ay) => [$ay->id => $ay->title.($ay->is_active ? ' — '.__('ui.active') : '')]),
+            'year' => $year,
+            'yearId' => $year?->id,
+        ]);
     }
 
     /** Same filters as collection(), formatted for download instead of an HTML table. */
     public function exportCollection(string $format, Request $request, ReportService $service, TableExporter $exporter)
     {
-        $from = $request->input('from', now()->startOfMonth()->toDateString());
-        $to = $request->input('to', now()->toDateString());
+        [$from, $to] = Report::range($request);
         $classId = $request->integer('class_id') ?: null;
 
-        $data = $service->feesCollection($from, $to, $classId);
+        $payments = $service->feesCollectionQuery($from, $to, $classId)
+            ->when($request->filled('method'), fn ($q) => $q->where('method', $request->query('method')))
+            ->get();
 
         $headers = ['Date', 'Student', 'Fee Type', 'Amount', 'Fine', 'Discount', 'Method', 'Received By'];
-        $rows = collect($data['payments'])->map(fn ($p) => [
+        $rows = $payments->map(fn ($p) => [
             $p->paid_on?->format('d M Y'),
             optional(optional($p->assignment)->student)->full_name,
             optional(optional(optional($p->assignment)->master)->type)->name,
@@ -81,12 +109,7 @@ class FeeReportController extends Controller implements HasMiddleware
             optional($p->receiver)->name,
         ])->all();
 
-        return match ($format) {
-            'csv' => $exporter->csv('Fees Collection', $headers, $rows),
-            'excel' => $exporter->excel('Fees Collection', $headers, $rows),
-            'pdf' => $exporter->pdf('Fees Collection', $headers, $rows),
-            default => abort(404),
-        };
+        return Report::export($format, $exporter, 'Fees Collection', $headers, $rows);
     }
 
     /** Same filters as due(), formatted for download instead of an HTML table. */
@@ -111,11 +134,6 @@ class FeeReportController extends Controller implements HasMiddleware
             number_format($r['due'], 2),
         ])->all();
 
-        return match ($format) {
-            'csv' => $exporter->csv('Fees Due', $headers, $rows),
-            'excel' => $exporter->excel('Fees Due', $headers, $rows),
-            'pdf' => $exporter->pdf('Fees Due', $headers, $rows),
-            default => abort(404),
-        };
+        return Report::export($format, $exporter, 'Fees Due', $headers, $rows);
     }
 }
