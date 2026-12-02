@@ -2,35 +2,32 @@
 @section('title', $alumnus->name)
 
 @section('content')
-<div class="page-head"><h1>{{ $alumnus->name }} <small style="opacity:.6">{{ $alumnus->passing_year }}</small></h1>
-    <div class="actions">
-        <a href="{{ route('alumni.edit', $alumnus) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-        <a href="{{ route('alumni.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.back') }}</a>
-    </div>
-</div>
+<x-ui.page-head :title="$alumnus->name" :subtitle="__('ui.passing_year').': '.$alumnus->passing_year" :back="route('alumni.index')">
+    @can('alumni.edit')
+        <a href="{{ route('alumni.edit', $alumnus) }}" class="btn btn-ghost"><i class="fa-solid fa-pen" aria-hidden="true"></i>{{ __('ui.edit') }}</a>
+    @endcan
+</x-ui.page-head>
 
-<div class="card">
-    <div class="grid">
-        <div><label>{{ __('ui.student') }}</label><div>{{ $alumnus->student->full_name ?? '—' }}</div></div>
-        <div><label>{{ __('ui.email') }}</label><div>{{ $alumnus->email ?? '—' }}</div></div>
-        <div><label>{{ __('ui.phone') }}</label><div>{{ $alumnus->phone ?? '—' }}</div></div>
-        <div><label>{{ __('ui.passing_year') }}</label><div>{{ $alumnus->passing_year }}</div></div>
-        <div><label>{{ __('ui.last_class') }}</label><div>{{ $alumnus->last_class ?? '—' }}</div></div>
-        <div><label>{{ __('ui.current_occupation') }}</label><div>{{ $alumnus->current_occupation ?? '—' }}</div></div>
-        <div><label>{{ __('ui.current_organization') }}</label><div>{{ $alumnus->current_organization ?? '—' }}</div></div>
-        <div><label>{{ __('ui.status') }}</label><div><span class="badge">{{ $alumnus->is_active ? __('ui.active') : __('ui.inactive') }}</span></div></div>
-        @if($alumnus->facebook_url)
-        <div><label>Facebook</label><div><a href="{{ $alumnus->facebook_url }}" target="_blank" rel="noopener">{{ $alumnus->facebook_url }}</a></div></div>
-        @endif
-        @if($alumnus->linkedin_url)
-        <div><label>LinkedIn</label><div><a href="{{ $alumnus->linkedin_url }}" target="_blank" rel="noopener">{{ $alumnus->linkedin_url }}</a></div></div>
-        @endif
-    </div>
+<x-ui.detail>
+    <div><dt>{{ __('ui.student') }}</dt><dd>{{ $alumnus->student->full_name ?? '—' }}</dd></div>
+    <div><dt>{{ __('ui.email') }}</dt><dd>{{ $alumnus->email ?: '—' }}</dd></div>
+    <div><dt>{{ __('ui.phone') }}</dt><dd>{{ $alumnus->phone ?: '—' }}</dd></div>
+    <div><dt>{{ __('ui.passing_year') }}</dt><dd>{{ $alumnus->passing_year }}</dd></div>
+    <div><dt>{{ __('ui.last_class') }}</dt><dd>{{ $alumnus->last_class ?: '—' }}</dd></div>
+    <div><dt>{{ __('ui.current_occupation') }}</dt><dd>{{ $alumnus->current_occupation ?: '—' }}</dd></div>
+    <div><dt>{{ __('ui.current_organization') }}</dt><dd>{{ $alumnus->current_organization ?: '—' }}</dd></div>
+    <div><dt>{{ __('ui.status') }}</dt><dd><x-ui.badge :status="$alumnus->is_active ? 'active' : 'inactive'" :label="$alumnus->is_active ? __('ui.active') : __('ui.inactive')" /></dd></div>
+    @if($alumnus->facebook_url)
+        <div><dt>Facebook</dt><dd><a href="{{ $alumnus->facebook_url }}" target="_blank" rel="noopener">{{ $alumnus->facebook_url }}</a></dd></div>
+    @endif
+    @if($alumnus->linkedin_url)
+        <div><dt>LinkedIn</dt><dd><a href="{{ $alumnus->linkedin_url }}" target="_blank" rel="noopener">{{ $alumnus->linkedin_url }}</a></dd></div>
+    @endif
     @if($alumnus->address)
-        <div style="margin-top:1rem"><label>{{ __('ui.address') }}</label><div>{{ $alumnus->address }}</div></div>
+        <div class="is-wide"><dt>{{ __('ui.address') }}</dt><dd>{{ $alumnus->address }}</dd></div>
     @endif
     @if($alumnus->bio)
-        <div style="margin-top:1rem"><label>{{ __('ui.bio') }}</label><div>{{ $alumnus->bio }}</div></div>
+        <div class="is-wide"><dt>{{ __('ui.bio') }}</dt><dd>{{ $alumnus->bio }}</dd></div>
     @endif
-</div>
+</x-ui.detail>
 @endsection

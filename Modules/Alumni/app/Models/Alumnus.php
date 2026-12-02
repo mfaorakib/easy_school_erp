@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\AcademicCore\Models\Student;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A former-student record. Optionally linked back to the original `students`
@@ -17,7 +18,7 @@ use Modules\AcademicCore\Models\Student;
  */
 class Alumnus extends Model
 {
-    use LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $table = 'alumni';
 
