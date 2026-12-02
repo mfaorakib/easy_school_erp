@@ -58,10 +58,14 @@ class ClassService
             throw new RuntimeException('Class is in use and cannot be deleted.');
         }
 
-        DB::transaction(function () use ($class) {
-            $class->classSections()->delete();
-            $class->delete();
-        });
+        // Soft delete only: the class keeps its section links so that restoring it from the
+        // Trash brings the sections back too (they are removed for good with the class).
+        $class->delete();
+    }
+
+    public function isInUse(SchoolClass $class): bool
+    {
+        return $this->isReferenced($class);
     }
 
     /** @param int[] $sectionIds */

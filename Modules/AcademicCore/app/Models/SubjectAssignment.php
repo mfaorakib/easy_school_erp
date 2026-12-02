@@ -6,10 +6,11 @@ use App\Core\Concerns\BelongsToAcademicYear;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\HumanResource\Models\Staff;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SubjectAssignment extends Model
 {
-    use BelongsToAcademicYear;
+    use BelongsToAcademicYear, SoftDeletes;
 
     protected $fillable = ['class_id', 'section_id', 'subject_id', 'student_group_id', 'teacher_id', 'is_active', 'academic_year_id'];
 

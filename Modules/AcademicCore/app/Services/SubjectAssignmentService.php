@@ -9,7 +9,7 @@ use Modules\AcademicCore\Models\SubjectAssignment;
 /**
  * Assign subjects (+teacher, +optional stream) to a class/section (the
  * reference system assignSubjectStore).
- *  - section given + replace: delete existing for class+section, re-insert
+ *  - section given + replace: update the ticked subjects, trash the unticked ones
  *  - no section: broadcast one row per section of the class (append)
  *
  * A pair's student_group_id restricts that subject to one stream (Science/
@@ -35,9 +35,15 @@ class SubjectAssignmentService
             }
 
             if ($replace) {
+                // Subjects dropped from the ticked list go to the Trash (restorable); the ones
+                // still ticked keep their row and only get a new teacher/stream.
+                $keep = array_map(fn ($p) => (int) $p['subject_id'], $pairs);
+
                 SubjectAssignment::where('class_id', $classId)
                     ->where('section_id', $sectionId)
-                    ->delete();
+                    ->whereNotIn('subject_id', $keep)
+                    ->get()
+                    ->each->delete();
             }
 
             $this->insertPairs($classId, $sectionId, $pairs);
@@ -47,13 +53,23 @@ class SubjectAssignmentService
     private function insertPairs(int $classId, int $sectionId, array $pairs): void
     {
         foreach ($pairs as $pair) {
-            SubjectAssignment::create([
-                'class_id' => $classId,
-                'section_id' => $sectionId,
-                'subject_id' => $pair['subject_id'],
+            $attrs = [
                 'teacher_id' => $pair['teacher_id'] ?? null,
                 'student_group_id' => $pair['student_group_id'] ?? null,
-            ]);
+            ];
+
+            $existing = SubjectAssignment::where('class_id', $classId)
+                ->where('section_id', $sectionId)
+                ->where('subject_id', $pair['subject_id'])
+                ->first();
+
+            $existing
+                ? $existing->update($attrs)
+                : SubjectAssignment::create($attrs + [
+                    'class_id' => $classId,
+                    'section_id' => $sectionId,
+                    'subject_id' => $pair['subject_id'],
+                ]);
         }
     }
 }

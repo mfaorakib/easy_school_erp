@@ -19,6 +19,9 @@ use Modules\Foundation\Services\SettingService;
  */
 class EnrollmentService
 {
+    /** Highest roll number a section may hand out or accept. */
+    public const MAX_ROLL = 500;
+
     public function __construct(private readonly SettingService $settings) {}
 
     public function enroll(
@@ -37,11 +40,25 @@ class EnrollmentService
             // Roll number: keep supplied, else auto = max in the target slot + 1.
             $autoAssigned = $rollNo === null;
 
-            $rollNo ??= (int) StudentRecord::allYears()
+            $slot = fn () => StudentRecord::allYears()
                 ->where('academic_year_id', $yearId)
                 ->where('class_id', $classId)
-                ->where('section_id', $sectionId)
-                ->max('roll_no') + 1;
+                ->where('section_id', $sectionId);
+
+            $rollNo ??= (int) $slot()->max('roll_no') + 1;
+
+            // B-3: an unbounded "highest + 1" ran a section's rolls up to 788. Past the cap,
+            // fall back to the lowest number nobody holds, and refuse only when the section is truly full.
+            if ($autoAssigned && $rollNo > self::MAX_ROLL) {
+                $used = $slot()->when($recordId, fn ($q) => $q->whereKeyNot($recordId))->pluck('roll_no')->filter()->flip();
+                $rollNo = collect(range(1, self::MAX_ROLL))->first(fn ($n) => ! $used->has($n)) ?? $rollNo;
+            }
+
+            if ($rollNo < 1 || $rollNo > self::MAX_ROLL) {
+                throw ValidationException::withMessages([
+                    'roll_no' => __('a1.roll_out_of_range', ['max' => self::MAX_ROLL]),
+                ]);
+            }
 
             // A hand-entered roll that another student in the same slot already
             // holds used to be accepted, leaving two "Roll 11"s in one section.

@@ -1,51 +1,19 @@
 @extends('layouts.admin')
-@section('title', $subject->exists ? 'Edit Subject' : 'Add Subject')
+@section('title', __('ui.subjects'))
 
 @section('content')
-<div class="page-head"><h1>{{ $subject->exists ? 'Edit Subject' : 'Add Subject' }}</h1>
-    <a href="{{ route('academic.subjects.index') }}" class="btn btn-ghost">Back</a></div>
+<x-ui.page-head :title="$subject->exists ? __('ui.edit').' — '.$subject->name : __('a1.add_subject')" :back="route('academic.subjects.index')" />
 
-<div class="card form-full">
-    <form method="POST"
-          action="{{ $subject->exists ? route('academic.subjects.update', $subject) : route('academic.subjects.store') }}">
-        @csrf
-        @if($subject->exists) @method('PUT') @endif
-
-        <div class="grid">
-            <div>
-                <label>Subject name *</label>
-                <input name="name" value="{{ old('name', $subject->name) }}" required>
-            </div>
-            <div>
-                <label>Code</label>
-                <input name="code" value="{{ old('code', $subject->code) }}">
-            </div>
-            <div>
-                <label>Type *</label>
-                <select name="type">
-                    <option value="theory" {{ old('type', $subject->type) === 'theory' ? 'selected' : '' }}>Theory</option>
-                    <option value="practical" {{ old('type', $subject->type) === 'practical' ? 'selected' : '' }}>Practical</option>
-                </select>
-            </div>
-            <div>
-                <label>Pass mark</label>
-                <input name="pass_mark" type="number" step="any" value="{{ old('pass_mark', $subject->pass_mark) }}">
-            </div>
-            <div>
-                {{-- Separate from Type above: a subject can be examined as theory
-                     AND practical (Physics 75 + 25), which the either/or type
-                     cannot express. The exam schedule reads this flag. --}}
-                <label>{{ __('ui.has_practical') }}</label>
-                <label style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem">
-                    <input type="hidden" name="has_practical" value="0">
-                    <input type="checkbox" name="has_practical" value="1" style="width:auto"
-                           {{ old('has_practical', $subject->has_practical) ? 'checked' : '' }}>
-                    <span>{{ __('ui.practical') }}</span>
-                </label>
-            </div>
-        </div>
-
-        <div style="margin-top:1.25rem"><button class="btn">{{ $subject->exists ? 'Update' : 'Create' }}</button></div>
-    </form>
-</div>
+<x-form :action="$subject->exists ? route('academic.subjects.update', $subject) : route('academic.subjects.store')"
+        :method="$subject->exists ? 'PUT' : 'POST'" :model="$subject" :cancel="route('academic.subjects.index')">
+    <x-form.input name="name" :label="__('a1.subject_name')" required maxlength="150" col="6" />
+    <x-form.input name="code" :label="__('a1.code')" maxlength="50" col="3" />
+    <x-form.input name="pass_mark" type="number" :label="__('ui.pass_mark')" min="0" max="100" step="0.01" col="3" />
+    <x-form.radio name="type" :label="__('ui.type')" required :value="old('type', $subject->type ?? 'theory')"
+                  :options="['theory' => __('ui.theory'), 'practical' => __('ui.practical')]" col="6" />
+    {{-- Separate from Type: a subject can be examined as theory AND practical (Physics 75 + 25),
+         which the either/or type cannot express. The exam schedule reads this flag. --}}
+    <x-form.checkbox name="has_practical" :label="__('ui.has_practical')" :hint="__('a1.has_practical_hint')" col="6" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :checked="$subject->exists ? $subject->is_active : true" />
+</x-form>
 @endsection

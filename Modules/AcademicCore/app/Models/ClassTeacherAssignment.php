@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\HumanResource\Models\Staff;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Class-teacher slot: one per class+section+year, many teachers under it. */
 class ClassTeacherAssignment extends Model
 {
-    use BelongsToAcademicYear;
+    use BelongsToAcademicYear, SoftDeletes;
 
     protected $fillable = ['class_id', 'section_id', 'academic_year_id', 'is_active'];
 

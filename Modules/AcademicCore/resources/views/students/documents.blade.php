@@ -2,61 +2,37 @@
 @section('title', __('ui.student_documents'))
 
 @section('content')
-<div class="page-head"><h1>{{ $student->full_name }} — {{ __('ui.student_documents') }}</h1>
-    <a href="{{ route('academic.students.index') }}" class="btn btn-ghost">Back</a></div>
+<x-ui.page-head :title="$student->full_name.' — '.__('ui.student_documents')" :back="route('academic.students.show', $student)" />
 
-<div class="card">
-    <h3 style="margin-top:0">{{ __('ui.upload_document') }}</h3>
-    <form method="POST" action="{{ route('academic.students.documents.store', $student->id) }}" enctype="multipart/form-data">
-        @csrf
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.document_types') }}</label>
-                <select name="document_type_id">
-                    <option value="">— other / custom —</option>
-                    @foreach($types as $type)
-                        <option value="{{ $type->id }}" {{ old('document_type_id') == $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label>Title</label>
-                <input name="title" value="{{ old('title') }}" placeholder="Only needed if no type is picked above">
-            </div>
-            <div>
-                <label>File</label>
-                <input type="file" name="file" accept="image/*,.pdf" required>
-            </div>
-        </div>
-        <button class="btn" style="margin-top:.9rem">{{ __('ui.upload_document') }}</button>
-    </form>
-</div>
+@can('students.edit')
+<x-form :action="route('academic.students.documents.store', $student->id)" :files="true" :submit="__('ui.upload_document')">
+    <x-form.section :title="__('ui.upload_document')" />
+    <x-form.select name="document_type_id" :label="__('ui.document_types')" :options="$types" :placeholder="__('a1.other_custom')" col="4" />
+    <x-form.input name="title" :label="__('a1.title')" maxlength="150" :placeholder="__('a1.title_only_if_no_type')" col="4" />
+    <x-form.file name="file" :label="__('ui.file')" accept="image/*,.pdf" required :hint="__('a1.doc_file_hint')" col="4" />
+</x-form>
+@endcan
 
-<div class="card">
-    @if($documents->isEmpty())
-        <div class="empty">{{ __('ui.no_documents_yet') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.student_documents') }}</th><th>Uploaded</th><th></th></tr></thead>
-        <tbody>
-        @foreach($documents as $doc)
-            <tr>
-                <td><strong>{{ optional($doc->type)->name ?? $doc->title }}</strong></td>
-                <td>{{ $doc->created_at->format('Y-m-d') }}</td>
-                <td class="actions">
-                    <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm btn-ghost">{{ __('ui.view') }}</a>
-                    <form method="POST" action="{{ route('academic.students.documents.destroy', [$student->id, $doc->id]) }}"
-                          onsubmit="return confirm('Delete this document?')">
-                        @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-danger">Delete</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$documents" search trash selectable :bulk="route('academic.student-documents.bulk')" bulk-can="students.delete" :empty="request()->boolean('trashed') ? null : __('ui.no_documents_yet')">
+    <x-slot:head>
+        <th>{{ __('ui.student_documents') }}</th>
+        <th>{{ __('a1.uploaded') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($documents as $doc)
+        <x-ui.tr :loop="$loop" :row="$doc">
+            <td><div class="ui-cell-title">{{ $doc->type?->name ?? $doc->title }}</div>@if($doc->type && $doc->title && $doc->title !== $doc->type->name)<div class="ui-cell-sub">{{ $doc->title }}</div>@endif</td>
+            <td>{{ $doc->created_at->format('d M Y') }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="$doc->url()" view-can="students.view"
+                    :delete="route('academic.students.documents.destroy', [$student->id, $doc->id])" delete-can="students.delete"
+                    :restore="route('academic.student-documents.restore', $doc->id)"
+                    :force="route('academic.student-documents.force', $doc->id)"
+                    :trashed="$doc->trashed()" :name="$doc->type?->name ?? $doc->title" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

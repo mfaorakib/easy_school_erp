@@ -1,42 +1,40 @@
 @extends('layouts.admin')
-@section('title', 'Classes')
+@section('title', __('ui.classes'))
 
 @section('content')
-<div class="page-head">
-    <h1>Classes</h1>
-    <a href="{{ route('academic.classes.create') }}" class="btn">+ Add Class</a>
-</div>
+<x-ui.page-head :title="__('ui.classes')">
+    <x-ui.btn-add :href="route('academic.classes.create')" can="academic.create" :label="__('a1.add_class')" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($classes->isEmpty())
-        <div class="empty">No classes yet. Create your first class.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Name</th><th>Sections</th><th>Pass Mark</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-        @foreach($classes as $class)
-            <tr>
-                <td><strong>{{ $class->name }}</strong></td>
-                <td>
-                    @forelse($class->sections as $s)<span class="badge">{{ $s->name }}</span> @empty
-                        <span class="badge">—</span>@endforelse
-                </td>
-                <td>{{ $class->pass_mark ?? '—' }}</td>
-                <td>{!! $class->is_active ? '<span class="badge">Active</span>' : '<span class="badge">Inactive</span>' !!}</td>
-                <td class="actions">
-                    <a href="{{ route('academic.classes.edit', $class) }}" class="btn btn-sm btn-ghost">Edit</a>
-                    <form method="POST" action="{{ route('academic.classes.destroy', $class) }}"
-                          onsubmit="return confirm('Delete this class?')">
-                        @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-danger">Delete</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$classes" search trash selectable :bulk="route('academic.classes.bulk')" bulk-can="academic.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.sections') }}</th>
+        <th class="col-num">{{ __('ui.pass_mark') }}</th>
+        <th class="col-num">{{ __('a1.position') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($classes as $class)
+        <x-ui.tr :loop="$loop" :row="$class">
+            <td><div class="ui-cell-title">{{ $class->name }}</div></td>
+            <td>
+                @forelse($class->sections as $s)<x-ui.badge tone="muted" :label="$s->name" /> @empty — @endforelse
+            </td>
+            <td class="col-num">{{ $class->pass_mark ?? '—' }}</td>
+            <td class="col-num">{{ $class->position }}</td>
+            <td><x-ui.badge :status="$class->is_active ? 'active' : 'inactive'" :label="$class->is_active ? __('ui.active') : __('ui.inactive')" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('academic.classes.show', $class)" view-can="academic.view"
+                    :edit="route('academic.classes.edit', $class)" edit-can="academic.edit"
+                    :delete="route('academic.classes.destroy', $class)" delete-can="academic.delete"
+                    :restore="route('academic.classes.restore', $class->id)"
+                    :force="route('academic.classes.force', $class->id)"
+                    :trashed="$class->trashed()" :name="$class->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

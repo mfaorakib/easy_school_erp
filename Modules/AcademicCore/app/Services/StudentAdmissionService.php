@@ -30,10 +30,25 @@ class StudentAdmissionService
 
     private const DEFAULT_ID_FORMAT = 'STU-{YYYY}-{SEQ:4}';
 
+    /** Optional profile columns an edit form may send (all of them, or none when the caller is an API/test). */
+    private const PROFILE_FIELDS = ['religion_id', 'blood_group_id', 'birth_registration_no', 'previous_school', 'current_address', 'permanent_address'];
+
     public function __construct(
         private readonly EnrollmentService $enrollment,
         private readonly SettingService $settings,
     ) {}
+
+    /**
+     * bcrypt is deliberately slow (~0.3s at 12 rounds) and a confirm creates up to
+     * two accounts with the same starting password: hash it once and reuse it
+     * instead of paying for it per account.
+     */
+    private function defaultPasswordHash(): string
+    {
+        return self::$defaultHash ??= Hash::make(self::DEFAULT_PASSWORD);
+    }
+
+    private static ?string $defaultHash = null;
 
     public function admit(array $data): Student
     {
@@ -53,7 +68,7 @@ class StudentAdmissionService
                 'username' => $this->uniqueUsername($data['mobile'] ?? $data['email'] ?? (string) $admissionNo),
                 'email' => $data['email'] ?? null,
                 'phone' => $data['mobile'] ?? null,
-                'password' => Hash::make(self::DEFAULT_PASSWORD),
+                'password' => $this->defaultPasswordHash(),
                 'is_active' => true,
             ]);
             $user->assignRole(Role::Student->value);
@@ -79,6 +94,8 @@ class StudentAdmissionService
                 // admitted that way had a blank address.
                 'current_address' => $data['current_address'] ?? null,
                 'permanent_address' => $data['permanent_address'] ?? null,
+                'birth_registration_no' => $data['birth_registration_no'] ?? null,
+                'previous_school' => $data['previous_school'] ?? null,
                 'student_category_id' => $data['student_category_id'] ?? null,
                 'student_group_id' => $data['student_group_id'] ?? null,
                 'admission_year_id' => $yearId,
@@ -125,7 +142,7 @@ class StudentAdmissionService
                 'photo' => $data['photo'] ?? $student->photo,
                 'student_category_id' => $data['student_category_id'] ?? null,
                 'student_group_id' => $data['student_group_id'] ?? null,
-            ]);
+            ] + array_intersect_key($data, array_flip(self::PROFILE_FIELDS)));
 
             if ($student->user) {
                 $student->user->update([
@@ -323,7 +340,7 @@ class StudentAdmissionService
             'username' => $this->uniqueUsername($mobile ?? $email ?? 'guardian'),
             'email' => $email,
             'phone' => $mobile,
-            'password' => Hash::make(self::DEFAULT_PASSWORD),
+            'password' => $this->defaultPasswordHash(),
             'is_active' => true,
         ]);
         $user->assignRole(Role::Parents->value);

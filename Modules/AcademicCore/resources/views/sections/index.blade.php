@@ -1,36 +1,36 @@
 @extends('layouts.admin')
-@section('title', 'Sections')
+@section('title', __('ui.sections'))
 
 @section('content')
-<div class="page-head"><h1>Sections</h1>
-    <a href="{{ route('academic.sections.create') }}" class="btn">+ Add Section</a></div>
+<x-ui.page-head :title="__('ui.sections')">
+    <x-ui.btn-add :href="route('academic.sections.create')" can="academic.create" :label="__('a1.add_section')" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($sections->isEmpty())
-        <div class="empty">No sections yet.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Name</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-        @foreach($sections as $section)
-            <tr>
-                <td><strong>{{ $section->name }}</strong></td>
-                <td>{{ $section->capacity ?? '—' }}</td>
-                <td><span class="badge">{{ $section->is_active ? 'Active' : 'Inactive' }}</span></td>
-                <td class="actions">
-                    <a href="{{ route('academic.sections.edit', $section) }}" class="btn btn-sm btn-ghost">Edit</a>
-                    <form method="POST" action="{{ route('academic.sections.destroy', $section) }}"
-                          onsubmit="return confirm('Delete this section?')">
-                        @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-danger">Delete</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$sections" search trash selectable :bulk="route('academic.sections.bulk')" bulk-can="academic.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th class="col-num">{{ __('ui.capacity') }}</th>
+        <th class="col-num">{{ __('ui.classes') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($sections as $section)
+        <x-ui.tr :loop="$loop" :row="$section">
+            <td><div class="ui-cell-title">{{ $section->name }}</div></td>
+            <td class="col-num">{{ $section->capacity ?? '—' }}</td>
+            <td class="col-num">{{ $section->classes_count }}</td>
+            <td><x-ui.badge :status="$section->is_active ? 'active' : 'inactive'" :label="$section->is_active ? __('ui.active') : __('ui.inactive')" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('academic.sections.show', $section)" view-can="academic.view"
+                    :edit="route('academic.sections.edit', $section)" edit-can="academic.edit"
+                    :delete="route('academic.sections.destroy', $section)" delete-can="academic.delete"
+                    :restore="route('academic.sections.restore', $section->id)"
+                    :force="route('academic.sections.force', $section->id)"
+                    :trashed="$section->trashed()" :name="$section->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

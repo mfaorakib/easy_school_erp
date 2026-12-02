@@ -1,35 +1,36 @@
 @extends('layouts.admin')
-@section('title', 'Document Types')
+@section('title', __('ui.document_types'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.document_types') }}</h1>
-    <a href="{{ route('academic.document-types.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
+<x-ui.page-head :title="__('ui.document_types')">
+    <x-ui.btn-add :href="route('academic.document-types.create')" can="academic.create" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($documentTypes->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th>{{ __('ui.required') }}</th><th>{{ __('ui.status') }}</th><th>Sort Order</th><th>{{ __('ui.actions') }}</th></tr></thead>
-        <tbody>
-        @foreach($documentTypes as $documentType)
-            <tr>
-                <td><strong>{{ $documentType->name }}</strong></td>
-                <td><span class="badge">{{ $documentType->is_required ? __('ui.required') : __('ui.optional') }}</span></td>
-                <td><span class="badge">{{ $documentType->is_active ? __('ui.active') : __('ui.inactive') }}</span></td>
-                <td>{{ $documentType->sort_order }}</td>
-                <td class="actions">
-                    <a href="{{ route('academic.document-types.edit', $documentType) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('academic.document-types.destroy', $documentType) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$documentTypes" search trash selectable :bulk="route('academic.document-types.bulk')" bulk-can="academic.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.required') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-num">{{ __('a1.sort_order') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($documentTypes as $documentType)
+        <x-ui.tr :loop="$loop" :row="$documentType">
+            <td><div class="ui-cell-title">{{ $documentType->name }}</div></td>
+            <td><x-ui.badge :tone="$documentType->is_required ? 'warning' : 'muted'" :label="$documentType->is_required ? __('ui.required') : __('ui.optional')" /></td>
+            <td><x-ui.badge :status="$documentType->is_active ? 'active' : 'inactive'" :label="$documentType->is_active ? __('ui.active') : __('ui.inactive')" /></td>
+            <td class="col-num">{{ $documentType->sort_order }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('academic.document-types.show', $documentType)" view-can="academic.view"
+                    :edit="route('academic.document-types.edit', $documentType)" edit-can="academic.edit"
+                    :delete="route('academic.document-types.destroy', $documentType)" delete-can="academic.delete"
+                    :restore="route('academic.document-types.restore', $documentType->id)"
+                    :force="route('academic.document-types.force', $documentType->id)"
+                    :trashed="$documentType->trashed()" :name="$documentType->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

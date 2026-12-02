@@ -1,37 +1,41 @@
 @extends('layouts.admin')
-@section('title', 'Subjects')
+@section('title', __('ui.subjects'))
 
 @section('content')
-<div class="page-head"><h1>Subjects</h1>
-    <a href="{{ route('academic.subjects.create') }}" class="btn">+ Add Subject</a></div>
+<x-ui.page-head :title="__('ui.subjects')">
+    <x-ui.btn-add :href="route('academic.subjects.create')" can="academic.create" :label="__('a1.add_subject')" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($subjects->isEmpty())
-        <div class="empty">No subjects yet.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Name</th><th>Code</th><th>Type</th><th>Pass Mark</th><th></th></tr></thead>
-        <tbody>
-        @foreach($subjects as $subject)
-            <tr>
-                <td><strong>{{ $subject->name }}</strong></td>
-                <td>{{ $subject->code ?? '—' }}</td>
-                <td><span class="badge">{{ ucfirst($subject->type) }}</span></td>
-                <td>{{ $subject->pass_mark ?? '—' }}</td>
-                <td class="actions">
-                    <a href="{{ route('academic.subjects.edit', $subject) }}" class="btn btn-sm btn-ghost">Edit</a>
-                    <form method="POST" action="{{ route('academic.subjects.destroy', $subject) }}"
-                          onsubmit="return confirm('Delete this subject?')">
-                        @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-danger">Delete</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$subjects" search trash selectable :bulk="route('academic.subjects.bulk')" bulk-can="academic.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('a1.code') }}</th>
+        <th>{{ __('ui.type') }}</th>
+        <th class="col-num">{{ __('ui.pass_mark') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($subjects as $subject)
+        <x-ui.tr :loop="$loop" :row="$subject">
+            <td><div class="ui-cell-title">{{ $subject->name }}</div></td>
+            <td>{{ $subject->code ?: '—' }}</td>
+            <td>
+                <x-ui.badge tone="muted" :label="$subject->type === 'practical' ? __('ui.practical') : __('ui.theory')" />
+                @if($subject->has_practical)<x-ui.badge tone="info" :label="__('ui.has_practical')" />@endif
+            </td>
+            <td class="col-num">{{ $subject->pass_mark ?? '—' }}</td>
+            <td><x-ui.badge :status="$subject->is_active ? 'active' : 'inactive'" :label="$subject->is_active ? __('ui.active') : __('ui.inactive')" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('academic.subjects.show', $subject)" view-can="academic.view"
+                    :edit="route('academic.subjects.edit', $subject)" edit-can="academic.edit"
+                    :delete="route('academic.subjects.destroy', $subject)" delete-can="academic.delete"
+                    :restore="route('academic.subjects.restore', $subject->id)"
+                    :force="route('academic.subjects.force', $subject->id)"
+                    :trashed="$subject->trashed()" :name="$subject->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

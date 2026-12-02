@@ -24,7 +24,10 @@ class AcademicCoreServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        \Modules\AcademicCore\Console\Commands\RiskScanCommand::class,
+        \Modules\AcademicCore\Console\Commands\RemindStudentFollowUps::class,
+    ];
 
     /**
      * Provider classes to register.
@@ -41,14 +44,25 @@ class AcademicCoreServiceProvider extends ModuleServiceProvider
      *
      * @param  $schedule
      */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        // Early-warning scan (low attendance, long absences, big dues, failing ...): tells each
+        // class teacher once about students who newly turned critical. Early morning, before
+        // the school day, so the notification is waiting when the teacher opens the app.
+        $schedule->command('students:risk-scan')->dailyAt('06:30')->withoutOverlapping();
+
+        // Counselling / parent-meeting follow-ups: the person who recorded the meeting is told
+        // on the day its follow-up date arrives (once per meeting).
+        $schedule->command('care:remind-followups')->dailyAt('07:00')->withoutOverlapping();
+    }
 
     public function boot(): void
     {
         parent::boot();
+
+        // The same views are also reachable as `academic::...` (the short name the student
+        // profile's partials are referred to by), next to the module's own `academiccore::`.
+        view()->addNamespace('academic', module_path($this->name, 'resources/views'));
 
         // A new session starts with the previous one's classes, sections, subjects and
         // groups (see AcademicStructureCloner) instead of with none.

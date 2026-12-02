@@ -15,21 +15,29 @@ class ClassTeacherService
     /** @param int[] $teacherIds */
     public function assign(int $classId, int $sectionId, array $teacherIds): ClassTeacherAssignment
     {
-        $exists = ClassTeacherAssignment::where('class_id', $classId)
+        $slot = ClassTeacherAssignment::withTrashed()
+            ->where('class_id', $classId)
             ->where('section_id', $sectionId)
-            ->where('is_active', true)
-            ->exists();
+            ->first();
 
-        if ($exists) {
+        if ($slot && ! $slot->trashed() && $slot->is_active) {
             throw new RuntimeException('Class Teacher already assigned.');
         }
 
-        return DB::transaction(function () use ($classId, $sectionId, $teacherIds) {
-            $slot = ClassTeacherAssignment::create([
-                'class_id' => $classId,
-                'section_id' => $sectionId,
-                'is_active' => true,
-            ]);
+        return DB::transaction(function () use ($slot, $classId, $sectionId, $teacherIds) {
+            // The (class, section, year) slot is unique in the database, trashed rows included,
+            // so a slot that was removed earlier is brought back instead of inserted again.
+            if ($slot) {
+                $slot->restore();
+                $slot->update(['is_active' => true]);
+                $slot->members()->delete();
+            } else {
+                $slot = ClassTeacherAssignment::create([
+                    'class_id' => $classId,
+                    'section_id' => $sectionId,
+                    'is_active' => true,
+                ]);
+            }
 
             $this->syncTeachers($slot, $teacherIds);
 
@@ -41,7 +49,7 @@ class ClassTeacherService
     public function update(ClassTeacherAssignment $slot, int $classId, int $sectionId, array $teacherIds): ClassTeacherAssignment
     {
         // Another slot must not already own this class+section for the year.
-        $clash = ClassTeacherAssignment::where('class_id', $classId)
+        $clash = ClassTeacherAssignment::withTrashed()->where('class_id', $classId)
             ->where('section_id', $sectionId)
             ->whereKeyNot($slot->id)
             ->exists();
@@ -63,10 +71,8 @@ class ClassTeacherService
 
     public function delete(ClassTeacherAssignment $slot): void
     {
-        DB::transaction(function () use ($slot) {
-            $slot->members()->delete();
-            $slot->delete();
-        });
+        // Soft delete: the teachers stay linked so a restore from the Trash is complete.
+        $slot->delete();
     }
 
     /** @param int[] $teacherIds */

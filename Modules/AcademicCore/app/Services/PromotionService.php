@@ -4,10 +4,12 @@ namespace Modules\AcademicCore\Services;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\StudentPromotion;
 use Modules\AcademicCore\Models\StudentRecord;
+use Modules\Examination\Models\ExamResult;
 
 /**
  * Student promotion (the reference system SmStudentPromoteController::promote).
@@ -97,6 +99,124 @@ class PromotionService
         });
 
         return $result;
+    }
+
+    /**
+     * Where each student stands for the session, from their most RECENT exam result.
+     *
+     * "Failed" used to mean "failed any exam in the year", so a student who failed the
+     * first term and then passed the annual exam was still shown as Failed. A student's
+     * standing is the outcome of the last exam they have a result for; students with no
+     * result at all are "N" (not yet assessed) rather than being lumped in with passes.
+     *
+     * @param  int[]  $studentIds
+     * @return array<int,array{status:string,exam:?string}> keyed by student id; status P | F | N
+     */
+    public function outcomes(array $studentIds): array
+    {
+        $latest = ExamResult::query()
+            ->whereIn('student_id', $studentIds)
+            ->with('exam')
+            ->orderBy('exam_id')
+            ->get()
+            ->groupBy('student_id')
+            ->map(fn ($rows) => $rows->last());
+
+        $out = [];
+        foreach ($studentIds as $id) {
+            $row = $latest->get($id);
+            $out[(int) $id] = [
+                'status' => $row ? ($row->is_pass ? 'P' : 'F') : 'N',
+                'exam' => $row?->exam?->name,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Reverse one promotion (or graduation): the student goes back to the class they were
+     * promoted out of. Refused when it can no longer be done cleanly - the student has
+     * since moved on again, or the new session already holds their attendance, fees or
+     * marks, which would be left pointing at a class they are no longer in.
+     */
+    public function undo(StudentPromotion $promotion): void
+    {
+        DB::transaction(function () use ($promotion) {
+            if ($promotion->result_status === 'G') {
+                $record = StudentRecord::allYears()
+                    ->where('student_id', $promotion->student_id)
+                    ->where('academic_year_id', $promotion->previous_year_id)
+                    ->where('is_graduate', true)
+                    ->latest('id')
+                    ->first();
+
+                if (! $record) {
+                    $this->cannotUndo(__('a1.undo_no_record'));
+                }
+
+                $record->update(['is_graduate' => false, 'is_promote' => false]);
+                $promotion->delete();
+
+                return;
+            }
+
+            $new = StudentRecord::allYears()
+                ->where('student_id', $promotion->student_id)
+                ->where('academic_year_id', $promotion->current_year_id)
+                ->where('class_id', $promotion->current_class_id)
+                ->where('section_id', $promotion->current_section_id)
+                ->where('is_promote', false)
+                ->latest('id')
+                ->first();
+
+            $old = StudentRecord::allYears()
+                ->where('student_id', $promotion->student_id)
+                ->where('academic_year_id', $promotion->previous_year_id)
+                ->where('class_id', $promotion->previous_class_id)
+                ->where('is_promote', true)
+                ->latest('id')
+                ->first();
+
+            if (! $new || ! $old) {
+                $this->cannotUndo(__('a1.undo_moved_on'));
+            }
+
+            if ($this->hasActivity((int) $promotion->student_id, (int) $promotion->current_year_id)) {
+                $this->cannotUndo(__('a1.undo_has_activity'));
+            }
+
+            $new->delete();
+            $old->update(['is_promote' => false]);
+            $promotion->delete();
+        });
+    }
+
+    private function cannotUndo(string $message): never
+    {
+        throw ValidationException::withMessages(['promotion' => $message]);
+    }
+
+    /** Anything recorded for the student in that session that would be orphaned by moving them back. */
+    private function hasActivity(int $studentId, int $yearId): bool
+    {
+        foreach (['student_attendances', 'fee_assignments', 'student_fines', 'marks', 'exam_results'] as $table) {
+            if (! Schema::hasTable($table) || ! Schema::hasColumn($table, 'academic_year_id')) {
+                continue;
+            }
+
+            $q = DB::table($table)->where('student_id', $studentId)->where('academic_year_id', $yearId);
+
+            if (Schema::hasColumn($table, 'deleted_at')) {
+                $q->whereNull('deleted_at');
+            }
+
+            if ($q->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function promoteOne(

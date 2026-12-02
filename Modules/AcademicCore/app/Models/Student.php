@@ -23,7 +23,7 @@ class Student extends Model
         'first_name', 'last_name', 'full_name',
         'gender_id', 'religion_id', 'blood_group_id', 'date_of_birth',
         'email', 'mobile', 'photo', 'height', 'weight',
-        'current_address', 'permanent_address', 'national_id_no',
+        'current_address', 'permanent_address', 'national_id_no', 'birth_registration_no', 'previous_school',
         'student_category_id', 'student_group_id', 'admission_year_id', 'is_active',
     ];
 
