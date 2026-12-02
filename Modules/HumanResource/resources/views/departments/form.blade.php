@@ -2,16 +2,11 @@
 @section('title', __('ui.departments'))
 
 @section('content')
-<div class="page-head"><h1>{{ $department->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.departments') }}</h1>
-    <a href="{{ route('hr.departments.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="($department->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.departments')" :back="route('hr.departments.index')" />
 
-<div class="card form-full">
-    <form method="POST" action="{{ $department->exists ? route('hr.departments.update', $department) : route('hr.departments.store') }}">
-        @csrf
-        @if($department->exists) @method('PUT') @endif
-        <label>{{ __('ui.name') }} *</label>
-        <input name="name" value="{{ old('name', $department->name) }}" required>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $department->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-form :action="$department->exists ? route('hr.departments.update', $department) : route('hr.departments.store')"
+        :method="$department->exists ? 'PUT' : 'POST'" :model="$department" :cancel="route('hr.departments.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="8" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :checked="$department->exists ? $department->is_active : true" col="4" />
+</x-form>
 @endsection

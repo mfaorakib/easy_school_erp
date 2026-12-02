@@ -31,8 +31,9 @@ class StaffService
                 'username' => $this->uniqueUsername($data['mobile'] ?? $data['email'] ?? null),
                 'email' => $data['email'] ?? null,
                 'phone' => $data['mobile'] ?? null,
+                'photo' => $data['photo'] ?? null,
                 'password' => Hash::make(self::DEFAULT_PASSWORD),
-                'is_active' => true,
+                'is_active' => $data['is_active'] ?? true,
             ]);
             $user->syncRoles([$this->role($data)]);
 
@@ -111,7 +112,11 @@ class StaffService
                     'name' => $fullName,
                     'email' => $data['email'] ?? $staff->user->email,
                     'phone' => $data['mobile'] ?? $staff->user->phone,
-                ]);
+                    // A staff member marked inactive must not be able to sign in (and the
+                    // reverse), otherwise "inactive" is only a label. Only touch it when the
+                    // flag was actually submitted.
+                    'is_active' => $staff->is_active,
+                ] + (! empty($data['photo']) ? ['photo' => $data['photo']] : []));
                 $staff->user->syncRoles([$this->role($data)]);
             }
 
@@ -129,7 +134,7 @@ class StaffService
 
     private function attributes(array $data, string $fullName, ?int $userId): array
     {
-        return [
+        return (! empty($data['photo']) ? ['photo' => $data['photo']] : []) + [
             'user_id' => $userId,
             'first_name' => $data['first_name'] ?? null,
             'last_name' => $data['last_name'] ?? null,
@@ -139,6 +144,9 @@ class StaffService
             'gender_id' => $data['gender_id'] ?? null,
             'date_of_birth' => $data['date_of_birth'] ?? null,
             'date_of_joining' => $data['date_of_joining'] ?? null,
+            // Always written (null clears it): the field used to be validated but never saved,
+            // so a leaving date could be set by a resignation yet never removed again.
+            'leaving_date' => $data['leaving_date'] ?? null,
             'mobile' => $data['mobile'] ?? null,
             'email' => $data['email'] ?? null,
             'qualification' => $data['qualification'] ?? null,

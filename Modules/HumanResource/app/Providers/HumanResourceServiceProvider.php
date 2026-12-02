@@ -3,6 +3,8 @@
 namespace Modules\HumanResource\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Http\Kernel;
+use Modules\HumanResource\Http\Middleware\EnsureAccountIsActive;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class HumanResourceServiceProvider extends ModuleServiceProvider
@@ -33,6 +35,17 @@ class HumanResourceServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // A login that has been switched off (resignation approved, staff made
+        // inactive) must also end the session the person already has open.
+        // Through the kernel, not the router: the kernel re-copies its own group list onto the router
+        // whenever middleware is changed, which would silently drop a middleware added to the router alone.
+        $this->app->make(Kernel::class)->appendMiddlewareToGroup('web', EnsureAccountIsActive::class);
+    }
 
     /**
      * Define module schedules.

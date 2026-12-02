@@ -2,32 +2,33 @@
 @section('title', __('ui.designations'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.designations') }}</h1>
-    <a href="{{ route('hr.designations.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
+<x-ui.page-head :title="__('ui.designations')">
+    <x-ui.btn-add :href="route('hr.designations.create')" can="hr.create" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($designations->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($designations as $d)
-            <tr>
-                <td><strong>{{ $d->title }}</strong></td>
-                <td class="actions">
-                    <a href="{{ route('hr.designations.edit', $d) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('hr.designations.destroy', $d) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$designations" search trash selectable :bulk="route('hr.designations.bulk')" bulk-can="hr.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th class="col-num">{{ __('ui.staff') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($designations as $d)
+        <x-ui.tr :loop="$loop" :row="$d">
+            <td><div class="ui-cell-title">{{ $d->title }}</div></td>
+            <td class="col-num">{{ $staffCounts[$d->id] ?? 0 }}</td>
+            <td><x-ui.badge :status="$d->is_active ? 'active' : 'inactive'" :label="$d->is_active ? __('ui.active') : __('ui.inactive')" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('hr.designations.show', $d)" view-can="hr.view"
+                    :edit="route('hr.designations.edit', $d)" edit-can="hr.edit"
+                    :delete="route('hr.designations.destroy', $d)" delete-can="hr.delete"
+                    :restore="route('hr.designations.restore', $d->id)"
+                    :force="route('hr.designations.force', $d->id)"
+                    :trashed="$d->trashed()" :name="$d->title" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

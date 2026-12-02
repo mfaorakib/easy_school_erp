@@ -37,9 +37,29 @@ class Staff extends Model
         'basic_salary' => 'decimal:2',
     ];
 
+    /** Bringing a staff member back from the trash brings their login account back with them. */
+    protected static function booted(): void
+    {
+        static::restoring(function (self $staff) {
+            $staff->user()->onlyTrashed()->first()?->restore();
+        });
+
+        // Deleting a staff member for good must not leave their (trashed) login behind:
+        // it would keep their mobile / email taken for ever.
+        static::forceDeleted(function (self $staff) {
+            $staff->user()->onlyTrashed()->first()?->forceDelete();
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Public URL of the uploaded profile photo, or null (callers fall back to an initial). */
+    public function photoUrl(): ?string
+    {
+        return \Modules\Builder\Services\BuilderService::media($this->photo);
     }
 
     public function designation(): BelongsTo
