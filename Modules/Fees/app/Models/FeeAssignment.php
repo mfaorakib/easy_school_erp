@@ -19,7 +19,15 @@ class FeeAssignment extends Model
 {
     use BelongsToAcademicYear, LogsActivity, SoftDeletes;
 
-    protected $fillable = ['fee_master_id', 'student_id', 'academic_year_id', 'status'];
+    protected $fillable = ['fee_master_id', 'student_id', 'academic_year_id', 'status', 'amount_override'];
+
+    /**
+     * `amount_override` is what THIS student owes when it differs from the fee's own amount - today only
+     * a balance carried forward from an earlier year. NULL = the fee's amount. FeeService::balance() is the
+     * single place that reads it.
+     */
+    protected $casts = ['amount_override' => 'decimal:2'];
+
 
     public function master(): BelongsTo
     {

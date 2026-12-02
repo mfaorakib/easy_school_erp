@@ -79,7 +79,9 @@ class FeeService
         $master = $assignment->master
             ?? FeeMaster::withTrashed()->find($assignment->fee_master_id);
 
-        $amount = (float) ($master->amount ?? 0);
+        // A carried-forward balance owes the student's own figure, not the shared "Previous dues" fee's
+        // placeholder amount. Every other assignment has no override and uses its fee's amount, as before.
+        $amount = (float) ($assignment->amount_override ?? $master->amount ?? 0);
         $discount = $assignment->discounts->sum(fn ($d) => $d->resolve($amount));
         $net = max(0, round($amount - $discount, 2));
 
@@ -268,34 +270,136 @@ class FeeService
         return IdPattern::format($pattern, (int) date('Y'), $seq);
     }
 
+    /** Prefix of the code on the fee type that marks a "Previous dues" fee (carry-{from}-{to}). */
+    public const CARRY_TYPE_PREFIX = 'carry-';
+
     /**
-     * Carry each student's unpaid balance from one year into another as an
-     * opening due (idempotent per student+year).
+     * What each student still owes from one year, ready to be carried into the next.
+     *
+     * Read across years (the from-year is usually not the active one), so the fee and its discounts are
+     * loaded with the year filter off - balance() would otherwise read them as missing and call the fee 0.
+     * A balance that was itself carried INTO the from-year is an ordinary fee there, so it is carried on
+     * again as part of the total: a debt keeps following the student until it is paid.
+     *
+     * @return array<int, float> student_id => amount still due (only students who owe something)
+     */
+    public function carryDues(int $fromYearId): array
+    {
+        return FeeAssignment::allYears()
+            ->where('academic_year_id', $fromYearId)
+            ->where('status', '!=', 'paid')
+            ->with([
+                'master' => fn ($q) => $q->allYears()->withTrashed(),
+                'discounts' => fn ($q) => $q->withoutGlobalScope(\App\Core\Scopes\AcademicYearScope::class),
+                'payments',
+            ])
+            ->get()
+            ->groupBy('student_id')
+            ->map(fn ($group) => round($group->sum(fn ($a) => $this->balance($a)['due']), 2))
+            ->filter(fn ($due) => $due > 0)
+            ->all();
+    }
+
+    /**
+     * Carry each student's unpaid balance from one year into another as a REAL fee in the new year:
+     * one shared "Previous dues" fee per (from, to) pair, and one assignment per student carrying that
+     * student's own amount (`amount_override`). From then on it is collected, receipted, discounted,
+     * voided, refunded and reminded exactly like any other fee - there is no second ledger.
+     *
+     * Safe to run again: a student already carried is updated in place, EXCEPT once money has been
+     * collected against that balance, when it is left alone (the cashier's figures must not move under
+     * them) and not counted. Returns how many students were carried.
      */
     public function carryForwardUnpaid(int $fromYearId, int $toYearId): int
     {
-        $assignments = FeeAssignment::allYears()
-            ->where('academic_year_id', $fromYearId)
-            ->where('status', '!=', 'paid')
-            ->with(['master', 'discounts', 'payments'])
-            ->get()
-            ->groupBy('student_id');
-
-        $count = 0;
-        foreach ($assignments as $studentId => $group) {
-            $due = round($group->sum(fn ($a) => $this->balance($a)['due']), 2);
-            if ($due <= 0) {
-                continue;
-            }
-
-            FeeCarryForward::updateOrCreate(
-                ['student_id' => $studentId, 'academic_year_id' => $toYearId, 'from_year_id' => $fromYearId],
-                ['amount' => $due, 'paid' => 0, 'note' => 'Carried forward unpaid balance'],
-            );
-            $count++;
+        if ($fromYearId === $toYearId) {
+            throw new \InvalidArgumentException('A year cannot be carried forward into itself.');
         }
 
-        return $count;
+        $dues = $this->carryDues($fromYearId);
+        if ($dues === []) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($dues, $fromYearId, $toYearId) {
+            $master = $this->previousDuesFee($fromYearId, $toYearId);
+            $count = 0;
+
+            foreach ($dues as $studentId => $due) {
+                $assignment = FeeAssignment::allYears()->withTrashed()
+                    ->where('fee_master_id', $master->id)->where('student_id', $studentId)->first();
+
+                if ($assignment && FeePayment::withTrashed()->where('fee_assignment_id', $assignment->id)->exists()) {
+                    continue;
+                }
+
+                if ($assignment) {
+                    if ($assignment->trashed()) {
+                        $assignment->restore();
+                    }
+                    $assignment->update(['amount_override' => $due, 'status' => 'unpaid']);
+                } else {
+                    $assignment = FeeAssignment::create([
+                        'fee_master_id' => $master->id, 'student_id' => $studentId,
+                        'academic_year_id' => $toYearId, 'status' => 'unpaid', 'amount_override' => $due,
+                    ]);
+                }
+
+                $row = FeeCarryForward::allYears()->withTrashed()
+                    ->where('student_id', $studentId)->where('academic_year_id', $toYearId)->where('from_year_id', $fromYearId)->first();
+                $attrs = [
+                    'fee_assignment_id' => $assignment->id, 'amount' => $due, 'paid' => 0,
+                    'note' => 'Carried forward unpaid balance',
+                ];
+
+                if ($row) {
+                    $row->trashed() ? $row->restore() : null;
+                    $row->update($attrs);
+                } else {
+                    FeeCarryForward::create($attrs + ['student_id' => $studentId, 'from_year_id' => $fromYearId, 'academic_year_id' => $toYearId]);
+                }
+
+                $count++;
+            }
+
+            return $count;
+        });
+    }
+
+    /**
+     * The shared "Previous dues" fee for carrying $fromYearId into $toYearId, created on first use.
+     * It lives in the NEW year (that is where it is collected), has no class (any student) and a placeholder
+     * amount of 0 - each student's real figure is on their assignment. Found again by its type code, never
+     * by a translated name, so a change of interface language cannot make a second copy.
+     */
+    private function previousDuesFee(int $fromYearId, int $toYearId): FeeMaster
+    {
+        $code = self::CARRY_TYPE_PREFIX.$fromYearId.'-'.$toYearId;
+
+        $type = \Modules\Fees\Models\FeeType::allYears()->withTrashed()->where('code', $code)->first();
+        if ($type) {
+            $type->trashed() ? $type->restore() : null;
+            $master = FeeMaster::allYears()->withTrashed()->where('fee_type_id', $type->id)->first();
+            if ($master) {
+                $master->trashed() ? $master->restore() : null;
+
+                return $master;
+            }
+        }
+
+        $fromTitle = \Modules\Foundation\Models\AcademicYear::query()->whereKey($fromYearId)->value('title') ?? (string) $fromYearId;
+        $label = __('fr.previous_dues').' — '.$fromTitle;
+
+        $group = \Modules\Fees\Models\FeeGroup::create(['name' => $label, 'is_active' => true, 'academic_year_id' => $toYearId]);
+        $type ??= \Modules\Fees\Models\FeeType::create(['name' => $label, 'code' => $code, 'is_active' => true, 'academic_year_id' => $toYearId]);
+
+        $days = (int) $this->settings->get('fees.carry_forward_due_days', 60);
+
+        return FeeMaster::create([
+            'fee_group_id' => $group->id, 'fee_type_id' => $type->id, 'class_id' => null, 'amount' => 0,
+            'due_date' => now()->addDays(max(0, $days))->toDateString(), 'fine_type' => 'none', 'fine_value' => 0,
+            'academic_year_id' => $toYearId,
+        ]);
     }
 
     /** All fee assignments for a student in the active year, with balances. */

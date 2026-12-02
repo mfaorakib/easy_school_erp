@@ -24,7 +24,7 @@ class FeeAssignController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $masters = FeeMaster::with(['group', 'type', 'schoolClass'])
+        $masters = FeeMaster::assignable()->with(['group', 'type', 'schoolClass'])
             ->withCount('assignments')
             ->latest()->get();
 
@@ -41,7 +41,7 @@ class FeeAssignController extends Controller implements HasMiddleware
             'section_id' => ['nullable', 'integer', 'exists:sections,id'],
         ]);
 
-        $master = FeeMaster::findOrFail($data['fee_master_id']);
+        $master = FeeMaster::assignable()->findOrFail($data['fee_master_id']);
         $count = $this->service->assignToClass($master, $data['section_id'] ?? null);
 
         return redirect()->route('fees.assign.index')

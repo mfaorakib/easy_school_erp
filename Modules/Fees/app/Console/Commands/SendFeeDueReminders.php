@@ -2,98 +2,63 @@
 
 namespace Modules\Fees\Console\Commands;
 
-use App\Notifications\FeeDueReminder;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Notification;
-use Modules\AcademicCore\Models\Student;
-use Modules\Fees\Services\FeeService;
+use Modules\Fees\Services\FeeReminderService;
 
 /**
- * Notifies a student and their guardian of the total fees still outstanding.
+ * Notifies students and guardians about fees that are overdue or about to fall due.
  *
- * Reuses FeeService::ledgersFor() — the exact balance math the fee-collect
- * screen and the portal already show — so a reminder can never quote a figure
- * that disagrees with what the school's own ledger says.
+ * All the decisions (who counts, how many days ahead, how often to repeat, the smallest balance worth a
+ * message) live in FeeReminderService and the school's Fees -> Reminders settings; this is only the
+ * scheduled entry point. It reuses FeeService's balance math, so a reminder cannot quote a figure the school's
+ * own ledger disagrees with.
  *
- * Scheduled monthly (see FeesServiceProvider). `--dry-run` prints who would be
- * contacted without sending anything, which is the safe way to try it on a live
- * school before letting the schedule loose.
+ * Runs daily (see FeesServiceProvider): the "not again within N days" rule is what keeps it from nagging.
+ * `--dry-run` lists who would be contacted without sending or logging anything, which is the safe way to try it
+ * on a live school; `--force` ignores the repeat rule for a deliberate re-send.
  */
 class SendFeeDueReminders extends Command
 {
     protected $signature = 'fees:remind-due
-        {--min=1 : Only remind when the outstanding total is at least this many BDT}
-        {--dry-run : List who would be notified without sending anything}';
+        {--min= : Only remind when the amount due is at least this many BDT (default: the school setting)}
+        {--dry-run : List who would be notified without sending anything}
+        {--force : Remind even those reminded within the repeat window, and even if reminders are switched off}';
 
-    protected $description = 'Notify students/guardians about their outstanding fee balance';
+    protected $description = 'Notify students/guardians about overdue or soon-due fees';
 
-    public function handle(FeeService $fees): int
+    public function handle(FeeReminderService $reminders): int
     {
-        $min = (float) $this->option('min');
-        $dryRun = (bool) $this->option('dry-run');
-
-        // Only live students: a left/archived student should never be chased.
-        $students = Student::where('is_active', true)
-            ->with(['user', 'guardian.user'])
-            ->get();
-
-        if ($students->isEmpty()) {
-            $this->warn('No active students.');
+        if (! $reminders->enabled() && ! $this->option('force')) {
+            $this->line('Fee reminders are switched off (Fees → Reminders).');
 
             return self::SUCCESS;
         }
 
-        // One bulk query for every student's ledger rather than one per student.
-        $ledgers = $fees->ledgersFor($students->pluck('id')->all());
+        $dryRun = (bool) $this->option('dry-run');
+        $min = $this->option('min') !== null && $this->option('min') !== '' ? (float) $this->option('min') : null;
 
-        $sent = 0;
-        $skipped = 0;
+        $result = $reminders->run($dryRun, (bool) $this->option('force'), $min);
 
-        foreach ($students as $student) {
-            $rows = $ledgers[$student->id] ?? [];
-
-            $due = round(collect($rows)->sum(fn ($r) => (float) $r['balance']['due']), 2);
-            $unpaidCount = collect($rows)->filter(fn ($r) => (float) $r['balance']['due'] > 0)->count();
-
-            if ($due < $min) {
-                $skipped++;
-
-                continue;
-            }
-
-            // Reach the student's own login and the guardian's, skipping either
-            // if that account does not exist; unique() stops a guardian who is
-            // also the student's user from being notified twice.
-            $recipients = collect([$student->user, $student->guardian?->user])
-                ->filter()
-                ->unique('id');
-
-            if ($recipients->isEmpty()) {
-                $skipped++;
-
-                continue;
-            }
-
-            if ($dryRun) {
+        if ($dryRun) {
+            foreach ($result['students'] as $c) {
                 $this->line(sprintf(
-                    '  would notify %-28s due %10s  (%d fee%s, %d recipient%s)',
-                    $student->full_name,
-                    number_format($due, 2),
-                    $unpaidCount,
-                    $unpaidCount === 1 ? '' : 's',
-                    $recipients->count(),
-                    $recipients->count() === 1 ? '' : 's',
+                    '  would notify %-28s due %10s  (%d fee%s%s, %d recipient%s)',
+                    $c['student']->full_name,
+                    number_format($c['due'], 2),
+                    $c['count'],
+                    $c['count'] === 1 ? '' : 's',
+                    $c['overdue'] ? ', overdue' : '',
+                    $c['users']->count(),
+                    $c['users']->count() === 1 ? '' : 's',
                 ));
-            } else {
-                Notification::send($recipients, new FeeDueReminder($student->full_name, $due, $unpaidCount));
             }
-
-            $sent++;
         }
 
-        $this->info($dryRun
-            ? "Dry run: {$sent} student(s) would be reminded, {$skipped} skipped."
-            : "Reminded {$sent} student(s); {$skipped} skipped (nothing owed or no account).");
+        $this->info(sprintf(
+            '%s %d student(s); %d skipped as reminded recently, %d with no login to reach.',
+            $dryRun ? 'Dry run: would remind' : 'Reminded',
+            $result['sent'], $result['recent'], $result['no_account'],
+        ));
 
         return self::SUCCESS;
     }

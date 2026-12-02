@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AcademicCore\Models\SchoolClass;
+use Modules\Fees\Services\FeeService;
 
 class FeeMaster extends Model
 {
@@ -24,6 +25,16 @@ class FeeMaster extends Model
         'fine_value' => 'decimal:2',
         'due_date' => 'date',
     ];
+
+    /**
+     * Fees an admin may hand out to a class. The shared "Previous dues" fee that carry-forward creates is
+     * left out: it is filled student by student (each with their own amount), and assigning it to a class
+     * would only create rows owing 0.
+     */
+    public function scopeAssignable($query)
+    {
+        return $query->whereDoesntHave('type', fn ($t) => $t->where('code', 'like', FeeService::CARRY_TYPE_PREFIX.'%'));
+    }
 
     public function group(): BelongsTo
     {

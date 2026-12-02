@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Fees\Http\Controllers\FeeAdjustmentController;
 use Modules\Fees\Http\Controllers\FeeAssignController;
+use Modules\Fees\Http\Controllers\FeeCarryForwardController;
 use Modules\Fees\Http\Controllers\FeeCollectController;
 use Modules\Fees\Http\Controllers\FeeDiscountController;
 use Modules\Fees\Http\Controllers\FeeGroupController;
@@ -10,6 +11,7 @@ use Modules\Fees\Http\Controllers\FeeMasterController;
 use Modules\Fees\Http\Controllers\FeePaymentIntentController;
 use Modules\Fees\Http\Controllers\FeePaymentReceiptController;
 use Modules\Fees\Http\Controllers\FeeReceiptTemplateController;
+use Modules\Fees\Http\Controllers\FeeReminderController;
 use Modules\Fees\Http\Controllers\FeeRefundController;
 use Modules\Fees\Http\Controllers\FeeTypeController;
 use Modules\Fees\Http\Controllers\StipendAwardController;
@@ -25,6 +27,14 @@ Route::middleware('auth')->prefix('fees')->name('fees.')->group(function () {
 
     Route::get('assign', [FeeAssignController::class, 'index'])->name('assign.index');
     Route::post('assign', [FeeAssignController::class, 'store'])->name('assign.store');
+    // Automatic fee reminders: the rules, who is due one now, and a "send now".
+    Route::get('reminders', [FeeReminderController::class, 'edit'])->name('reminders.edit');
+    Route::put('reminders', [FeeReminderController::class, 'update'])->name('reminders.update');
+    Route::post('reminders/send', [FeeReminderController::class, 'send'])->name('reminders.send');
+
+    // Year-end: carry what students still owe into the new year as a real fee.
+    Route::get('carry-forward', [FeeCarryForwardController::class, 'index'])->name('carry.index');
+    Route::post('carry-forward', [FeeCarryForwardController::class, 'store'])->name('carry.store');
 
     Route::get('collect', [FeeCollectController::class, 'index'])->name('collect.index');
     Route::post('collect', [FeeCollectController::class, 'collect'])->name('collect.pay');

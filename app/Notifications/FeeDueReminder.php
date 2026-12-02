@@ -10,12 +10,14 @@ use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 
 /**
- * "Your child still owes BDT X" — sent to a student's own login and their
- * guardian's. Raised by `fees:remind-due` (see FeeDueReminderCommand), not by
- * any user action, so it is queued like every other notification here.
+ * "Your child owes BDT X" — sent to a student's own login and their
+ * guardian's. Raised by `fees:remind-due` (see SendFeeDueReminders and
+ * FeeReminderService), not by any user action, so it is queued like every
+ * other notification here.
  *
- * Carries the whole outstanding total for one student rather than one reminder
- * per unpaid fee: a guardian wants "what do I owe", not five separate pings.
+ * Carries the total that is due (or about to be) for one student rather than
+ * one reminder per unpaid fee: a guardian wants "what do I owe", not five
+ * separate pings. It says so plainly when something is already overdue.
  */
 class FeeDueReminder extends Notification implements ShouldQueue
 {
@@ -25,11 +27,13 @@ class FeeDueReminder extends Notification implements ShouldQueue
      * @param  string  $studentName  the student the due belongs to — a guardian
      *                               may have several children, so the reminder
      *                               has to say which one it is about.
+     * @param  bool  $overdue  at least one of the counted fees is past its due date
      */
     public function __construct(
         private readonly string $studentName,
         private readonly float $due,
         private readonly int $feeCount,
+        private readonly bool $overdue = false,
     ) {}
 
     public function via(object $notifiable): array
@@ -39,14 +43,16 @@ class FeeDueReminder extends Notification implements ShouldQueue
 
     public function toArray(object $notifiable): array
     {
+        $params = [
+            'student' => $this->studentName,
+            'amount' => number_format($this->due, 0),
+            'count' => $this->feeCount,
+        ];
+
         return [
             'icon' => 'fa-solid fa-triangle-exclamation',
-            'title' => __('ui.notif_fee_due'),
-            'body' => __('ui.notif_fee_due_body', [
-                'student' => $this->studentName,
-                'amount' => number_format($this->due, 0),
-                'count' => $this->feeCount,
-            ]),
+            'title' => $this->overdue ? __('fr.notif_overdue_title') : __('ui.notif_fee_due'),
+            'body' => $this->overdue ? __('fr.notif_overdue_body', $params) : __('ui.notif_fee_due_body', $params),
             'url' => route('portal.dashboard'),
         ];
     }

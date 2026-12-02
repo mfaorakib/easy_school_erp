@@ -38,14 +38,16 @@ class FeesServiceProvider extends ModuleServiceProvider
     ];
 
     /**
-     * Fee reminders go out once a month, on the 1st at 9am — early enough in
-     * the month to be actionable and infrequent enough that guardians do not
-     * start ignoring them. `--min=1` keeps rounding-dust balances quiet.
+     * Fee reminders are checked every morning at 9, but the school's rules decide who actually gets one:
+     * a fee that is overdue or about to fall due, and not the same family again within the repeat window
+     * (a week by default). That is what makes daily safe - it was monthly before, which both missed fees
+     * that fell due mid-month and could not chase an overdue one more than once a month.
+     * Whether it runs at all, and the minimum amount, are on Fees → Reminders.
      */
     protected function configureSchedules(Schedule $schedule): void
     {
-        $schedule->command('fees:remind-due', ['--min' => 1])
-            ->monthlyOn(1, '09:00')
+        $schedule->command('fees:remind-due')
+            ->dailyAt('09:00')
             ->withoutOverlapping();
     }
 }

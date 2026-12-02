@@ -77,7 +77,10 @@ class FeeCollectController extends Controller implements HasMiddleware
 
         $student = $studentId ? Student::find($studentId) : null;
         $ledger = $student ? $this->service->studentLedger($student->id) : [];
-        $carry = $student ? FeeCarryForward::where('student_id', $student->id)->get() : collect();
+        // Only carry-forwards with no fee behind them (older, note-only rows). A balance carried by the
+        // Carry forward screen is a real fee in this year, so it is already in the ledger above.
+        $carry = $student ? FeeCarryForward::where('student_id', $student->id)->whereNull('fee_assignment_id')->get() : collect();
+
         $paymentMethods = PaymentMethod::active()->get();
         $classes = SchoolClass::active()->orderBy('name')->get();
         $sections = Section::active()->orderBy('name')->get();
