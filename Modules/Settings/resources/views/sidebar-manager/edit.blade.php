@@ -2,29 +2,16 @@
 @section('title', __('ui.sidebar_manager'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.sidebar_manager') }}</h1></div>
-
-<p class="sb-hint">Drag a sub-menu into a different section to move it there — this saves immediately. Reordering within one section still needs its own Save button.</p>
+<x-ui.page-head :title="__('ui.sidebar_manager')" :subtitle="__('a10.sidebar_hint')" />
 
 <div class="card sb-card">
     <div class="sb-card-head">
-        <h2>Add Custom Section</h2>
+        <h2>{{ __('a10.add_custom_section') }}</h2>
     </div>
-    <form method="POST" action="{{ route('settings.sidebarManager.sections.store') }}">
-        @csrf
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.label') }}</label>
-                <input type="text" name="label" maxlength="100" required value="{{ old('label') }}">
-                @error('label')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-            <div>
-                <label>Icon</label>
-                <input type="text" name="icon" maxlength="8" placeholder="📁" value="{{ old('icon') }}">
-            </div>
-        </div>
-        <div class="sb-actions"><button class="btn">{{ __('ui.add') }}</button></div>
-    </form>
+    <x-form :action="route('settings.sidebarManager.sections.store')" :card="false" :submit="__('ui.add')">
+        <x-form.input name="label" :label="__('ui.label')" required maxlength="100" col="8" />
+        <x-form.input name="icon" :label="__('a10.icon')" maxlength="8" placeholder="📁" col="4" />
+    </x-form>
 </div>
 
 <div class="card sb-card">
@@ -65,7 +52,7 @@
     {{-- Hidden delete/hide-toggle forms live outside the reorder form above — a <form> can't nest inside another <form>. Each row's hide button (rendered inline above) points at its form here via the HTML `form="id"` attribute. --}}
     @foreach($sections as $section)
         @if($section['is_custom'])
-            <form id="sb-delete-{{ $section['key'] }}" method="POST" action="{{ route('settings.sidebarManager.sections.destroy', $section['key']) }}" class="sb-hidden-form" onsubmit="return confirm('Delete this section? Any items in it will move back to their default section.')">
+            <form id="sb-delete-{{ $section['key'] }}" method="POST" action="{{ route('settings.sidebarManager.sections.destroy', $section['key']) }}" class="sb-hidden-form" data-confirm="{{ __('a10.delete_section_confirm') }}" data-confirm-ok="{{ __('ui.delete') }}">
                 @csrf
                 @method('DELETE')
             </form>
@@ -180,7 +167,9 @@
     .sb-card-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.9rem}
     .sb-card-head h2{font-size:1rem;margin:0;display:flex;align-items:center;gap:.4rem}
     .inline{display:inline}
-    .sb-hint{color:var(--muted);font-size:.85rem;margin:-.4rem 0 1rem}
+    .sb-move{display:inline-flex;gap:.2rem}
+    .sb-move .btn{min-width:2.2rem;padding:.25rem .5rem}
+    .sb-item{flex-wrap:wrap}
 
     .sb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
     .sb-group-list{min-height:2.75rem}
@@ -281,6 +270,28 @@
     }
 
     document.querySelectorAll('[data-sb-list]').forEach(initDragList);
+
+    // Phones have no HTML5 drag-and-drop, so every row also gets up/down buttons. They only
+    // reorder the list in place; the same Save button as for dragging stores it.
+    document.querySelectorAll('[data-sb-list] > li.sb-item').forEach(function (li) {
+        var box = document.createElement('span');
+        box.className = 'sb-move';
+        [['up', 'fa-arrow-up', @json(__('ui.move_up'))], ['down', 'fa-arrow-down', @json(__('ui.move_down'))]].forEach(function (d) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn btn-sm btn-ghost';
+            b.title = d[2];
+            b.setAttribute('aria-label', d[2]);
+            b.innerHTML = '<i class="fa-solid ' + d[1] + '" aria-hidden="true"></i>';
+            b.addEventListener('click', function () {
+                var sib = d[0] === 'up' ? li.previousElementSibling : li.nextElementSibling;
+                if (!sib) return;
+                li.parentNode.insertBefore(li, d[0] === 'up' ? sib : sib.nextSibling);
+            });
+            box.appendChild(b);
+        });
+        li.insertBefore(box, li.querySelector('.sb-hide-btn') || null);
+    });
 })();
 </script>
 @endsection

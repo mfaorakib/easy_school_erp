@@ -1,139 +1,64 @@
 @extends('layouts.admin')
 @section('title', __('ui.payment_methods'))
 
+@php
+    $driver = old('driver', $method->driver ?? 'manual');
+    // Saved secrets are never printed back; the form only says whether one is already stored.
+    $saved = $method->exists && $method->driver === $driver ? (array) $method->config : [];
+    $has = fn ($field) => filled($saved[$field] ?? null);
+    $keep = fn ($field) => $has($field) ? __('a10.secret_saved') : null;
+    $cfg = fn ($field, $default = null) => $saved[$field] ?? $default;
+@endphp
+
 @section('content')
-<div class="page-head"><h1>{{ $method->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.payment_methods') }}</h1>
-    <a href="{{ route('settings.paymentMethods.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="($method->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.payment_methods')" :back="route('settings.paymentMethods.index')" />
 
-<div class="card form-full">
-    <form method="POST" action="{{ $method->exists ? route('settings.paymentMethods.update', $method) : route('settings.paymentMethods.store') }}">
-        @csrf @if($method->exists) @method('PUT') @endif
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.name') }} *</label>
-                <input name="name" type="text" maxlength="80" value="{{ old('name', $method->name) }}" required>
-                @error('name')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-            <div>
-                <label>Position</label>
-                <input name="position" type="number" min="0" value="{{ old('position', $method->position ?? 0) }}">
-                @error('position')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-            <div>
-                <label>
-                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', $method->exists ? $method->is_active : true) ? 'checked' : '' }}>
-                    Active
-                </label>
-            </div>
-            <div>
-                <label>{{ __('ui.gateway_type') }}</label>
-                <select name="driver" id="driver-select">
-                    <option value="manual" {{ old('driver', $method->driver ?? 'manual') === 'manual' ? 'selected' : '' }}>{{ __('ui.manual') }} / Offline</option>
-                    <option value="stripe" {{ old('driver', $method->driver ?? 'manual') === 'stripe' ? 'selected' : '' }}>Stripe</option>
-                    <option value="bkash" {{ old('driver', $method->driver ?? 'manual') === 'bkash' ? 'selected' : '' }}>bKash</option>
-                    <option value="nagad" {{ old('driver', $method->driver ?? 'manual') === 'nagad' ? 'selected' : '' }}>Nagad</option>
-                </select>
-                @error('driver')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-        </div>
+<x-form :action="$method->exists ? route('settings.paymentMethods.update', $method) : route('settings.paymentMethods.store')"
+        :method="$method->exists ? 'PUT' : 'POST'" :model="$method" :cancel="route('settings.paymentMethods.index')" autocomplete="off">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="80" col="6" />
+    <x-form.select name="driver" id="driver-select" :label="__('ui.gateway_type')" :blank="false" required col="3"
+                    :options="['manual' => __('ui.manual').' / '.__('a10.offline'), 'stripe' => 'Stripe', 'bkash' => 'bKash', 'nagad' => 'Nagad']" />
+    <x-form.input name="position" type="number" :label="__('ui.position')" min="0" max="100000" step="1" :value="old('position', $method->position ?? 0)" col="3" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :hint="__('a10.method_active_hint')" :checked="$method->exists ? $method->is_active : true" />
 
-        <div style="margin-top:1.25rem">
-            <p class="badge" style="display:inline-block"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Enter your real gateway credentials before going live — placeholder/demo values will not process real payments.</p>
+    <x-form.section :title="__('a10.credentials')" :description="__('a10.credentials_hint')" />
 
-            <div data-driver="manual" style="{{ old('driver', $method->driver ?? 'manual') === 'manual' ? '' : 'display:none' }};margin-top:1rem">
-                <p class="muted">No configuration needed — staff/guardians record the transaction reference by hand.</p>
-            </div>
+    {{-- Manual --}}
+    <div class="es-field col-12 gw-field gw-manual"><p class="es-hint">{{ __('a10.manual_no_config') }}</p></div>
 
-            <div data-driver="stripe" style="{{ old('driver', $method->driver ?? 'manual') === 'stripe' ? '' : 'display:none' }};margin-top:1rem">
-                <div class="grid">
-                    <div>
-                        <label>{{ __('ui.secret_key') }}</label>
-                        <input name="secret_key" type="text" value="{{ old('secret_key', $method->config['secret_key'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>Publishable Key</label>
-                        <input name="publishable_key" type="text" value="{{ old('publishable_key', $method->config['publishable_key'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>{{ __('ui.webhook') }} Secret</label>
-                        <input name="webhook_secret" type="text" value="{{ old('webhook_secret', $method->config['webhook_secret'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>Currency code</label>
-                        <input name="currency" type="text" placeholder="usd" value="{{ old('currency', $method->config['currency'] ?? '') }}">
-                        <small class="muted">Stripe does not support BDT as a presentment currency on most accounts — set the currency your Stripe account settles in.</small>
-                    </div>
-                </div>
-            </div>
+    {{-- Stripe --}}
+    <x-form.input name="secret_key" type="password" :label="__('ui.secret_key')" autocomplete="new-password" maxlength="255" col="6" wrapper="gw-field gw-stripe" :hint="$keep('secret_key')" />
+    <x-form.input name="publishable_key" :label="__('a10.publishable_key')" maxlength="255" col="6" wrapper="gw-field gw-stripe" :value="old('publishable_key', $cfg('publishable_key'))" />
+    <x-form.input name="webhook_secret" type="password" :label="__('ui.webhook').' '.__('a10.secret')" autocomplete="new-password" maxlength="255" col="6" wrapper="gw-field gw-stripe" :hint="$keep('webhook_secret')" />
+    <x-form.input name="currency" :label="__('a10.currency_code')" maxlength="3" placeholder="usd" col="6" wrapper="gw-field gw-stripe" :value="old('currency', $cfg('currency'))" :hint="__('a10.stripe_currency_hint')" />
 
-            <div data-driver="bkash" style="{{ old('driver', $method->driver ?? 'manual') === 'bkash' ? '' : 'display:none' }};margin-top:1rem">
-                <div class="grid">
-                    <div>
-                        <label>App Key</label>
-                        <input name="app_key" type="text" value="{{ old('app_key', $method->config['app_key'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>App Secret</label>
-                        <input name="app_secret" type="text" value="{{ old('app_secret', $method->config['app_secret'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>Username</label>
-                        <input name="username" type="text" value="{{ old('username', $method->config['username'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>Password</label>
-                        <input name="password" type="text" value="{{ old('password', $method->config['password'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>
-                            <input type="checkbox" name="sandbox" value="1" {{ old('sandbox', $method->config['sandbox'] ?? true) ? 'checked' : '' }}>
-                            {{ __('ui.sandbox_mode') }}
-                        </label>
-                    </div>
-                </div>
-            </div>
+    {{-- bKash --}}
+    <x-form.input name="app_key" :label="__('a10.app_key')" maxlength="255" col="6" wrapper="gw-field gw-bkash" :value="old('app_key', $cfg('app_key'))" />
+    <x-form.input name="app_secret" type="password" :label="__('a10.app_secret')" autocomplete="new-password" maxlength="255" col="6" wrapper="gw-field gw-bkash" :hint="$keep('app_secret')" />
+    <x-form.input name="username" :label="__('a10.username')" maxlength="255" autocomplete="off" col="6" wrapper="gw-field gw-bkash" :value="old('username', $cfg('username'))" />
+    <x-form.input name="password" type="password" :label="__('a10.password')" autocomplete="new-password" maxlength="255" col="6" wrapper="gw-field gw-bkash" :hint="$keep('password')" />
 
-            <div data-driver="nagad" style="{{ old('driver', $method->driver ?? 'manual') === 'nagad' ? '' : 'display:none' }};margin-top:1rem">
-                <div class="grid">
-                    <div>
-                        <label>Merchant ID</label>
-                        <input name="merchant_id" type="text" value="{{ old('merchant_id', $method->config['merchant_id'] ?? '') }}">
-                    </div>
-                    <div>
-                        <label>Merchant Private Key</label>
-                        <textarea name="merchant_private_key" rows="4">{{ old('merchant_private_key', $method->config['merchant_private_key'] ?? '') }}</textarea>
-                    </div>
-                    <div>
-                        <label>PG Public Key</label>
-                        <textarea name="pg_public_key" rows="4">{{ old('pg_public_key', $method->config['pg_public_key'] ?? '') }}</textarea>
-                    </div>
-                    <div>
-                        <label>
-                            <input type="checkbox" name="sandbox" value="1" {{ old('sandbox', $method->config['sandbox'] ?? true) ? 'checked' : '' }}>
-                            {{ __('ui.sandbox_mode') }}
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
+    {{-- Nagad --}}
+    <x-form.input name="merchant_id" :label="__('a10.merchant_id')" maxlength="255" col="12" wrapper="gw-field gw-nagad" :value="old('merchant_id', $cfg('merchant_id'))" />
+    <x-form.textarea name="merchant_private_key" :label="__('a10.merchant_private_key')" rows="4" maxlength="4000" col="6" wrapper="gw-field gw-nagad" :value="''" :hint="$keep('merchant_private_key')" />
+    <x-form.textarea name="pg_public_key" :label="__('a10.pg_public_key')" rows="4" maxlength="4000" col="6" wrapper="gw-field gw-nagad" :value="old('pg_public_key', $cfg('pg_public_key'))" />
 
-        <div style="margin-top:1.25rem"><button class="btn">{{ $method->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+    {{-- bKash + Nagad --}}
+    <x-form.checkbox name="sandbox" :label="__('ui.sandbox_mode')" :checked="(bool) $cfg('sandbox', true)" wrapper="gw-field gw-bkash gw-nagad" />
+</x-form>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
     var select = document.getElementById('driver-select');
-    var blocks = document.querySelectorAll('[data-driver]');
-
-    function syncDriverBlocks() {
-        var value = select.value;
-        blocks.forEach(function (block) {
-            block.style.display = block.getAttribute('data-driver') === value ? '' : 'none';
+    if (!select) return;
+    function sync() {
+        var cls = 'gw-' + select.value;
+        document.querySelectorAll('.gw-field').forEach(function (el) {
+            el.hidden = !el.classList.contains(cls);
         });
     }
-
-    select.addEventListener('change', syncDriverBlocks);
-});
+    select.addEventListener('change', sync);
+    sync();
+})();
 </script>
 @endsection

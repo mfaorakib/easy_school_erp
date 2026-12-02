@@ -20,25 +20,33 @@ class SmsSettingController extends Controller implements HasMiddleware
 
     public function edit(SettingsService $settings)
     {
-        $s = $settings->group('sms');
+        $s = $settings->values(['sms_provider', 'sms_sender_id']);
+        // The saved API key is never sent back to the browser - only whether one is saved.
+        $hasKey = filled($settings->get('sms_api_key'));
 
-        return view('settings::sms', compact('s'));
+        return view('settings::sms', compact('s', 'hasKey'));
     }
 
     public function update(Request $request, SettingsService $settings)
     {
-        $request->validate([
+        $data = $request->validate([
             'sms_provider' => ['nullable', 'string', 'max:60'],
             'sms_api_key' => ['nullable', 'string', 'max:255'],
+            'clear_sms_api_key' => ['nullable', 'boolean'],
             'sms_sender_id' => ['nullable', 'string', 'max:60'],
         ]);
 
-        $settings->setMany($request->only(
-            'sms_provider',
-            'sms_api_key',
-            'sms_sender_id'
-        ), 'sms');
+        $pairs = collect($data)->only(['sms_provider', 'sms_sender_id'])->all();
 
-        return redirect()->route('settings.sms')->with('status', 'Settings saved.');
+        // Blank = keep the saved key; only a typed one replaces it, or the tick clears it.
+        if (filled($data['sms_api_key'] ?? null)) {
+            $pairs['sms_api_key'] = $data['sms_api_key'];
+        } elseif ($request->boolean('clear_sms_api_key')) {
+            $pairs['sms_api_key'] = '';
+        }
+
+        $settings->setMany($pairs, 'sms');
+
+        return redirect()->route('settings.sms')->with('status', __('a10.settings_saved'));
     }
 }

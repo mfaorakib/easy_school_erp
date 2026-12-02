@@ -37,10 +37,12 @@ Route::middleware('auth')->prefix('settings')->name('settings.')->group(function
     Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
 
     // Holidays (Agent D)
-    Route::resource('holidays', HolidayController::class)->except('show')->parameters(['holidays' => 'holiday']);
+    Route::trashRoutes('holidays', HolidayController::class, 'holidays');   // holidays.bulk / .restore / .force
+    Route::resource('holidays', HolidayController::class)->parameters(['holidays' => 'holiday']);
 
     // Payment methods (Agent E)
-    Route::resource('payment-methods', PaymentMethodController::class)->except('show')
+    Route::trashRoutes('payment-methods', PaymentMethodController::class, 'paymentMethods');   // paymentMethods.bulk / .restore / .force
+    Route::resource('payment-methods', PaymentMethodController::class)
         ->parameters(['payment-methods' => 'paymentMethod'])->names('paymentMethods');
 
     // Licences — READ ONLY. What this school has bought and when it runs out;

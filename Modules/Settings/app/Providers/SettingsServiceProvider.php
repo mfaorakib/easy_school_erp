@@ -2,7 +2,9 @@
 
 namespace Modules\Settings\Providers;
 
+use App\Support\School;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\View;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class SettingsServiceProvider extends ModuleServiceProvider
@@ -33,6 +35,18 @@ class SettingsServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // The layouts title every page "<page> - {config('app.name')}", so the name a school
+        // saves under Settings > General never reached the browser tab. Hand the layouts the
+        // school's own name (the app name stays the fallback) when they render.
+        View::composer(['layouts.admin', 'layouts.app'], function () {
+            config(['app.name' => School::name()]);
+        });
+    }
 
     /**
      * Define module schedules.

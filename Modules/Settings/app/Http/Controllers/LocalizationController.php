@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\Settings\Services\SettingsService;
 
 class LocalizationController extends Controller implements HasMiddleware
@@ -20,34 +21,42 @@ class LocalizationController extends Controller implements HasMiddleware
 
     public function edit(SettingsService $settings)
     {
-        $s = $settings->group('localization');
-        $weekend = $settings->getArray('weekend_days');
+        $s = $settings->values(['timezone', 'date_format', 'default_language']);
+        $s['weekend_days'] = $settings->getArray('weekend_days');
 
-        return view('settings::localization', compact('s', 'weekend') + [
-            'timezones' => $settings->timezones(),
-            'dateFormats' => $settings->dateFormats(),
-            'weekDays' => $settings->weekDays(),
-            'locales' => config('locales.available'),
+        return view('settings::localization', [
+            's' => $s,
+            'timezones' => collect($settings->timezones())->mapWithKeys(fn ($tz) => [$tz => $tz])->all(),
+            'dateFormats' => collect($settings->dateFormats())->map(fn ($sample, $fmt) => $fmt.' — '.$sample)->all(),
+            'weekDays' => collect($settings->weekDays())->mapWithKeys(fn ($d) => [$d => ucfirst($d)])->all(),
+            'locales' => collect(config('locales.available'))->map(fn ($meta) => $meta['name'])->all(),
         ]);
     }
 
     public function update(Request $request, SettingsService $settings)
     {
-        $request->validate([
+        $data = $request->validate([
             'timezone' => ['required', 'string', 'timezone'],
-            'date_format' => ['required', 'string', 'max:20'],
-            'default_language' => ['required', 'string', 'max:5'],
-            'weekend_days' => ['array'],
-            'weekend_days.*' => ['string'],
+            // Only a format the form offers: an unknown one used to be saved as-is and
+            // then printed on every date.
+            'date_format' => ['required', 'string', Rule::in(array_keys($settings->dateFormats()))],
+            'default_language' => ['required', 'string', Rule::in(array_keys(config('locales.available')))],
+            // A school week has at least one working day and at least one day off.
+            'weekend_days' => ['required', 'array', 'min:1', 'max:6'],
+            'weekend_days.*' => ['string', 'distinct', Rule::in($settings->weekDays())],
+        ], [
+            'weekend_days.required' => __('a10.weekend_range'),
+            'weekend_days.min' => __('a10.weekend_range'),
+            'weekend_days.max' => __('a10.weekend_range'),
         ]);
 
         $settings->setMany([
-            'timezone' => $request->timezone,
-            'date_format' => $request->date_format,
-            'default_language' => $request->default_language,
-            'weekend_days' => $request->input('weekend_days', []),
+            'timezone' => $data['timezone'],
+            'date_format' => $data['date_format'],
+            'default_language' => $data['default_language'],
+            'weekend_days' => $data['weekend_days'],
         ], 'localization');
 
-        return redirect()->route('settings.localization')->with('status', 'Settings saved.');
+        return redirect()->route('settings.localization')->with('status', __('a10.settings_saved'));
     }
 }

@@ -2,7 +2,9 @@
 
 namespace Modules\Settings\Services;
 
+use App\Support\School;
 use Modules\Foundation\Models\Setting;
+use Modules\Foundation\Services\SettingService;
 
 /**
  * Read/write the shared key/value settings store (Foundation's `settings` table),
@@ -25,6 +27,20 @@ class SettingsService
         return $row ? $row->typedValue() : $default;
     }
 
+    /**
+     * Several settings by key, whatever group they were seeded under (the seeder
+     * files the currency under "localization", the form saves it under "general").
+     *
+     * @param  list<string>  $keys
+     * @return array<string,mixed> key => value (null when never saved)
+     */
+    public function values(array $keys): array
+    {
+        $rows = Setting::whereIn('key', $keys)->get()->keyBy('key');
+
+        return collect($keys)->mapWithKeys(fn ($k) => [$k => $rows->get($k)?->typedValue()])->all();
+    }
+
     /** Upsert many key => value pairs into a group. */
     public function setMany(array $pairs, string $group): void
     {
@@ -39,6 +55,12 @@ class SettingsService
                 ],
             );
         }
+
+        // The shared settings map (SettingService, used by the printed documents
+        // and mail configuration) is cached forever and School::name() memoises,
+        // so a saved change never showed until the cache was cleared by hand.
+        app(SettingService::class)->flush();
+        School::flush();
     }
 
     public function getArray(string $key, array $default = []): array

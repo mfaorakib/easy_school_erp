@@ -36,8 +36,8 @@ class BoardSettingController extends Controller implements HasMiddleware
     public function edit(SettingsService $settings)
     {
         return view('settings::board', [
-            's' => $settings->group('board'),
-            'boards' => self::BOARDS,
+            's' => $settings->values(['eiin', 'board', 'school_code', 'centre_name', 'centre_code', 'registration_prefix']),
+            'boards' => collect(self::BOARDS)->mapWithKeys(fn ($b) => [$b => __('ui.board_'.$b)])->all(),
         ]);
     }
 
@@ -63,6 +63,6 @@ class BoardSettingController extends Controller implements HasMiddleware
             'registration_prefix',
         ), 'board');
 
-        return redirect()->route('settings.board')->with('status', 'Settings saved.');
+        return redirect()->route('settings.board')->with('status', __('a10.settings_saved'));
     }
 }

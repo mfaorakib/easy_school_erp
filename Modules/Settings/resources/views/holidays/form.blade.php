@@ -1,31 +1,15 @@
 @extends('layouts.admin')
-@section('title', 'Holidays')
+@section('title', __('ui.holidays'))
 
 @section('content')
-<div class="page-head"><h1>{{ $holiday->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.holidays') }}</h1>
-    <a href="{{ route('settings.holidays.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $holiday->exists ? route('settings.holidays.update', $holiday) : route('settings.holidays.store') }}">
-        @csrf @if($holiday->exists) @method('PUT') @endif
-        <div class="grid">
-            <div style="grid-column:1/-1"><label>{{ __('ui.name') }} *</label>
-                <input name="title" type="text" maxlength="255" value="{{ old('title', $holiday->title) }}" required>
-                @error('title')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-            <div><label>From *</label>
-                <input name="from_date" type="date" value="{{ old('from_date', optional($holiday->from_date)->format('Y-m-d')) }}" required>
-                @error('from_date')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-            <div><label>To *</label>
-                <input name="to_date" type="date" value="{{ old('to_date', optional($holiday->to_date)->format('Y-m-d')) }}" required>
-                @error('to_date')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-            <div style="grid-column:1/-1"><label>Description</label>
-                <input name="description" type="text" maxlength="255" value="{{ old('description', $holiday->description) }}">
-                @error('description')<small style="color:#dc2626">{{ $message }}</small>@enderror
-            </div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $holiday->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($holiday->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.holidays')" :back="route('settings.holidays.index')" />
+
+<x-form :action="$holiday->exists ? route('settings.holidays.update', $holiday) : route('settings.holidays.store')"
+        :method="$holiday->exists ? 'PUT' : 'POST'" :model="$holiday" :cancel="route('settings.holidays.index')">
+    <x-form.input name="title" :label="__('ui.name')" required maxlength="255" col="12" />
+    <x-form.input type="date" name="from_date" :label="__('a10.from')" required min="2000-01-01" max="2100-12-31" col="6" />
+    <x-form.input type="date" name="to_date" :label="__('a10.to')" required min="2000-01-01" max="2100-12-31" col="6"
+                  :hint="__('a10.holiday_max_hint', ['max' => \Modules\Settings\Http\Controllers\HolidayController::MAX_DAYS])" />
+    <x-form.input name="description" :label="__('ui.description')" maxlength="255" col="12" />
+</x-form>
 @endsection
