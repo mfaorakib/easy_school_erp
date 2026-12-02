@@ -1,31 +1,35 @@
 @extends('layouts.admin')
-@section('title', 'Classrooms')
+@section('title', __('ui.classrooms'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.classrooms') }}</h1>
-    <a href="{{ route('timetable.classrooms.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<div class="card">
-    @if($classrooms->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.room_no') }}</th><th>{{ __('ui.capacity') }}</th><th>{{ __('ui.status') }}</th><th>{{ __('ui.actions') }}</th></tr></thead>
-        <tbody>
-        @foreach($classrooms as $c)
-            <tr>
-                <td><strong>{{ $c->room_no }}</strong></td>
-                <td>{{ $c->capacity ?: '—' }}</td>
-                <td>{{ $c->is_active ? 'Active' : 'Inactive' }}</td>
-                <td class="actions">
-                    <a href="{{ route('timetable.classrooms.edit', $c) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('timetable.classrooms.destroy', $c) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.classrooms')">
+    <x-ui.btn-add :href="route('timetable.classrooms.create')" can="timetable.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$classrooms" search trash selectable
+            :bulk="route('timetable.classrooms.bulk')" bulk-can="timetable.delete">
+    <x-slot:head>
+        <th>{{ __('ui.room_no') }}</th>
+        <th class="col-num">{{ __('ui.capacity') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($classrooms as $c)
+        <x-ui.tr :loop="$loop" :row="$c">
+            <td><div class="ui-cell-title">{{ $c->room_no }}</div></td>
+            <td class="col-num">{{ $c->capacity ?: '—' }}</td>
+            <td><x-ui.badge :status="$c->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('timetable.classrooms.show', $c)" view-can="timetable.view"
+                    :edit="route('timetable.classrooms.edit', $c)" edit-can="timetable.edit"
+                    :delete="route('timetable.classrooms.destroy', $c)" delete-can="timetable.delete"
+                    :restore="route('timetable.classrooms.restore', $c->id)"
+                    :force="route('timetable.classrooms.force', $c->id)"
+                    :trashed="$c->trashed()" :name="$c->room_no" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

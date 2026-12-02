@@ -64,6 +64,14 @@ class TimetableService
             return null;
         }
 
+        // The slot's unique index also covers cleared (soft-deleted) rows, so a slot that was
+        // emptied and is now filled again has to bring its old row back instead of inserting a
+        // second one (which failed with a 500).
+        $existing = TimetableEntry::withTrashed()->where($key)->first();
+        if ($existing?->trashed()) {
+            $existing->restore();
+        }
+
         return TimetableEntry::updateOrCreate($key, [
             'subject_id' => $data['subject_id'],
             'teacher_id' => $data['teacher_id'] ?? null,

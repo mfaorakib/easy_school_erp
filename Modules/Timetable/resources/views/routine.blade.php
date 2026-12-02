@@ -2,47 +2,35 @@
 @section('title', __('ui.class_routine'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.class_routine') }}</h1></div>
+<x-ui.page-head :title="__('ui.class_routine')" />
 
-<div class="card">
-    <form method="GET" action="{{ route('timetable.routine') }}">
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">—</option>
-                    @foreach($classes as $c)
-                        <option value="{{ $c->id }}" {{ $classId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label>{{ __('ui.sections') }}</label>
-                <select name="section_id">
-                    <option value="">—</option>
-                    @foreach($sections as $s)
-                        <option value="{{ $s->id }}" {{ $sectionId == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
-            </div>
-        </div>
-    </form>
-</div>
+<x-form method="GET" :action="route('timetable.routine')" :submit="__('ui.generate')" data-auto-submit>
+    <x-form.select name="class_id" :label="__('ui.classes')" :options="$classes->pluck('name', 'id')" :value="$classId" col="4" />
+    <x-form.select name="section_id" :label="__('ui.sections')" :options="$sections->pluck('name', 'id')" :value="$sectionId" col="4" />
+    <x-form.input type="date" name="date" :label="__('p6.week_of')" :hint="__('p6.week_of_class_hint')" :value="$date?->toDateString()" col="4" />
+</x-form>
 
 @if(is_null($grid))
-    <div class="card"><div class="empty">{{ __('ui.select_class_section') }}</div></div>
+    <div class="card"><x-ui.empty :text="__('ui.select_class_section')" /></div>
 @else
+@php
+    // Present only when a date was chosen: that week's effective routine (substitutes laid over the regular teachers).
+    $dates = $grid['dates'] ?? null;
+    $coveredMap = $grid['covered'] ?? [];
+@endphp
 <div class="card">
-    <div style="overflow-x:auto">
-        <table>
+    @if($dates)
+        <p class="ui-head-sub" style="margin:0 0 .8rem">
+            {{ __('p6.effective_week', ['from' => reset($dates)->format('d M'), 'to' => end($dates)->format('d M Y')]) }}
+        </p>
+    @endif
+    <div class="ui-table-wrap">
+        <table class="no-stack">
             <thead>
                 <tr>
                     <th>{{ __('ui.periods') }}</th>
                     @foreach($grid['days'] as $day)
-                        <th>{{ ucfirst($day) }}</th>
+                        <th>{{ ucfirst($day) }}@if($dates)<br><small>{{ $dates[$day]->format('d M') }}</small>@endif</th>
                     @endforeach
                 </tr>
             </thead>
@@ -57,15 +45,22 @@
                         <td colspan="{{ count($grid['days']) }}">{{ __('ui.break') }}</td>
                     @else
                         @foreach($grid['days'] as $day)
-                            @php($entry = $grid['entries']->get($period->id.'|'.$day))
+                            @php
+                                $key = $period->id.'|'.$day;
+                                $entry = $grid['entries']->get($key);
+                                $covered = $coveredMap[$key] ?? null;
+                            @endphp
                             <td>
                                 @if(is_null($entry))
-                                    <span class="badge">—</span>
+                                    <x-ui.badge tone="muted">—</x-ui.badge>
                                 @else
                                     <strong>{{ optional($entry->subject)->name }}</strong><br>
-                                    <small>
+                                    <small @if($covered) style="opacity:.6;text-decoration:line-through" @endif>
                                         {{ optional($entry->teacher)->displayName() }}@if(optional($entry->classroom)->room_no) · {{ optional($entry->classroom)->room_no }}@endif
                                     </small>
+                                    @if($covered)
+                                        <br><x-ui.badge tone="warning">{{ __('p6.covered_by', ['name' => $covered->substituteTeacher?->displayName() ?? '—']) }}</x-ui.badge>
+                                    @endif
                                 @endif
                             </td>
                         @endforeach

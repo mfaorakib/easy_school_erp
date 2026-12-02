@@ -46,3 +46,37 @@ service assembles a grid as `{periods, days, entries}` where `entries` is keyed
 
 `periods()` · `days()` · `classGrid(class, section)` · `setEntry(class, section,
 day, period, data)` · `clashesFor(class, section)` · `teacherGrid(teacher)`.
+
+## Proxy (substitute) classes
+
+`proxy_classes` / `ProxyClass` records that one teacher took another teacher's class for one
+period on one date. Year-scoped, soft-deleted, activity-logged. The class, section, period and
+subject are **copied** off the timetable slot so the history survives a later timetable edit.
+
+- **Status** `assigned → taken` (or `cancelled`). *Cancel* keeps the row in the log; *Delete* sends
+  it to the Trash (restore / delete forever / bulk like every list).
+- **One live proxy per class + section + period + date**, enforced by the unique `active_slot`
+  column the model fills while the proxy is assigned/taken and clears when it is cancelled/trashed.
+  Restoring a trashed proxy is refused when another live one now covers the slot.
+- **Who is "away"** on a date: approved leave covering it, staff attendance `A`, the teacher of an
+  already-covered class, or a teacher the admin adds by hand on the board.
+- **Who is "free"** for a period on a date: not away, no regular class at that weekday + period,
+  and not already covering another class in that period that date. The board lists only these
+  teachers (least-used this month first, with a free-periods / proxies-this-month hint) and the
+  save re-checks every row; one bad row saves nothing.
+- **Rules**: substitute ≠ the absent teacher; the slot must be scheduled on that weekday; the date
+  must be inside the active academic year; reason ∈ leave/absent/training/official_duty/other;
+  notes ≤ 500. A taken class is a record (changed from the log, not the board); a class that has
+  not happened yet cannot be marked taken.
+- **Permissions** (no new ones): board / assigning = `timetable.create` (changing or cancelling a
+  saved row also needs `timetable.edit`); log, show, report, exports = `timetable.view`;
+  edit / cancel = `timetable.edit`; delete, restore, force, bulk = `timetable.delete`.
+  *Mark as taken* = `timetable.view` plus either `timetable.edit` or being that row's substitute.
+- **Screens**: `timetable.proxy.board`, `.index` (log), `.show`, `.edit`, `.report` (+ `.report.print`,
+  `.report.export`), `.export`. `timetable.teacher` and `timetable.routine` take `?date=` and show
+  that week's *effective* routine ("Covered by X" / "Proxy for Y").
+- **Notification**: the substitute's user gets one database notification per save (not per period),
+  worded in their own `users.locale`.
+- **Read API**: `ProxyClass::givenBy($staffId)`, `receivedBy($staffId)`, `between($from, $to)`,
+  `live()`; `ProxyService::summaryFor($staffId, $from, $to, $limit)` → `given`, `taken`,
+  `received`, `recent` rows.

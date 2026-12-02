@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
 use Modules\HumanResource\Models\Staff;
+use Modules\Timetable\Models\ClassPeriod;
 use Modules\Timetable\Models\Classroom;
+use Modules\Timetable\Models\TimetableEntry;
 use Modules\Timetable\Services\TimetableService;
 
 class TimetableBuilderController extends Controller implements HasMiddleware
@@ -43,12 +47,26 @@ class TimetableBuilderController extends Controller implements HasMiddleware
     public function update(Request $request, TimetableService $timetable)
     {
         $request->validate([
-            'class_id' => ['required', 'exists:classes,id'],
-            'section_id' => ['required', 'exists:sections,id'],
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->whereNull('deleted_at')],
+            'section_id' => ['required', 'integer', Rule::exists('sections', 'id')->whereNull('deleted_at')],
             'entries' => ['array'],
+            'entries.*' => ['array'],
+            'entries.*.*' => ['array'],
+            'entries.*.*.subject_id' => ['nullable', 'integer', Rule::exists('subjects', 'id')->whereNull('deleted_at')],
+            'entries.*.*.teacher_id' => ['nullable', 'integer', Rule::exists('staff', 'id')->whereNull('deleted_at')],
+            'entries.*.*.classroom_id' => ['nullable', 'integer', Rule::exists('classrooms', 'id')->whereNull('deleted_at')],
         ]);
 
-        $entries = $request->input('entries', []);
+        $entries = (array) $request->input('entries', []);
+
+        // The grid is keyed by period id and day name; an unknown key is a tampered post (it
+        // would also overflow the day column), so refuse it rather than save it.
+        $periods = ClassPeriod::pluck('id')->map(fn ($id) => (string) $id)->all();
+        foreach ($entries as $periodId => $days) {
+            if (! in_array((string) $periodId, $periods, true) || array_diff(array_keys($days), TimetableEntry::DAYS)) {
+                throw ValidationException::withMessages(['entries' => __('a5.timetable_bad_slot')]);
+            }
+        }
 
         foreach ($entries as $periodId => $days) {
             foreach ($days as $day => $cell) {
