@@ -34,6 +34,7 @@ class ReassignAfterUnassignTest extends TestCase
 
         $this->route = TransportRoute::create(['name' => 'North', 'fare' => 400, 'is_active' => true]);
         $this->bus = Vehicle::create(['vehicle_no' => 'BUS-1', 'capacity' => 2, 'is_active' => true]);
+        $this->route->vehicles()->attach($this->bus);   // a seat can only be on a vehicle that serves the route
 
         $placement = $this->classAndSection();
         foreach (['One', 'Two', 'Three'] as $name) {

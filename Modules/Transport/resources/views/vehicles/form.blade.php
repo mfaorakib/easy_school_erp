@@ -1,21 +1,17 @@
 @extends('layouts.admin')
-@section('title', 'Vehicles')
+@section('title', __('ui.vehicles'))
 
 @section('content')
-<div class="page-head"><h1>{{ $vehicle->exists ? __('ui.edit') : __('ui.add') }} — Vehicles</h1>
-    <a href="{{ route('transport.vehicles.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $vehicle->exists ? route('transport.vehicles.update', $vehicle) : route('transport.vehicles.store') }}">
-        @csrf @if($vehicle->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>Vehicle No *</label><input name="vehicle_no" value="{{ old('vehicle_no', $vehicle->vehicle_no) }}" required></div>
-            <div><label>Model</label><input name="model" value="{{ old('model', $vehicle->model) }}"></div>
-            <div><label>Driver name</label><input name="driver_name" value="{{ old('driver_name', $vehicle->driver_name) }}"></div>
-            <div><label>Driver phone</label><input name="driver_phone" value="{{ old('driver_phone', $vehicle->driver_phone) }}"></div>
-            <div><label>Driver license</label><input name="driver_license" value="{{ old('driver_license', $vehicle->driver_license) }}"></div>
-            <div><label>Capacity</label><input name="capacity" type="number" min="1" value="{{ old('capacity', $vehicle->capacity) }}"></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $vehicle->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($vehicle->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.vehicles')" :back="route('transport.vehicles.index')" />
+
+<x-form :action="$vehicle->exists ? route('transport.vehicles.update', $vehicle) : route('transport.vehicles.store')"
+        :method="$vehicle->exists ? 'PUT' : 'POST'" :model="$vehicle" :cancel="route('transport.vehicles.index')">
+    <x-form.input name="vehicle_no" :label="__('a8.vehicle_no')" required maxlength="50" col="6" />
+    <x-form.input name="model" :label="__('a8.model')" maxlength="150" col="6" />
+    <x-form.input name="driver_name" :label="__('a8.driver_name')" maxlength="150" col="6" />
+    <x-form.input name="driver_phone" :label="__('a8.driver_phone')" type="tel" maxlength="50" col="6" />
+    <x-form.input name="driver_license" :label="__('a8.driver_license')" maxlength="100" col="6" />
+    <x-form.input name="capacity" :label="__('ui.capacity')" type="number" min="1" max="200" step="1" col="6" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :checked="$vehicle->exists ? $vehicle->is_active : true" />
+</x-form>
 @endsection

@@ -5,6 +5,7 @@ namespace Modules\Transport\Models;
 use App\Core\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Vehicle extends Model
@@ -21,6 +22,12 @@ class Vehicle extends Model
     public function routes(): BelongsToMany
     {
         return $this->belongsToMany(TransportRoute::class, 'route_vehicle');
+    }
+
+    /** Students seated on this vehicle in the active academic year. */
+    public function studentTransports(): HasMany
+    {
+        return $this->hasMany(StudentTransport::class);
     }
 
     public function scopeActive($q)

@@ -31,7 +31,7 @@ class TransportService
                 $taken = StudentTransport::where('vehicle_id', $vehicleId)->where('academic_year_id', $yearId)->count();
 
                 if (! $alreadyOnIt && $vehicle->capacity > 0 && $taken >= $vehicle->capacity) {
-                    throw new RuntimeException("Vehicle {$vehicle->vehicle_no} is full (capacity {$vehicle->capacity}).");
+                    throw new RuntimeException(__('a8.vehicle_full', ['vehicle' => $vehicle->vehicle_no, 'capacity' => $vehicle->capacity]));
                 }
             }
 

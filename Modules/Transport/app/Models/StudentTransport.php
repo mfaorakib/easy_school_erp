@@ -18,17 +18,19 @@ class StudentTransport extends Model
 
     public function student(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        // withTrashed(): a route, vehicle or student that was later moved to the trash must
+        // not blank out the row of the student who is still assigned to it.
+        return $this->belongsTo(Student::class)->withTrashed();
     }
 
     public function route(): BelongsTo
     {
-        return $this->belongsTo(TransportRoute::class, 'transport_route_id');
+        return $this->belongsTo(TransportRoute::class, 'transport_route_id')->withTrashed();
     }
 
     public function vehicle(): BelongsTo
     {
-        return $this->belongsTo(Vehicle::class);
+        return $this->belongsTo(Vehicle::class)->withTrashed();
     }
 
     public function activityLabel(): string

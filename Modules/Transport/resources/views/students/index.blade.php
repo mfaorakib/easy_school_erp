@@ -1,79 +1,50 @@
 @extends('layouts.admin')
-@section('title', 'Assign students to transport')
+@section('title', __('ui.student_transport'))
 
 @section('content')
-<div class="page-head"><h1>Assign students to transport</h1></div>
+<x-ui.page-head :title="__('ui.student_transport')">
+    <x-ui.btn-add :href="route('transport.students.create')" can="transport.edit" />
+</x-ui.page-head>
 
-<div class="card">
-    <h3 style="margin-top:0">Assign student</h3>
-    @if(!$hasStudents)
-        <div class="empty">No active students available yet.</div>
-    @elseif($routes->isEmpty())
-        <div class="empty">No active routes available yet. Add a transport route first.</div>
-    @else
-    <form method="POST" action="{{ route('transport.students.store') }}">
-        @csrf
-        <div class="grid">
-            <div><label>Student *</label>
-                <div data-picker="students" data-picker-name="student_id" data-picker-placeholder="Search by name or admission no…"></div>
-                @error('student_id')<small class="badge">{{ $message }}</small>@enderror
-            </div>
-            <div><label>Route *</label>
-                <select name="transport_route_id" required>
-                    <option value="">—</option>
-                    @foreach($routes as $r)
-                        <option value="{{ $r->id }}">{{ $r->name }} — {{ $r->fare }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div><label>Vehicle</label>
-                <select name="vehicle_id">
-                    <option value="">—</option>
-                    @foreach($vehicles as $v)
-                        <option value="{{ $v->id }}">{{ $v->vehicle_no }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        <div style="margin-top:1rem"><button class="btn">{{ __('ui.assign') }}</button></div>
-    </form>
-    @endif
-</div>
+<x-ui.table :paginator="$assignments" search trash selectable
+            :bulk="route('transport.students.bulk')" bulk-can="transport.delete"
+            :empty="request()->boolean('trashed') ? null : __('a8.no_students_on_transport')">
+    <x-slot:filters>
+        <x-form.select name="route_id" :options="$routes" :value="request('route_id')" :placeholder="__('a8.all_routes')" />
+        <x-form.select name="vehicle_id" :options="$vehicles" :value="request('vehicle_id')" :placeholder="__('a8.all_vehicles')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.student') }}</th>
+        <th>{{ __('ui.class') }}</th>
+        <th>{{ __('a8.route') }}</th>
+        <th>{{ __('a8.vehicle') }}</th>
+        <th class="col-num">{{ __('ui.fare') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    <h3 style="margin-top:0">Current assignments</h3>
-    @if($assignments->isEmpty())
-        <div class="empty">No students assigned to transport yet.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Student</th><th>Route</th><th>Vehicle</th><th>Fare</th><th></th></tr></thead>
-        <tbody>
-        @foreach($assignments as $a)
-            <tr>
-                <td>{{ $a->student?->full_name }}</td>
-                <td>{{ $a->route?->name }}</td>
-                <td>
-                    @if($a->vehicle)
-                        <span class="badge">{{ $a->vehicle->vehicle_no }}</span>
-                    @else
-                        <span class="empty">None</span>
-                    @endif
-                </td>
-                <td>{{ $a->route?->fare }}</td>
-                <td>
-                    <form method="POST" action="{{ route('transport.students.unassign') }}" onsubmit="return confirm('Remove this assignment?')">
-                        @csrf
-                        <input type="hidden" name="student_id" value="{{ $a->student_id }}">
-                        <button class="btn btn-sm">Unassign</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $assignments->links() }}
-    @endif
-</div>
+    @foreach($assignments as $a)
+        @php($rec = $a->student?->liveRecord?->first())
+        <x-ui.tr :loop="$loop" :row="$a">
+            <td>
+                <div class="ui-cell-main">
+                    <span class="ui-avatar">{{ mb_substr((string) $a->student?->full_name, 0, 1) }}</span>
+                    <div><div class="ui-cell-title">{{ $a->student?->full_name }}</div><div class="ui-cell-sub">{{ $a->student?->admission_no }}</div></div>
+                </div>
+            </td>
+            <td>{{ trim(($rec?->schoolClass?->name ?? '').' '.($rec?->section?->name ?? '')) ?: '—' }}</td>
+            <td>{{ $a->route?->name ?: '—' }}</td>
+            <td>@if($a->vehicle)<x-ui.badge tone="info">{{ $a->vehicle->vehicle_no }}</x-ui.badge>@else<span class="ui-cell-sub">{{ __('a8.none') }}</span>@endif</td>
+            <td class="col-num">{{ $a->route ? number_format($a->route->fare, 2) : '—' }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('transport.students.show', $a)" view-can="transport.view"
+                    :edit="route('transport.students.edit', $a)" edit-can="transport.edit"
+                    :delete="route('transport.students.destroy', $a)" delete-can="transport.delete"
+                    :restore="route('transport.students.restore', $a->id)"
+                    :force="route('transport.students.force', $a->id)"
+                    :trashed="$a->trashed()" :name="$a->student?->full_name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection
