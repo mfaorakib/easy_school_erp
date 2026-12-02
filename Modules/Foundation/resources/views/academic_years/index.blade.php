@@ -1,68 +1,54 @@
 @extends('layouts.admin')
-@section('title', 'Academic Years')
+@section('title', __('ui.academic_years'))
 
 @section('content')
-<div class="page-head"><h1>Academic Years</h1>
-    @can('settings.manage')
-        <a href="{{ route('foundation.academic-years.create') }}" class="btn">+ Add Academic Year</a>
-    @endcan
-</div>
+<x-ui.page-head :title="__('ui.academic_years')">
+    <x-ui.btn-add :href="route('foundation.academic-years.create')" can="settings.manage" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($years->isEmpty())
-        <div class="empty">No academic years yet.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Title</th><th>Year</th><th>Start</th><th>End</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-        @foreach($years as $year)
-            <tr>
-                <td><strong>{{ $year->title }}</strong></td>
-                <td>{{ $year->year }}</td>
-                <td>{{ optional($year->start_date)->format('Y-m-d') }}</td>
-                <td>{{ optional($year->end_date)->format('Y-m-d') }}</td>
-                <td>
-                    @if($year->is_active)
-                        <span class="badge" style="color:var(--success)">Active</span>
-                    @else
-                        <span class="badge">Inactive</span>
-                    @endif
-                    @unless(in_array($year->id, $withStructure, true))
-                        <span class="badge badge-muted" title="No classes in this session yet">No classes</span>
-                    @endunless
-                </td>
-                <td class="actions">
+<x-ui.table :paginator="$years" search trash selectable
+            :bulk="route('foundation.academic-years.bulk')" bulk-can="settings.manage">
+    <x-slot:head>
+        <th>{{ __('a1.title') }}</th>
+        <th class="col-num">{{ __('a1.year') }}</th>
+        <th>{{ __('ui.from') }}</th>
+        <th>{{ __('ui.to') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($years as $year)
+        <x-ui.tr :loop="$loop" :row="$year">
+            <td><div class="ui-cell-title">{{ $year->title }}</div></td>
+            <td class="col-num">{{ $year->year }}</td>
+            <td>{{ optional($year->start_date)->format('d M Y') }}</td>
+            <td>{{ optional($year->end_date)->format('d M Y') }}</td>
+            <td>
+                <x-ui.badge :status="$year->is_active ? 'active' : 'inactive'" :label="$year->is_active ? __('ui.active') : __('ui.inactive')" />
+                @unless(in_array($year->id, $withStructure, true))
+                    <x-ui.badge tone="muted" :label="__('a1.no_classes')" title="{{ __('a1.no_classes_hint') }}" />
+                @endunless
+            </td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('foundation.academic-years.show', $year)" view-can="settings.view"
+                    :edit="route('foundation.academic-years.edit', $year)" edit-can="settings.manage"
+                    :delete="route('foundation.academic-years.destroy', $year)" delete-can="settings.manage"
+                    :restore="route('foundation.academic-years.restore', $year->id)"
+                    :force="route('foundation.academic-years.force', $year->id)"
+                    :trashed="$year->trashed()" :name="$year->title">
                     @can('settings.manage')
-                        @unless($year->is_active)
+                        @if(! $year->is_active && ! $year->trashed())
                             <form method="POST" action="{{ route('foundation.academic-years.activate', $year) }}"
-                                  onsubmit="return confirm('Switch the whole school to {{ $year->title }} now? Every year-scoped screen (classes, attendance, exams, fees) will start reading/writing here immediately for every user.')">
+                                  data-confirm="{{ __('a1.year_activate_confirm', ['name' => $year->title]) }}" data-confirm-tone="neutral" data-confirm-ok="{{ __('a1.activate') }}">
                                 @csrf
-                                <button class="btn btn-sm">Activate</button>
+                                <button type="submit" class="ui-act is-extra" title="{{ __('a1.activate') }}" aria-label="{{ __('a1.activate') }}"><i class="fa-solid fa-power-off" aria-hidden="true"></i><span>{{ __('a1.activate') }}</span></button>
                             </form>
-                        @endunless
-                        @unless(in_array($year->id, $withStructure, true) || count($withStructure) === 0)
-                            <form method="POST" action="{{ route('foundation.academic-years.copy-structure', $year) }}"
-                                  style="display:inline-flex;gap:.35rem;align-items:center"
-                                  onsubmit="return confirm('Copy classes, sections, subjects, grade scale, exam types and rooms into {{ $year->title }}?')">
-                                @csrf
-                                <select name="from_year_id" style="width:auto">
-                                    @foreach($years as $source)
-                                        @if(in_array($source->id, $withStructure, true))
-                                            <option value="{{ $source->id }}">{{ $source->title }}</option>
-                                        @endif
-                                    @endforeach
-                                </select>
-                                <button class="btn btn-sm btn-ghost">Copy structure</button>
-                            </form>
-                        @endunless
+                        @endif
                     @endcan
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection
