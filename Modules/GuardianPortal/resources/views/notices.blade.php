@@ -3,47 +3,46 @@
 @section('title', __('ui.notices'))
 
 @section('content')
-    <div class="page-head">
-        <h1>{{ __('ui.notices') }}</h1>
-    </div>
+    @use('Modules\GuardianPortal\Support\PortalFormat', 'F')
 
-    <div class="card">
+    <x-gp::page-header :title="__('ui.notices')"/>
+
+    <x-gp::card>
         @if($notices->isEmpty())
-            <div class="empty">{{ __('ui.no_notices_yet') }}</div>
+            <x-gp::empty-state icon="bullhorn" :text="__('ui.no_notices_yet')"/>
         @else
-            <div style="display:flex;flex-direction:column;gap:1rem">
+            <div class="list">
                 @foreach($notices as $notice)
-                    <div style="padding-bottom:1rem;border-bottom:1px solid var(--border)">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap">
-                            <h3 style="margin:0;font-size:1rem">{{ $notice->title }}</h3>
-                            <span style="color:var(--muted);font-size:.8rem;white-space:nowrap">{{ $notice->notice_date?->format('d M, Y') }}</span>
+                    <article class="list-item" style="flex-direction:column;gap:.35rem">
+                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;width:100%">
+                            <h2 class="list-title" style="font-size:1.02rem">{{ $notice->title }}</h2>
+                            <span class="list-date">{{ F::date($notice->notice_date, 'd M Y') }}</span>
                         </div>
                         @if($notice->description)
-                            <p style="margin:.5rem 0 0;color:var(--muted);font-size:.9rem">{{ $notice->description }}</p>
+                            <p class="list-sub" style="margin:0;font-size:.92rem;white-space:pre-line">{{ $notice->description }}</p>
                         @endif
-                    </div>
+                    </article>
                 @endforeach
             </div>
-            {{ $notices->links() }}
         @endif
-    </div>
+    </x-gp::card>
+    <x-gp::pagination :paginator="$notices"/>
 
-    <div class="card">
-        <div class="page-head">
-            <h1 style="font-size:1.1rem">{{ __('ui.events') }}</h1>
-        </div>
-
+    <x-gp::card :title="__('ui.events')">
         @if($events->isEmpty())
-            <div class="empty">{{ __('ui.no_upcoming_events') }}</div>
+            <x-gp::empty-state icon="calendar-days" :text="__('ui.no_upcoming_events')"/>
         @else
-            <div style="display:flex;flex-direction:column;gap:.85rem">
+            <div class="list">
                 @foreach($events as $event)
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding-bottom:.85rem;border-bottom:1px solid var(--border)">
-                        <h3 style="margin:0;font-size:.95rem">{{ $event->title }}</h3>
-                        <span style="color:var(--muted);font-size:.8rem;white-space:nowrap">{{ $event->start_date?->format('d M, Y') }}</span>
+                    <div class="list-item" style="align-items:center">
+                        <div style="display:flex;align-items:center;gap:.8rem;min-width:0">
+                            <span class="stat-icon" aria-hidden="true" style="width:40px;height:40px"><i class="fa-solid fa-calendar-days"></i></span>
+                            <div class="list-title">{{ $event->title }}</div>
+                        </div>
+                        <x-gp::badge tone="info">{{ F::date($event->start_date, 'd M Y') }}</x-gp::badge>
                     </div>
                 @endforeach
             </div>
         @endif
-    </div>
+    </x-gp::card>
 @endsection

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Modules\Attendance\Services\AttendanceService;
 use Modules\GuardianPortal\Services\GuardianPortalService;
+use Modules\GuardianPortal\Services\PortalOverviewService;
 
 /**
  * Guardian/student attendance history for one child. As with every
@@ -19,6 +20,7 @@ class PortalAttendanceController extends Controller
     public function __construct(
         private readonly GuardianPortalService $portal,
         private readonly AttendanceService $attendance,
+        private readonly PortalOverviewService $overview,
     ) {}
 
     public function index(Request $request)
@@ -26,6 +28,12 @@ class PortalAttendanceController extends Controller
         $student = $this->portal->assertOwnsChild($request->user(), (int) $request->route('student'));
         $history = $this->attendance->historyForStudent($student->id);
 
-        return view('guardianportal::attendance', compact('student', 'history'));
+        // Counts come from the whole history; only the table below is paged.
+        $statusCounts = $history['rows']
+            ->groupBy(fn ($row) => $row->status?->value)
+            ->map->count();
+        $history['rows'] = $this->overview->paginate($history['rows'], 31, $request);
+
+        return view('guardianportal::attendance', compact('student', 'history', 'statusCounts'));
     }
 }

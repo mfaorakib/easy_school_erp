@@ -30,7 +30,8 @@ class PortalHomeworkController extends Controller
                 ->with(['subject', 'teacher'])
                 ->orderByDesc('submission_date')
                 ->orderByDesc('id')
-                ->get()
+                ->paginate(15)
+                ->withQueryString()
             : collect();
 
         $marked = HomeworkStudent::where('student_id', $student->id)

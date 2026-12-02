@@ -3,38 +3,31 @@
 @section('title', __('ui.instructions'))
 
 @section('content')
-    <div class="wrap" style="max-width:520px;margin:0 auto;">
-        <div class="card">
-            <h1>{{ __('ui.instructions') }}</h1>
-            <p>
-                You selected <strong>{{ $intent->method->name }}</strong>. Please complete the payment using
-                that method, then enter your transaction reference number below so we can confirm it.
-            </p>
+    @use('Modules\GuardianPortal\Support\PortalFormat', 'F')
 
-            <p>
-                {{ __('ui.amount') }}: <strong>{{ number_format($intent->amount, 2) }}</strong><br>
-                {{ __('ui.name') }}: {{ $intent->assignment->master->type->name ?? '—' }}
-            </p>
+    <div style="max-width:560px;margin-inline:auto">
+        <x-gp::page-header :title="__('ui.instructions')"/>
+
+        <x-gp::card>
+            <p>{{ __('ui.gp_payment_instructions', ['method' => $intent->method->name]) }}</p>
+
+            <dl class="kv" style="margin:.8rem 0 1.2rem">
+                <div class="kv-row"><dt>{{ __('ui.payment_method') }}</dt><dd>{{ $intent->method->name }}</dd></div>
+                <div class="kv-row"><dt>{{ __('ui.name') }}</dt><dd>{{ $intent->assignment->master->type->name ?? '—' }}</dd></div>
+                <div class="kv-row total"><dt>{{ __('ui.amount') }}</dt><dd class="num">{{ F::money($intent->amount) }}</dd></div>
+            </dl>
 
             <form method="POST" action="{{ route('portal.pay.manual.submit', $intent->token) }}">
                 @csrf
-                <div style="margin-bottom:1rem;">
-                    <label for="reference" style="display:block;font-weight:600;margin-bottom:.4rem;">{{ __('ui.transaction_reference') }}</label>
-                    <input
-                        type="text"
-                        id="reference"
-                        name="reference"
-                        value="{{ old('reference') }}"
-                        required
-                        style="width:100%;padding:.6rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);"
-                    >
-                </div>
+                @if($needsReference)
+                    <x-gp::field name="reference" :label="__('ui.transaction_reference')" required maxlength="100" autocomplete="off"/>
+                @endif
 
-                <div style="display:flex;gap:.6rem;">
-                    <button type="submit" class="btn">{{ __('ui.submit') }}</button>
-                    <a href="{{ route('portal.dashboard') }}" class="btn btn-ghost">{{ __('ui.cancel') }}</a>
+                <div class="form-actions">
+                    <x-gp::button type="submit" icon="circle-check">{{ __('ui.submit') }}</x-gp::button>
+                    <x-gp::button variant="ghost" :href="route('portal.dashboard')">{{ __('ui.cancel') }}</x-gp::button>
                 </div>
             </form>
-        </div>
+        </x-gp::card>
     </div>
 @endsection

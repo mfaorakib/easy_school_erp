@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\GuardianPortal\Services\GuardianPortalService;
+use Modules\GuardianPortal\Services\PortalOverviewService;
 use Modules\Leave\Models\LeaveType;
 use Modules\Leave\Services\StudentLeaveService;
 
@@ -16,14 +17,16 @@ class PortalLeaveController extends Controller
     public function __construct(
         protected GuardianPortalService $portal,
         protected StudentLeaveService $studentLeave,
+        protected PortalOverviewService $overview,
     ) {}
 
     public function index(Request $request): View
     {
         $student = $this->portal->assertOwnsChild($request->user(), (int) $request->route('student'));
 
-        $requests = $this->studentLeave->forStudent($student->id);
-        $types = LeaveType::active()->orderBy('name')->get();
+        $requests = $this->overview->paginate($this->studentLeave->forStudent($student->id), 10, $request);
+        // Only leave types meant for students (staff-only types like Maternity are not offered).
+        $types = LeaveType::active()->forStudents()->orderBy('name')->get();
 
         return view('guardianportal::leave', compact('student', 'requests', 'types'));
     }

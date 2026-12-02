@@ -5,6 +5,7 @@ namespace Modules\GuardianPortal\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Modules\GuardianPortal\Services\GuardianPortalService;
+use Modules\GuardianPortal\Services\PortalOverviewService;
 use Modules\Settings\Models\PaymentMethod;
 
 /**
@@ -14,7 +15,10 @@ use Modules\Settings\Models\PaymentMethod;
  */
 class PortalDashboardController extends Controller
 {
-    public function __construct(private readonly GuardianPortalService $portal) {}
+    public function __construct(
+        private readonly GuardianPortalService $portal,
+        private readonly PortalOverviewService $overview,
+    ) {}
 
     public function index(Request $request)
     {
@@ -27,7 +31,13 @@ class PortalDashboardController extends Controller
             return [$student->id => ['due' => $totalDue, 'count' => count($ledger)]];
         });
 
-        return view('guardianportal::dashboard', compact('children', 'summaries'));
+        // Headline numbers are only worked out for the child on screen; the
+        // chips above them switch child with ?child=<id>.
+        $activeChild = $this->overview->activeChild($children, $request);
+        $overview = $activeChild ? $this->overview->for($activeChild) : null;
+        $latestNotices = $this->overview->latestNotices($request->user());
+
+        return view('guardianportal::dashboard', compact('children', 'summaries', 'activeChild', 'overview', 'latestNotices'));
     }
 
     public function child(Request $request)

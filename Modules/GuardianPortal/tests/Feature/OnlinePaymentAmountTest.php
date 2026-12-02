@@ -122,15 +122,30 @@ class OnlinePaymentAmountTest extends TestCase
         $this->assertTrue($intent->fresh()->isPending());
     }
 
-    public function test_an_intent_without_a_reference_cannot_be_confirmed(): void
+    public function test_a_bank_or_mobile_intent_without_a_reference_cannot_be_confirmed(): void
     {
-        $this->start()->assertRedirect();
+        // Money by bank or mobile banking is only traceable through its transaction reference.
+        $bank = PaymentMethod::create(['name' => 'Bank Transfer', 'driver' => 'manual', 'is_active' => true, 'position' => 2]);
+
+        $this->start(['payment_method_id' => $bank->id])->assertRedirect();
         $intent = FeePaymentIntent::sole();
 
         $this->actingAsRole('super-admin');
         $this->post("/fees/intents/{$intent->id}/confirm")->assertSessionHas('error');
 
         $this->assertSame(0, FeePayment::count());
+    }
+
+    public function test_a_cash_intent_needs_no_reference_to_be_confirmed(): void
+    {
+        // Cash has no transaction to quote (QA A-5/A-6), so asking for one would block every cash payment.
+        $this->start()->assertRedirect();
+        $intent = FeePaymentIntent::sole();
+
+        $this->actingAsRole('super-admin');
+        $this->post("/fees/intents/{$intent->id}/confirm")->assertSessionHas('status');
+
+        $this->assertSame(1, FeePayment::count());
     }
 
     public function test_a_matching_intent_with_a_reference_is_confirmed(): void

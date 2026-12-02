@@ -58,4 +58,5 @@ Route::middleware(['auth', 'role:parent|student'])->prefix('portal')->name('port
 
     // Uploaded documents for one child (birth certificate, transfer certificate, ...)
     Route::get('children/{student}/documents', [PortalDocumentController::class, 'index'])->name('children.documents');
+    Route::get('children/{student}/documents/{document}/file', [PortalDocumentController::class, 'file'])->name('children.documents.file');
 });

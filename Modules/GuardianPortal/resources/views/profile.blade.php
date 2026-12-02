@@ -1,8 +1,11 @@
 @extends('guardianportal::layouts.portal')
+
 @section('title', __('ui.my_profile'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.my_profile') }}</h1></div>
+    <x-gp::page-header :title="__('ui.my_profile')"/>
 
-@include('partials.profile-form')
+    <div style="max-width:720px">
+        @include('partials.profile-form')
+    </div>
 @endsection

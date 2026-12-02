@@ -3,36 +3,28 @@
 @section('title', __('ui.student_documents'))
 
 @section('content')
-    <div class="page-head">
-        <h1>{{ __('ui.student_documents') }}</h1>
-        <a href="{{ route('portal.children.show', $student->id) }}" class="btn btn-ghost">&larr; {{ $student->full_name }}</a>
-    </div>
+    <x-gp::page-header :title="__('ui.student_documents')" :subtitle="$student->full_name"
+                       :back="route('portal.children.show', $student->id)" :back-label="$student->full_name"/>
 
-    <div class="card">
-        @if($documents->isEmpty())
-            <div class="empty">{{ __('ui.no_documents_yet') }}</div>
-        @else
-            <div class="overflow-x-auto">
-            <table>
-                <thead>
-                    <tr>
-                        <th>{{ __('ui.name') }}</th>
-                        <th>{{ __('ui.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($documents as $doc)
-                        <tr>
-                            <td>{{ optional($doc->type)->name ?? $doc->title }}</td>
-                            <td>
-                                <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-ghost">{{ __('ui.view') }}</a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            </div>
-            {{ $documents->links() }}
-        @endif
-    </div>
+    @if($documents->isEmpty())
+        <x-gp::card>
+            <x-gp::empty-state icon="folder-open" :text="__('ui.no_documents_yet')"/>
+        </x-gp::card>
+    @else
+        <x-gp::table>
+            <x-slot:head>
+                <th>{{ __('ui.name') }}</th>
+                <th><span class="sr-only">{{ __('ui.actions') }}</span></th>
+            </x-slot:head>
+            @foreach($documents as $doc)
+                <tr>
+                    <td data-primary><i class="fa-solid fa-file-lines muted" aria-hidden="true" style="margin-inline-end:.5rem"></i>{{ optional($doc->type)->name ?? $doc->title }}</td>
+                    <td class="cell-actions" data-label="">
+                        <x-gp::button variant="ghost" size="sm" :href="route('portal.children.documents.file', [$student->id, $doc->id])" target="_blank" rel="noopener" icon="up-right-from-square">{{ __('ui.view') }}</x-gp::button>
+                    </td>
+                </tr>
+            @endforeach
+        </x-gp::table>
+        <x-gp::pagination :paginator="$documents"/>
+    @endif
 @endsection

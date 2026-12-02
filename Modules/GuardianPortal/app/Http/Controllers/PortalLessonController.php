@@ -23,7 +23,8 @@ class PortalLessonController extends Controller
                 ->with(['subject', 'teacher', 'topics'])
                 ->orderByDesc('lesson_date')
                 ->orderByDesc('id')
-                ->get()
+                ->paginate(10)
+                ->withQueryString()
             : collect();
 
         return view('guardianportal::lessons', compact('student', 'lessons'));

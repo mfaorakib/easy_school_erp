@@ -3,6 +3,7 @@
 namespace Modules\GuardianPortal\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\PrivateFile;
 use Illuminate\Http\Request;
 use Modules\GuardianPortal\Services\GuardianPortalService;
 
@@ -25,5 +26,18 @@ class PortalDocumentController extends Controller
         $documents = $student->documents()->with('type')->latest()->paginate(20);
 
         return view('guardianportal::documents', compact('student', 'documents'));
+    }
+
+    /**
+     * Streams one document of the child (QA item D-1: the files sit on the private disk).
+     * Only the child's own guardian, or the student themself, gets past assertOwnsChild();
+     * a document id that belongs to another child is a 404.
+     */
+    public function file(Request $request)
+    {
+        $student = $this->portal->assertOwnsChild($request->user(), (int) $request->route('student'));
+        $document = $student->documents()->findOrFail((int) $request->route('document'));
+
+        return PrivateFile::response($document->file_path, $document->downloadName());
     }
 }

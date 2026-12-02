@@ -11,7 +11,9 @@ use Modules\Fees\Models\FeePayment;
 use Modules\Fees\Models\FeePaymentIntent;
 use Modules\Fees\Services\FeePaymentIntentService;
 use Modules\Fees\Services\FeeService;
+use Modules\Fees\Support\PaymentChannel;
 use Modules\GuardianPortal\Services\GuardianPortalService;
+use Modules\GuardianPortal\Services\PortalOverviewService;
 use Modules\Settings\Models\PaymentMethod;
 
 /**
@@ -28,6 +30,7 @@ class PortalPaymentController extends Controller
         private readonly GuardianPortalService $portal,
         private readonly FeePaymentIntentService $intents,
         private readonly FeeService $fees,
+        private readonly PortalOverviewService $overview,
     ) {}
 
     public function start(Request $request)
@@ -84,33 +87,53 @@ class PortalPaymentController extends Controller
         return redirect()->route('portal.dashboard')->with('error', $result['message'] ?? 'Payment was not completed.');
     }
 
-    public function manualForm(string $token)
+    public function manualForm(string $token, Request $request)
     {
         $intent = FeePaymentIntent::with(['assignment.master.type', 'method'])->where('token', $token)->firstOrFail();
+        $this->ownIntentOrFail($intent, $request);
 
-        return view('guardianportal::pay-manual', compact('intent'));
+        $needsReference = PaymentChannel::needsReference($intent->method?->name);
+
+        return view('guardianportal::pay-manual', compact('intent', 'needsReference'));
     }
 
     public function manualSubmit(string $token, Request $request)
     {
+        $intent = FeePaymentIntent::with('method')->where('token', $token)->firstOrFail();
+        $this->ownIntentOrFail($intent, $request);
+
+        // Cash is handed over at the school office: there is no transaction reference to type.
+        // Every other method (bank, bKash, cheque ...) must leave one.
+        $needsReference = PaymentChannel::needsReference($intent->method?->name);
         $data = $request->validate([
-            'reference' => ['required', 'string', 'max:100'],
+            'reference' => [$needsReference ? 'required' : 'nullable', 'string', 'max:100'],
         ]);
 
-        $intent = FeePaymentIntent::where('token', $token)->firstOrFail();
         abort_unless($intent->isPending(), 422, 'This payment has already been processed.');
 
-        $intent->update(['gateway_reference' => $data['reference']]);
+        $intent->update(['gateway_reference' => $needsReference ? $data['reference'] : null]);
 
         return redirect()->route('portal.dashboard')
-            ->with('status', 'Thanks! We have received your reference and will confirm your payment shortly.');
+            ->with('status', $needsReference
+                ? 'Thanks! We have received your reference and will confirm your payment shortly.'
+                : 'Thanks! Please pay the amount at the school office; we will confirm it once received.');
+    }
+
+    /** The payment link carries a secret token, but it must still belong to one of the signed-in guardian's children. */
+    private function ownIntentOrFail(FeePaymentIntent $intent, Request $request): void
+    {
+        $ownChildIds = $this->portal->children($request->user())->pluck('id');
+        abort_unless($ownChildIds->contains($intent->assignment?->student_id), 403);
     }
 
     public function history(Request $request)
     {
-        $payments = $this->portal->paymentHistory($request->user());
+        $payments = $this->overview->paginate($this->portal->paymentHistory($request->user()), 15, $request);
 
-        return view('guardianportal::payments', compact('payments'));
+        // Lets the page link straight to the child whose fees to pay.
+        $activeChild = $this->overview->activeChild($this->portal->children($request->user()), $request);
+
+        return view('guardianportal::payments', compact('payments', 'activeChild'));
     }
 
     public function receipt(FeePayment $payment, Request $request)
