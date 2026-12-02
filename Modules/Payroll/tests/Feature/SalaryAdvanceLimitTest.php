@@ -83,6 +83,43 @@ class SalaryAdvanceLimitTest extends TestCase
         $this->request(5000)->assertSessionHasNoErrors();
     }
 
+    /** QA P-3: three pending requests that were each under the limit added up to more than it. */
+    public function test_requests_still_waiting_for_an_answer_count_towards_the_limit(): void
+    {
+        $this->request(8000)->assertSessionHasNoErrors();
+        $this->request(8000)->assertSessionHasNoErrors();
+        $this->request(8000)->assertSessionHasErrors('amount');
+        $this->request(4000)->assertSessionHasNoErrors();
+
+        $this->assertSame(3, SalaryAdvance::count());
+        $this->assertEquals(20000, SalaryAdvance::sum('amount'));
+    }
+
+    public function test_a_rejected_request_no_longer_counts(): void
+    {
+        $this->request(15000)->assertSessionHasNoErrors();
+        SalaryAdvance::first()->update(['status' => SalaryAdvance::STATUS_REJECTED]);
+
+        $this->request(15000)->assertSessionHasNoErrors();
+    }
+
+    public function test_pending_requests_do_not_block_approving_one_of_them(): void
+    {
+        $first = SalaryAdvance::create([
+            'staff_id' => $this->staff->id, 'amount' => 12000, 'status' => SalaryAdvance::STATUS_PENDING,
+            'recovered_amount' => 0, 'requested_at' => now()->toDateString(),
+        ]);
+        SalaryAdvance::create([
+            'staff_id' => $this->staff->id, 'amount' => 8000, 'status' => SalaryAdvance::STATUS_PENDING,
+            'recovered_amount' => 0, 'requested_at' => now()->toDateString(),
+        ]);
+
+        $this->actingAsRole('super-admin');
+        $this->post("/payroll/advances/{$first->id}/review", ['status' => 'approved'])->assertSessionHasNoErrors();
+
+        $this->assertSame(SalaryAdvance::STATUS_APPROVED, $first->fresh()->status);
+    }
+
     public function test_an_oversized_request_cannot_be_approved_either(): void
     {
         $advance = SalaryAdvance::create([

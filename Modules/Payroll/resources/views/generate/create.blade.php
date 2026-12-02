@@ -2,26 +2,21 @@
 @section('title', __('ui.generate_payroll'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.generate_payroll') }}</h1>
-    <a href="{{ route('payroll.staff.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="__('ui.generate_payroll')" :back="route('payroll.staff.index')" />
 
-<div class="card">
-    <p>{{ $assignedCount }} {{ __('ui.staff') }} have an assigned salary template.</p>
+<x-ui.detail :items="[
+    __('a3.staff_with_template') => $assignedCount,
+    __('a3.staff_without_template') => $withoutTemplate,
+]" />
 
-    <form method="POST" action="{{ route('payroll.generate.store') }}">
-        @csrf
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.period') }}</label>
-                <input type="month" name="period" value="{{ $period }}" required>
-                @error('period')<div class="badge">{{ $message }}</div>@enderror
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.generate_payroll') }}</button>
-            </div>
-        </div>
-    </form>
-
-    <p>Generates a payslip for each staff member with a template. Already-generated months are skipped.</p>
-</div>
+<x-form :action="route('payroll.generate.store')" :submit="__('ui.generate_payroll')" :cancel="route('payroll.payslips.index')">
+    <x-form.input name="period" type="month" :label="__('ui.period')" required col="4" :value="$period"
+                  min="2000-01" :max="now()->format('Y-m')" />
+    @if($withoutTemplateButPaid > 0)
+        <x-form.checkbox name="include_untemplated" col="8" :checked="false"
+                         :label="__('a3.include_untemplated', ['n' => $withoutTemplateButPaid])"
+                         :hint="__('a3.include_untemplated_hint')" />
+    @endif
+    <p class="es-hint" style="grid-column:1/-1;margin:0">{{ __('a3.generate_help') }}</p>
+</x-form>
 @endsection

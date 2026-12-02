@@ -74,7 +74,7 @@ class SalaryTemplateValidationTest extends TestCase
         $template = $this->template();
 
         $this->post("/payroll/templates/{$template->id}/components", [
-            'name' => 'Bonus', 'type' => 'earning', 'calc_type' => 'fixed', 'value' => 99999999999,
+            'component_name' => 'Bonus', 'type' => 'earning', 'calc_type' => 'fixed', 'value' => 99999999999,
         ])->assertSessionHasErrors('value');
 
         $this->assertSame(0, $template->components()->count());
@@ -85,7 +85,7 @@ class SalaryTemplateValidationTest extends TestCase
         $template = $this->template();
 
         $this->post("/payroll/templates/{$template->id}/components", [
-            'name' => 'House rent', 'type' => 'earning', 'calc_type' => 'percent', 'value' => 150,
+            'component_name' => 'House rent', 'type' => 'earning', 'calc_type' => 'percent', 'value' => 150,
         ])->assertSessionHasErrors('value');
 
         $this->assertSame(0, $template->components()->count());
@@ -96,10 +96,10 @@ class SalaryTemplateValidationTest extends TestCase
         $template = $this->template();
 
         $this->post("/payroll/templates/{$template->id}/components", [
-            'name' => 'House rent', 'type' => 'earning', 'calc_type' => 'percent', 'value' => 40,
+            'component_name' => 'House rent', 'type' => 'earning', 'calc_type' => 'percent', 'value' => 40,
         ])->assertSessionHasNoErrors();
         $this->post("/payroll/templates/{$template->id}/components", [
-            'name' => 'Medical', 'type' => 'earning', 'calc_type' => 'fixed', 'value' => 5000,
+            'component_name' => 'Medical', 'type' => 'earning', 'calc_type' => 'fixed', 'value' => 5000,
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(2, $template->components()->count());

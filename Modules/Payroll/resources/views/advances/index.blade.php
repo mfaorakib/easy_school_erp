@@ -2,70 +2,57 @@
 @section('title', __('ui.salary_advances'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.salary_advances') }}</h1></div>
+<x-ui.page-head :title="__('ui.salary_advances')" />
 
-<div class="card">
-    <h3 style="margin-top:0">{{ __('ui.approvals') }}</h3>
-    @if($pending->isEmpty())
-        <div class="empty">{{ __('ui.no_advances') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>{{ __('ui.staff') }}</th>
-                <th>{{ __('ui.amount') }}</th>
-                <th>{{ __('ui.reason') }}</th>
-                <th>{{ __('ui.actions') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($pending as $a)
-            <tr>
-                <td><strong>{{ optional($a->staff)->displayName() }}</strong></td>
-                <td>{{ number_format($a->amount, 2) }}</td>
-                <td>{{ \Illuminate\Support\Str::limit($a->reason, 60) }}</td>
-                <td class="actions">
-                    <form method="POST" action="{{ route('payroll.advances.review', $a) }}" style="display:inline">
-                        @csrf
-                        <input type="hidden" name="status" value="approved">
-                        <button class="btn btn-sm" type="submit" onclick="return confirm('Approve this advance? It will post immediately as an expense and be recovered from a future payslip.')">{{ __('ui.approve') }}</button>
-                    </form>
-                    <form method="POST" action="{{ route('payroll.advances.review', $a) }}" style="display:inline">
-                        @csrf
-                        <input type="hidden" name="status" value="rejected">
-                        <input type="text" name="review_note" maxlength="255" placeholder="note">
-                        <button class="btn btn-sm btn-danger" type="submit">{{ __('ui.reject') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$advances" search trash>
+    <x-slot:filters>
+        <x-form.select name="status" :value="$status" :placeholder="__('ui.status')"
+                       :options="['pending' => __('a3.status_pending'), 'approved' => __('a3.status_approved'), 'rejected' => __('a3.status_rejected')]" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.staff') }}</th>
+        <th class="col-num">{{ __('ui.amount') }}</th>
+        <th>{{ __('ui.reason') }}</th>
+        <th class="col-num">{{ __('ui.recovered') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    <h3 style="margin-top:0">{{ __('ui.history') }}</h3>
-    @if($history->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.staff') }}</th><th>{{ __('ui.amount') }}</th><th>{{ __('ui.recovered') }}</th><th>{{ __('ui.status') }}</th></tr></thead>
-        <tbody>
-        @foreach($history as $a)
-            <tr>
-                <td>{{ optional($a->staff)->displayName() }}</td>
-                <td>{{ number_format($a->amount, 2) }}</td>
-                <td>{{ number_format($a->recovered_amount, 2) }}</td>
-                <td><span class="badge">{{ ucfirst($a->status) }}</span></td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+    @foreach($advances as $a)
+        <x-ui.tr :loop="$loop" :row="$a">
+            <td>
+                <div class="ui-cell-title">{{ $a->staff?->displayName() ?? '—' }}</div>
+                <div class="ui-cell-sub">{{ $a->requested_at?->format('d M Y') }}</div>
+            </td>
+            <td class="col-num">{{ number_format($a->amount, 2) }}</td>
+            <td>{{ \Illuminate\Support\Str::limit($a->reason, 60) ?: '—' }}</td>
+            <td class="col-num">{{ number_format($a->recovered_amount, 2) }}</td>
+            <td><x-ui.badge :status="$a->status" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('payroll.advances.show', $a)" view-can="payroll.view"
+                    :edit="route('payroll.advances.edit', $a)" edit-can="payroll.edit"
+                    :delete="route('payroll.advances.destroy', $a)" delete-can="payroll.delete"
+                    :restore="route('payroll.advances.restore', $a->id)"
+                    :force="route('payroll.advances.force', $a->id)"
+                    :trashed="$a->trashed()" :name="($a->staff?->displayName() ?? '').' — '.number_format($a->amount, 2)">
+                    @if($a->status === 'pending' && ! $a->trashed())
+                        @can('payroll.edit')
+                            <form method="POST" action="{{ route('payroll.advances.review', $a) }}" data-confirm="{{ __('a3.confirm_approve_advance') }}" data-confirm-tone="neutral" data-confirm-ok="{{ __('ui.approve') }}">
+                                @csrf
+                                <input type="hidden" name="status" value="approved">
+                                <button type="submit" class="ui-act is-extra" title="{{ __('ui.approve') }}" aria-label="{{ __('ui.approve') }}"><i class="fa-solid fa-check" aria-hidden="true"></i><span>{{ __('ui.approve') }}</span></button>
+                            </form>
+                            <form method="POST" action="{{ route('payroll.advances.review', $a) }}" data-confirm="{{ __('a3.confirm_reject_advance') }}" data-confirm-ok="{{ __('ui.reject') }}">
+                                @csrf
+                                <input type="hidden" name="status" value="rejected">
+                                <button type="submit" class="ui-act is-extra" title="{{ __('ui.reject') }}" aria-label="{{ __('ui.reject') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>{{ __('ui.reject') }}</span></button>
+                            </form>
+                        @endcan
+                    @endif
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

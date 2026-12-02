@@ -1,90 +1,65 @@
 @extends('layouts.admin')
-@section('title', 'Salary Templates')
+@section('title', __('ui.salary_templates'))
 
 @section('content')
-<div class="page-head"><h1>{{ $template->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.salary_templates') }}</h1>
-    <a href="{{ route('payroll.templates.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="($template->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.salary_templates')" :back="route('payroll.templates.index')" />
 
-<div class="card form-full">
-    <form method="POST" action="{{ $template->exists ? route('payroll.templates.update', $template) : route('payroll.templates.store') }}">
-        @csrf @if($template->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>{{ __('ui.name') }} *</label><input name="name" type="text" maxlength="150" value="{{ old('name', $template->name) }}" required></div>
-            <div><label>{{ __('ui.basic_salary') }} *</label><input name="basic_salary" type="number" step="0.01" value="{{ old('basic_salary', $template->basic_salary ?? 0) }}" required></div>
-            <div style="align-self:end"><label><input type="checkbox" name="is_active" value="1" {{ old('is_active', $template->exists ? $template->is_active : true) ? 'checked' : '' }}> Active</label></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $template->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-form :action="$template->exists ? route('payroll.templates.update', $template) : route('payroll.templates.store')"
+        :method="$template->exists ? 'PUT' : 'POST'" :model="$template" :cancel="route('payroll.templates.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="6" />
+    <x-form.input name="basic_salary" :label="__('ui.basic_salary')" type="number" step="0.01" min="0.01" max="9999999.99" required col="3"
+                  :value="$template->exists ? $template->basic_salary : null" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" col="3" :checked="$template->exists ? $template->is_active : true" />
+</x-form>
 
 @if($template->exists)
-<div class="card">
-    <div class="page-head"><h1>{{ __('ui.component') }}s</h1></div>
-
-    <div class="actions" style="margin-bottom:1rem">
-        <span class="badge">{{ __('ui.basic_salary') }}: {{ number_format($totals['basic'], 2) }}</span>
-        <span class="badge">{{ __('ui.earnings') }}: {{ number_format($totals['earnings'], 2) }}</span>
-        <span class="badge">{{ __('ui.deductions') }}: {{ number_format($totals['deductions'], 2) }}</span>
-        <span class="badge">{{ __('ui.gross') }}: {{ number_format($totals['gross'], 2) }}</span>
-        <span class="badge">{{ __('ui.net_pay') }}: {{ number_format($totals['net'], 2) }}</span>
+    <div class="card">
+        <h2 style="margin:0 0 .75rem">{{ __('a3.components') }}</h2>
+        <x-ui.detail :items="[
+            __('ui.basic_salary') => number_format($totals['basic'], 2),
+            __('ui.earnings') => number_format($totals['earnings'], 2),
+            __('ui.deductions') => number_format($totals['deductions'], 2),
+            __('ui.gross') => number_format($totals['gross'], 2),
+            __('ui.net_pay') => number_format($totals['net'], 2),
+        ]" />
     </div>
 
-    @if($template->components->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr>
+    <x-ui.table :title="__('a3.components')">
+        <x-slot:head>
             <th>{{ __('ui.name') }}</th>
-            <th>Type</th>
-            <th>Calc</th>
-            <th>Value</th>
-            <th>Resolved</th>
-            <th>{{ __('ui.actions') }}</th>
-        </tr></thead>
-        <tbody>
+            <th>{{ __('a3.type') }}</th>
+            <th>{{ __('a3.calc') }}</th>
+            <th class="col-num">{{ __('a3.value') }}</th>
+            <th class="col-num">{{ __('a3.resolved') }}</th>
+            <th class="col-actions">{{ __('ui.actions') }}</th>
+        </x-slot:head>
         @foreach($template->components as $c)
-            <tr>
-                <td>{{ $c->name }}</td>
-                <td><span class="badge">{{ $c->type === 'earning' ? __('ui.earning') : __('ui.deduction') }}</span></td>
+            <x-ui.tr :loop="$loop" :row="$c">
+                <td><div class="ui-cell-title">{{ $c->name }}</div></td>
+                <td><x-ui.badge :tone="$c->type === 'earning' ? 'success' : 'warning'" :label="$c->type === 'earning' ? __('ui.earning') : __('ui.deduction')" /></td>
                 <td>{{ $c->calc_type === 'percent' ? __('ui.percent') : __('ui.fixed') }}</td>
-                <td>{{ $c->calc_type === 'percent' ? $c->value.'%' : number_format($c->value, 2) }}</td>
-                <td>{{ number_format($c->resolve($template->basic_salary), 2) }}</td>
-                <td>
-                    <form method="POST" action="{{ route('payroll.templates.components.remove', $c) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
+                <td class="col-num">{{ $c->calc_type === 'percent' ? $c->value.'%' : number_format($c->value, 2) }}</td>
+                <td class="col-num">{{ number_format($c->resolve($template->basic_salary), 2) }}</td>
+                <td class="ui-actions-cell">
+                    <x-ui.row-actions :delete="route('payroll.templates.components.remove', $c)" delete-can="payroll.edit" :name="$c->name" />
                 </td>
-            </tr>
+            </x-ui.tr>
         @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
+    </x-ui.table>
 
-    <div style="margin-top:1.25rem">
-        <h3>{{ __('ui.add_component') }}</h3>
-        <form method="POST" action="{{ route('payroll.templates.components.add', $template) }}">
-            @csrf
-            <div class="grid">
-                <div><label>{{ __('ui.name') }}</label><input name="name" type="text" maxlength="150" required></div>
-                <div><label>Type</label>
-                    <select name="type">
-                        <option value="earning">{{ __('ui.earning') }}</option>
-                        <option value="deduction">{{ __('ui.deduction') }}</option>
-                    </select>
-                </div>
-                <div><label>Calc</label>
-                    <select name="calc_type">
-                        <option value="fixed">{{ __('ui.fixed') }}</option>
-                        <option value="percent">{{ __('ui.percent') }}</option>
-                    </select>
-                </div>
-                <div><label>Value</label><input name="value" type="number" step="0.01" required></div>
-                <div style="align-self:end"><button class="btn btn-sm" type="submit">{{ __('ui.add_component') }}</button></div>
-            </div>
-        </form>
-    </div>
-</div>
+    @can('payroll.edit')
+        <h2 style="margin:1.25rem 0 .25rem">{{ __('ui.add_component') }}</h2>
+        <x-form :action="route('payroll.templates.components.add', $template)" :submit="__('ui.add_component')">
+            {{-- Its own field names (component_name): the template form above has a `name` too, and a
+                 rejected component must not refill the template's name when the page comes back. --}}
+            <x-form.input name="component_name" :label="__('ui.name')" required maxlength="150" col="4" />
+            <x-form.select name="type" :label="__('a3.type')" :blank="false" required col="2"
+                           :options="['earning' => __('ui.earning'), 'deduction' => __('ui.deduction')]" />
+            <x-form.select name="calc_type" :label="__('a3.calc')" :blank="false" required col="3"
+                           :options="['fixed' => __('ui.fixed'), 'percent' => __('ui.percent')]" />
+            <x-form.input name="value" :label="__('a3.value')" type="number" step="0.01" min="0.01" max="9999999.99" required col="3"
+                          :hint="__('a3.value_hint')" />
+        </x-form>
+    @endcan
 @endif
 @endsection

@@ -3,6 +3,7 @@
 namespace Modules\Payroll\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Services\AccountingService;
 use Modules\HumanResource\Models\Staff;
@@ -45,27 +46,48 @@ class SalaryAdvanceService
         return $basic > 0 ? $basic : null;
     }
 
-    /** @throws ValidationException when `$amount` plus what is already owed is over the staff member's limit. */
-    public function assertWithinLimit(int $staffId, float $amount): void
+    /**
+     * What a staff member is already on the hook for when asking for more: money
+     * still owed on approved advances, and — at request time — the requests that
+     * are still waiting for an answer. Counting those too is what stops three
+     * pending requests that are each under the limit from adding up to more than
+     * it (QA P-3); at approval time only what has really been paid out counts.
+     */
+    public function committedFor(int $staffId, bool $countPending = false, ?int $exceptId = null): float
+    {
+        $owed = $this->outstandingFor($staffId);
+
+        if ($countPending) {
+            $owed += (float) SalaryAdvance::pending()
+                ->where('staff_id', $staffId)
+                ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
+                ->sum('amount');
+        }
+
+        return round($owed, 2);
+    }
+
+    /** @throws ValidationException when `$amount` plus what is already owed (and, if asked, already requested) is over the staff member's limit. */
+    public function assertWithinLimit(int $staffId, float $amount, bool $countPending = false, ?int $exceptId = null): void
     {
         $limit = $this->limitFor($staffId);
         if ($limit === null) {
             return;
         }
 
-        $owed = $this->outstandingFor($staffId);
+        $owed = $this->committedFor($staffId, $countPending, $exceptId);
 
         if (round($amount + $owed, 2) > round($limit, 2)) {
             throw ValidationException::withMessages([
-                'amount' => "An advance cannot be more than one month's net pay (".number_format($limit, 2).')'
-                    .($owed > 0 ? ', including the '.number_format($owed, 2).' still owed' : '').'.',
+                'amount' => __('a3.advance_over_limit', ['limit' => number_format($limit, 2)])
+                    .($owed > 0 ? ' '.__('a3.advance_including_owed', ['owed' => number_format($owed, 2)]) : ''),
             ]);
         }
     }
 
     public function request(int $staffId, float $amount, ?string $reason = null): SalaryAdvance
     {
-        $this->assertWithinLimit($staffId, $amount);
+        $this->assertWithinLimit($staffId, $amount, countPending: true);
 
         return SalaryAdvance::create([
             'staff_id' => $staffId,
@@ -104,6 +126,43 @@ class SalaryAdvanceService
         }
 
         return $advance;
+    }
+
+    /** Why this advance cannot be deleted, or null when it can. Money already taken back from payslips cannot be un-taken. */
+    public function deleteBlocker(SalaryAdvance $advance): ?string
+    {
+        if ($advance->status === SalaryAdvance::STATUS_APPROVED && (float) $advance->recovered_amount > 0) {
+            return __('a3.advance_recovered_locked');
+        }
+
+        return null;
+    }
+
+    /**
+     * Move an advance to the trash. An approved one was paid out and posted as an
+     * expense, so that expense goes to the trash with it — the books never show
+     * money for an advance that no longer exists.
+     */
+    public function trash(SalaryAdvance $advance): void
+    {
+        DB::transaction(function () use ($advance) {
+            if ($advance->status === SalaryAdvance::STATUS_APPROVED) {
+                $this->accounting->voidFromSource('salary_advance', $advance->id);
+            }
+            $advance->delete();
+        });
+    }
+
+    /** Bring a trashed advance back (and its expense, if it had been approved) — within the same limit as a new approval. */
+    public function restore(SalaryAdvance $advance): void
+    {
+        DB::transaction(function () use ($advance) {
+            if ($advance->status === SalaryAdvance::STATUS_APPROVED) {
+                $this->assertWithinLimit($advance->staff_id, (float) $advance->amount);
+                $this->accounting->reinstateFromSource('salary_advance', $advance->id);
+            }
+            $advance->restore();
+        });
     }
 
     /** Total still owed back to the school across all of this staff member's approved advances. */

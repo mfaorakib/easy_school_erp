@@ -3,6 +3,7 @@
 namespace Modules\Payroll\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Payroll\Support\ExtraPayHooks;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class PayrollServiceProvider extends ModuleServiceProvider
@@ -33,6 +34,15 @@ class PayrollServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Extra-duty pay: an attended exam duty / taken proxy class / recorded notebook check raises a pending
+        // payment, and a cancelled or deleted one takes it back (see ExtraPayHooks for the guards).
+        ExtraPayHooks::register();
+    }
 
     /**
      * Define module schedules.
