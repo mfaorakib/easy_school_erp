@@ -1,47 +1,45 @@
 @extends('layouts.admin')
-@section('title', 'Certificate Templates')
+@section('title', __('ui.certificate_templates'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.certificate_templates') }}</h1>
-    <a href="{{ route('documents.certificateTemplates.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
+<x-ui.page-head :title="__('ui.certificate_templates')">
+    <x-ui.btn-add :href="route('documents.certificateTemplates.create')" can="documents.templates.create" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($templates->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr>
-            <th>{{ __('ui.name') }}</th>
-            <th>{{ __('ui.heading') }}</th>
-            <th>{{ __('ui.holder_type') }}</th>
-            <th>{{ __('ui.orientation') }}</th>
-            <th>{{ __('ui.status') }}</th>
-            <th>{{ __('ui.actions') }}</th>
-        </tr></thead>
-        <tbody>
-        @foreach($templates as $t)
-            <tr>
-                <td><strong>{{ $t->name }}</strong></td>
-                <td>{{ $t->heading ?: '—' }}</td>
-                <td>
-                    <span class="badge">
-                        @if($t->holder_type === 'student'){{ __('ui.students') }}
-                        @elseif($t->holder_type === 'staff'){{ __('ui.staff') }}
-                        @else{{ __('ui.general') }}@endif
-                    </span>
-                </td>
-                <td>{{ $t->orientation === 'landscape' ? __('ui.landscape') : __('ui.portrait') }}</td>
-                <td>{{ $t->is_active ? 'Active' : 'Inactive' }}</td>
-                <td class="actions">
-                    <a href="{{ route('documents.certificateTemplates.edit', $t) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('documents.certificateTemplates.destroy', $t) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$templates" search trash selectable
+            :bulk="route('documents.certificateTemplates.bulk')" bulk-can="documents.templates.delete">
+    <x-slot:filters>
+        <x-form.select name="holder_type" :value="request('holder_type')" :placeholder="__('a9.all_holder_types')"
+                       :options="['student' => __('ui.students'), 'staff' => __('ui.staff'), 'general' => __('ui.general')]" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.heading') }}</th>
+        <th>{{ __('ui.holder_type') }}</th>
+        <th>{{ __('ui.orientation') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($templates as $t)
+        <x-ui.tr :loop="$loop" :row="$t">
+            <td><div class="ui-cell-title">{{ $t->name }}</div></td>
+            <td>{{ $t->heading ?: '—' }}</td>
+            <td>
+                <x-ui.badge tone="info" :label="match($t->holder_type) { 'student' => __('ui.students'), 'staff' => __('ui.staff'), default => __('ui.general') }" />
+            </td>
+            <td>{{ $t->orientation === 'landscape' ? __('ui.landscape') : __('ui.portrait') }}</td>
+            <td><x-ui.badge :status="$t->is_active ? 'active' : 'inactive'" :label="$t->is_active ? __('ui.active') : __('ui.inactive')" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('documents.certificateTemplates.show', $t)" view-can="documents.templates.view"
+                    :edit="route('documents.certificateTemplates.edit', $t)" edit-can="documents.templates.edit"
+                    :delete="route('documents.certificateTemplates.destroy', $t)" delete-can="documents.templates.delete"
+                    :restore="route('documents.certificateTemplates.restore', $t->id)"
+                    :force="route('documents.certificateTemplates.force', $t->id)"
+                    :trashed="$t->trashed()" :name="$t->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

@@ -16,13 +16,17 @@
         @font-face{font-family:'Kalpurush';src:url('{{ asset('fonts/kalpurush.ttf') }}') format('truetype');font-display:block}
         *{box-sizing:border-box}
         body{margin:0;background:#e5e7eb;font-family:'Kalpurush','Segoe UI',system-ui,'Noto Sans Bengali','Noto Sans Arabic',sans-serif;color:#0f172a}
-        .toolbar{position:sticky;top:0;z-index:10;background:#111827;color:#fff;display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.7rem 1.2rem}
+        .toolbar{position:sticky;top:0;z-index:10;background:#111827;color:#fff;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.7rem 1.2rem}
         .toolbar h1{font-size:1rem;margin:0;font-weight:600}
-        .toolbar .actions{display:flex;gap:.5rem}
+        .toolbar .actions{display:flex;flex-wrap:wrap;gap:.5rem}
+        @media (max-width:520px){ .toolbar{padding:.6rem 16px} .toolbar .actions{width:100%} .toolbar .actions .btn{flex:1;justify-content:center;min-height:44px} }
         .btn{border:0;border-radius:8px;padding:.5rem 1rem;font-size:.9rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
         .btn-print{background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff}
+        .btn-pdf{background:#047857;color:#fff}
         .btn-back{background:#374151;color:#fff}
         .sheet{max-width:1100px;margin:24px auto;padding:0 16px}
+        /* On a phone the fixed-size card/certificate scrolls inside the sheet, not the whole page. (screen only: mPDF must not clip across page breaks) */
+        @media screen{ .sheet{overflow-x:auto} }
         @yield('print-styles')
         @media print{
             body{background:#fff}
@@ -35,8 +39,10 @@
     <div class="toolbar">
         <h1>{{ $title ?? 'Print' }}</h1>
         <div class="actions">
-            @if(!empty($backUrl))<a href="{{ $backUrl }}" class="btn btn-back">← Back</a>@endif
-            <button onclick="window.print()" class="btn btn-print"><i class="fa-solid fa-print" aria-hidden="true"></i> Print</button>
+            @if(!empty($backUrl))<a href="{{ $backUrl }}" class="btn btn-back">← {{ __('p4.back') }}</a>@endif
+            {{-- Both ways out, on the page that was just generated and on a replay of the history: print it, or take it as a PDF file. --}}
+            @if(!empty($pdfUrl))<a href="{{ $pdfUrl }}" download class="btn btn-pdf"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> {{ __('ui.download_pdf') }}</a>@endif
+            <button onclick="window.print()" class="btn btn-print"><i class="fa-solid fa-print" aria-hidden="true"></i> {{ __('ui.print') }}</button>
         </div>
     </div>
     <div class="sheet">

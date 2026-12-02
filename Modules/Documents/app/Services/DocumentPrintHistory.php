@@ -20,11 +20,13 @@ use Modules\Documents\Models\DocumentGenerationLog;
 class DocumentPrintHistory
 {
     /**
-     * The last time each holder had this document type printed.
+     * The last time each holder had this document type printed - with the given
+     * template when one is named (a pupil with a Bonafide certificate still has no
+     * Merit certificate), or with any template when it is not.
      *
      * @return Collection<int,DocumentGenerationLog> keyed by holder id
      */
-    public function lastPrintedFor(string $documentType, string $holderType, array $holderIds): Collection
+    public function lastPrintedFor(string $documentType, string $holderType, array $holderIds, ?int $templateId = null): Collection
     {
         if ($holderIds === []) {
             return collect();
@@ -36,6 +38,7 @@ class DocumentPrintHistory
         $logs = DocumentGenerationLog::query()
             ->where('document_type', $documentType)
             ->where('holder_type', $holderType)
+            ->when($templateId, fn ($q) => $q->where('template_id', $templateId))
             ->orderByDesc('generated_at')
             ->orderByDesc('id')
             ->get(['id', 'holder_ids', 'generated_at', 'generated_by', 'template_id']);
@@ -60,10 +63,31 @@ class DocumentPrintHistory
         return collect($found);
     }
 
-    /** Holder ids from the given list that have never had this document printed. */
-    public function neverPrinted(string $documentType, string $holderType, array $holderIds): array
+    /**
+     * Every holder id that has had this document type printed at least once.
+     * Used to narrow a paginated picker to "not printed yet" without loading
+     * the whole holder list first.
+     *
+     * @return list<int>
+     */
+    public function printedIds(string $documentType, string $holderType, ?int $templateId = null): array
     {
-        $printed = $this->lastPrintedFor($documentType, $holderType, $holderIds)->keys()->all();
+        return DocumentGenerationLog::query()
+            ->where('document_type', $documentType)
+            ->where('holder_type', $holderType)
+            ->when($templateId, fn ($q) => $q->where('template_id', $templateId))
+            ->pluck('holder_ids')
+            ->flatten()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /** Holder ids from the given list that have never had this document printed. */
+    public function neverPrinted(string $documentType, string $holderType, array $holderIds, ?int $templateId = null): array
+    {
+        $printed = $this->lastPrintedFor($documentType, $holderType, $holderIds, $templateId)->keys()->all();
 
         return array_values(array_diff($holderIds, $printed));
     }

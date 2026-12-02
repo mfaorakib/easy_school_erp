@@ -30,8 +30,9 @@ class DocumentGenerationLog extends Model
 
     public function template(): BelongsTo
     {
+        // withTrashed(): a history row must still name a template that has since been trashed.
         return $this->document_type === self::TYPE_ID_CARD
-            ? $this->belongsTo(IdCardTemplate::class, 'template_id')
-            : $this->belongsTo(CertificateTemplate::class, 'template_id');
+            ? $this->belongsTo(IdCardTemplate::class, 'template_id')->withTrashed()
+            : $this->belongsTo(CertificateTemplate::class, 'template_id')->withTrashed();
     }
 }
