@@ -1,15 +1,13 @@
 @extends('layouts.admin')
-@section('title', 'Content Types')
+@section('title', __('ui.content_types'))
 
 @section('content')
-<div class="page-head"><h1>{{ $type->exists ? __('ui.edit') : __('ui.add') }} — Content Types</h1>
-    <a href="{{ route('downloadcenter.types.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $type->exists ? route('downloadcenter.types.update', $type) : route('downloadcenter.types.store') }}">
-        @csrf @if($type->exists) @method('PUT') @endif
-        <label>{{ __('ui.name') }} *</label>
-        <input name="name" value="{{ old('name', $type->name) }}" required>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $type->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($type->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.content_types')" :back="route('downloadcenter.types.index')" />
+
+<x-form :action="$type->exists ? route('downloadcenter.types.update', $type) : route('downloadcenter.types.store')"
+        :method="$type->exists ? 'PUT' : 'POST'" :model="$type" :cancel="route('downloadcenter.types.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="8" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :hint="__('a9.type_active_hint')"
+                     :checked="$type->exists ? $type->is_active : true" col="4" />
+</x-form>
 @endsection

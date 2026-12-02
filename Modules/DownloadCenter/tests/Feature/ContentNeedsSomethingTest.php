@@ -18,7 +18,7 @@ class ContentNeedsSomethingTest extends TestCase
         parent::setUp();
         $this->seedCore();
         $this->actingAsRole('super-admin');
-        Storage::fake('public');
+        Storage::fake('local'); // uploads go to the private disk
     }
 
     public function test_an_entry_with_neither_file_nor_link_is_refused(): void
