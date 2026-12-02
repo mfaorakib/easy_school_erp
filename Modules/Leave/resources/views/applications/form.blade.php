@@ -1,42 +1,23 @@
 @extends('layouts.admin')
-@section('title', 'Apply Leave')
+@section('title', __('ui.leave_applications'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.apply_leave') }}</h1>
-    <a href="{{ route('leave.applications.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="$application->exists ? __('ui.edit').' — '.__('ui.leave_applications') : __('ui.apply_leave')" :back="route('leave.applications.index')" />
 
-<div class="card form-full">
-    <form method="POST" action="{{ route('leave.applications.store') }}">
-        @csrf
-        <div class="grid">
-            <div><label>Staff *</label>
-                <select name="staff_id" required>
-                    <option value="">—</option>
-                    @foreach($staff as $s)<option value="{{ $s->id }}" {{ old('staff_id') == $s->id ? 'selected' : '' }}>{{ $s->displayName() }}</option>@endforeach
-                </select>
-                @error('staff_id')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>{{ __('ui.leave_types') }} *</label>
-                <select name="leave_type_id" required>
-                    <option value="">—</option>
-                    @foreach($types as $t)<option value="{{ $t->id }}" {{ old('leave_type_id') == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>@endforeach
-                </select>
-                @error('leave_type_id')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>From *</label>
-                <input name="from_date" type="date" value="{{ old('from_date', date('Y-m-d')) }}" required>
-                @error('from_date')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>To *</label>
-                <input name="to_date" type="date" value="{{ old('to_date') }}" required>
-                @error('to_date')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div style="grid-column:1/-1"><label>{{ __('ui.reason') }}</label>
-                <textarea name="reason" rows="4" maxlength="500">{{ old('reason') }}</textarea>
-                @error('reason')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ __('ui.apply_leave') }}</button></div>
-    </form>
-</div>
+<x-form :action="$application->exists ? route('leave.applications.update', $application) : route('leave.applications.store')"
+        :method="$application->exists ? 'PUT' : 'POST'" :model="$application" :cancel="route('leave.applications.index')"
+        :submit="$application->exists ? __('ui.update') : __('ui.apply_leave')">
+    @if($application->exists)
+        <x-form.input name="staff_name" :label="__('ui.staff')" :value="optional($application->staff)->displayName()" disabled col="6" />
+    @else
+        <x-form.select name="staff_id" :label="__('ui.staff')" :options="$staff" :value="$staff->count() === 1 ? $staff->keys()->first() : null" required col="6" />
+    @endif
+    <x-form.select name="leave_type_id" :label="__('ui.leave_types')" :options="$types" required col="6" />
+    <x-form.input type="date" name="from_date" :label="__('ui.from_date')" required
+                  :value="old('from_date', optional($application->from_date)->format('Y-m-d') ?: date('Y-m-d'))"
+                  :min="$application->exists ? null : now()->subDays(\Modules\Leave\Services\LeaveService::MAX_BACKDATE_DAYS)->toDateString()" :max="now()->addYear()->toDateString()" col="6" />
+    <x-form.input type="date" name="to_date" :label="__('ui.to_date')" required
+                  :min="$application->exists ? null : now()->subDays(\Modules\Leave\Services\LeaveService::MAX_BACKDATE_DAYS)->toDateString()" :max="now()->addYear()->toDateString()" col="6" />
+    <x-form.textarea name="reason" :label="__('ui.reason')" maxlength="500" rows="4" />
+</x-form>
 @endsection

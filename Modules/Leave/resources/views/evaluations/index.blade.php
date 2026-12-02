@@ -1,34 +1,37 @@
 @extends('layouts.admin')
-@section('title', 'Evaluations')
+@section('title', __('ui.evaluations'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.evaluations') }}</h1>
-    <a href="{{ route('leave.evaluations.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
+<x-ui.page-head :title="__('ui.evaluations')">
+    <x-ui.btn-add :href="route('leave.evaluations.create')" can="leave.evaluation.manage" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($evaluations->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Staff</th><th>{{ __('ui.term') }}</th><th>Date</th><th>{{ __('ui.total_score') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($evaluations as $e)
-            <tr>
-                <td><strong>{{ optional($e->staff)->displayName() }}</strong></td>
-                <td>{{ $e->term ?: '—' }}</td>
-                <td>{{ $e->evaluation_date?->format('d M Y') }}</td>
-                <td><span class="badge">{{ number_format($e->total_score, 2) }}</span></td>
-                <td class="actions">
-                    <a href="{{ route('leave.evaluations.edit', $e) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('leave.evaluations.destroy', $e) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $evaluations->links() }}
-    @endif
-</div>
+<x-ui.table :paginator="$evaluations" :search="__('a2.search_evaluations')" trash selectable
+            :bulk="route('leave.evaluations.bulk')" bulk-can="leave.evaluation.manage">
+    <x-slot:head>
+        <th>{{ __('ui.staff') }}</th>
+        <th>{{ __('ui.term') }}</th>
+        <th>{{ __('ui.date') }}</th>
+        <th class="col-num">{{ __('ui.total_score') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($evaluations as $e)
+        <x-ui.tr :loop="$loop" :row="$e">
+            <td><div class="ui-cell-title">{{ optional($e->staff)->displayName() ?? '—' }}</div></td>
+            <td>{{ $e->term ?: '—' }}</td>
+            <td>{{ $e->evaluation_date?->format('d M Y') }}</td>
+            <td class="col-num"><x-ui.badge tone="info" :label="number_format($e->total_score, 2)" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('leave.evaluations.show', $e)" view-can="leave.evaluation.manage"
+                    :edit="route('leave.evaluations.edit', $e)" edit-can="leave.evaluation.manage"
+                    :delete="route('leave.evaluations.destroy', $e)" delete-can="leave.evaluation.manage"
+                    :restore="route('leave.evaluations.restore', $e->id)"
+                    :force="route('leave.evaluations.force', $e->id)"
+                    :trashed="$e->trashed()" :name="optional($e->staff)->displayName()" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

@@ -1,51 +1,51 @@
 @extends('layouts.admin')
-@section('title', 'Leave Applications')
+@section('title', __('ui.leave_applications'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.leave_applications') }}</h1>
-    <a href="{{ route('leave.applications.create') }}" class="btn">+ {{ __('ui.apply_leave') }}</a></div>
+<x-ui.page-head :title="__('ui.leave_applications')">
+    <x-ui.btn-add :href="route('leave.applications.create')" :label="__('ui.apply_leave')" can="leave.apply" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($applications->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr>
-            <th>Staff</th>
-            <th>Type</th>
-            <th>{{ __('ui.from_to') }}</th>
-            <th>{{ __('ui.days') }}</th>
-            <th>{{ __('ui.status') }}</th>
-            <th>{{ __('ui.reason') }}</th>
-            <th>{{ __('ui.actions') }}</th>
-        </tr></thead>
-        <tbody>
-        @foreach($applications as $a)
-            <tr>
-                <td><strong>{{ optional($a->staff)->displayName() }}</strong></td>
-                <td>{{ optional($a->type)->name }}</td>
-                <td>{{ $a->from_date?->format('d M Y') }} — {{ $a->to_date?->format('d M Y') }}</td>
-                <td>{{ $a->days }}</td>
-                <td>
-                    @if($a->status === \Modules\Leave\Models\LeaveApplication::STATUS_PENDING)
-                        <span class="badge">{{ __('ui.pending') }}</span>
-                    @elseif($a->status === \Modules\Leave\Models\LeaveApplication::STATUS_APPROVED)
-                        <span class="badge">{{ __('ui.approved') }}</span>
-                    @else
-                        <span class="badge">Rejected</span>
-                    @endif
-                </td>
-                <td>{{ \Illuminate\Support\Str::limit($a->reason, 30) }}</td>
-                <td class="actions">
-                    <form method="POST" action="{{ route('leave.applications.destroy', $a) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $applications->links() }}
-    @endif
-</div>
+<x-ui.table :paginator="$applications" :search="$manager ? __('a2.search_leave') : true" :trash="$manager" :selectable="$manager"
+            :bulk="$manager ? route('leave.applications.bulk') : null" bulk-can="leave.approve">
+    <x-slot:filters>
+        <x-form.select name="status" :value="request('status')" :placeholder="__('a2.any_status')"
+                       :options="['pending' => __('ui.pending'), 'approved' => __('ui.approved'), 'rejected' => __('ui.rejected')]" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.staff') }}</th>
+        <th>{{ __('a2.type') }}</th>
+        <th>{{ __('ui.from_to') }}</th>
+        <th class="col-num">{{ __('ui.days') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th>{{ __('ui.reason') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($applications as $a)
+        @php
+            $own = $a->staff_id === $ownStaffId;
+            $pending = $a->isPending();
+            $canEdit = $pending && ($manager || $own);
+            $canDelete = $manager || ($own && $pending);
+        @endphp
+        <x-ui.tr :loop="$loop" :row="$a">
+            <td><div class="ui-cell-title">{{ optional($a->staff)->displayName() ?? '—' }}</div></td>
+            <td>{{ optional($a->type)->name ?? '—' }}</td>
+            <td>{{ $a->from_date?->format('d M Y') }} — {{ $a->to_date?->format('d M Y') }}</td>
+            <td class="col-num">{{ $a->days }}</td>
+            <td><x-ui.badge :status="$a->status" :label="__('a2.status_'.$a->status)" /></td>
+            <td>{{ \Illuminate\Support\Str::limit($a->reason, 40) ?: '—' }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('leave.applications.show', $a)" view-can="leave.view"
+                    :edit="$canEdit ? route('leave.applications.edit', $a) : null" edit-can="leave.apply"
+                    :delete="$canDelete ? route('leave.applications.destroy', $a) : null" delete-can="leave.apply"
+                    :restore="route('leave.applications.restore', $a->id)" restore-can="leave.approve"
+                    :force="route('leave.applications.force', $a->id)" force-can="leave.approve"
+                    :trashed="$a->trashed()" :name="optional($a->staff)->displayName()" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

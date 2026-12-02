@@ -2,55 +2,28 @@
 @section('title', __('ui.leave_balance'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.leave_balance') }}</h1></div>
+<x-ui.page-head :title="__('ui.leave_balance')" />
 
-<div class="card">
-    <form method="GET" action="{{ route('leave.balance') }}">
-        <div class="grid">
-            <div>
-                <label>Staff</label>
-                <select name="staff_id" onchange="this.form.submit()">
-                    <option value="">—</option>
-                    @foreach($staff as $s)
-                        <option value="{{ $s->id }}" {{ $staffId == $s->id ? 'selected' : '' }}>
-                            {{ $s->displayName() }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.view_all') }}</button>
-            </div>
-        </div>
-    </form>
-</div>
+<x-form method="GET" :action="route('leave.balance')" :submit="__('ui.view')">
+    <x-form.select name="staff_id" :label="__('ui.staff')" :options="$staff" :value="$staffId" :placeholder="__('a2.select_staff')" col="6" />
+</x-form>
 
-@if(is_null($sheet))
-    <div class="card"><div class="empty">Select a staff member.</div></div>
-@else
-<div class="card">
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>{{ __('ui.leave_types') }}</th>
-                <th>{{ __('ui.days_allowed') }}</th>
-                <th>{{ __('ui.used') }}</th>
-                <th>{{ __('ui.remaining') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($sheet as $row)
-            <tr>
-                <td><strong>{{ $row['type']->name }}</strong></td>
-                <td>{{ $row['allowed'] }}</td>
-                <td>{{ $row['used'] }}</td>
-                <td><span class="badge">{{ $row['remaining'] }}</span></td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-</div>
+@if(! is_null($sheet))
+<x-ui.table :title="$staffId ? ($staff[$staffId] ?? null) : null" :empty="__('ui.no_records')">
+    <x-slot:head>
+        <th>{{ __('ui.leave_types') }}</th>
+        <th class="col-num">{{ __('ui.days_allowed') }}</th>
+        <th class="col-num">{{ __('ui.used') }}</th>
+        <th class="col-num">{{ __('ui.remaining') }}</th>
+    </x-slot:head>
+    @foreach($sheet as $row)
+        <x-ui.tr :loop="$loop" :id="$row['type']->id" :trashed="false">
+            <td><div class="ui-cell-title">{{ $row['type']->name }}</div></td>
+            <td class="col-num">{{ $row['allowed'] }}</td>
+            <td class="col-num">{{ $row['used'] }}</td>
+            <td class="col-num"><x-ui.badge :tone="$row['remaining'] > 0 ? 'success' : 'danger'" :label="(string) $row['remaining']" /></td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endif
 @endsection
