@@ -72,7 +72,10 @@ class MenuRulesTest extends BuilderTestCase
     {
         $page = $this->page('About');
 
-        $this->add(['label' => 'About us', 'page_id' => $page->id, 'url' => '/ignored'])->assertRedirect();
+        // CMS-2: a page and a URL together used to be accepted, with one silently ignored.
+        $this->add(['label' => 'About us', 'page_id' => $page->id, 'url' => '/ignored'])
+            ->assertStatus(422)->assertJsonValidationErrors('url');
+        $this->add(['label' => 'About us', 'page_id' => $page->id])->assertRedirect();
 
         $item = CmsMenuItem::firstOrFail();
         $this->assertSame(url('/p/about'), $item->href());

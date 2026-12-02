@@ -46,7 +46,8 @@ class PageRulesTest extends BuilderTestCase
     {
         $this->post(route('builder.pages.store'), ['title' => 'আমাদের স্কুল'])->assertSessionHasNoErrors();
 
-        $this->assertSame('amader-skul', CmsPage::firstOrFail()->slug);
+        // CMS-1: the title's own letters stay (it used to be a lossy romanisation, "amader-skul").
+        $this->assertSame('আমাদের-স্কুল', CmsPage::firstOrFail()->slug);
     }
 
     public function test_a_title_over_200_characters_is_refused_not_a_500(): void

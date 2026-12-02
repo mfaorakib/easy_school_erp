@@ -195,7 +195,8 @@ class SiteSettingsTest extends BuilderTestCase
     public function test_the_settings_form_offers_the_limits_the_rules_enforce(): void
     {
         $this->get(route('builder.settings.edit'))->assertOk()
-            ->assertSee('name="footer_text" rows="3" maxlength="255"', false)
+            ->assertSee('name="footer_text" rows="3"', false)
+            ->assertSee('maxlength="255"', false)
             ->assertSee('type="url"', false)
             ->assertSee('name="favicon"', false);
     }

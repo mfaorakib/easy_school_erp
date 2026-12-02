@@ -37,6 +37,7 @@ final class BlockData
         'richtext' => 100000,
         'image' => 2048,
         'url' => 2048,
+        'email' => 255,
     ];
 
     /** Section style settings that are a pick from a fixed list. */
@@ -164,6 +165,8 @@ final class BlockData
         }
 
         return match ($kind) {
+            // Printed into a mailto: link, so only a real address may stay.
+            'email' => filter_var(trim($value), FILTER_VALIDATE_EMAIL) ? trim($value) : '',
             'select' => in_array($value, self::optionKeys($field), true) ? $value : self::DROP,
             'richtext' => RichText::clean($value),
             default => $value,
@@ -314,6 +317,10 @@ final class BlockData
         }
 
         $rules = ['nullable', 'string', 'max:'.($field['max'] ?? self::DEFAULT_MAX[$kind] ?? 500)];
+
+        if ($kind === 'email') {
+            $rules[] = 'email';
+        }
 
         if ($kind === 'url') {
             $rules[] = match ($field['scheme'] ?? 'link') {

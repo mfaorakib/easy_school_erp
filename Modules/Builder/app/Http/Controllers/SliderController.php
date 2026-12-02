@@ -2,7 +2,10 @@
 
 namespace Modules\Builder\Http\Controllers;
 
+use App\Core\Concerns\ManagesTrash;
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -12,6 +15,8 @@ use Modules\Builder\Services\BuilderService;
 
 class SliderController extends Controller implements HasMiddleware
 {
+    use ManagesTrash;
+
     public static function middleware(): array
     {
         return [
@@ -19,11 +24,28 @@ class SliderController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index()
+    protected function trashModel(): string
     {
-        $sliders = Slider::orderBy('position')->orderBy('id')->get();
+        return Slider::class;
+    }
+
+    public function index(Request $request)
+    {
+        $sliders = $this->scopeTrash(Slider::query(), $request)
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['title', 'subtitle', 'link_url']))
+            ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($request->query('status') === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->orderBy('position')
+            ->orderBy('id')
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
 
         return view('builder::sliders.index', compact('sliders'));
+    }
+
+    public function show(Slider $slider)
+    {
+        return view('builder::sliders.show', compact('slider'));
     }
 
     public function create()
@@ -40,7 +62,7 @@ class SliderController extends Controller implements HasMiddleware
     {
         Slider::create($this->data($request));
 
-        return redirect()->route('builder.sliders.index')->with('status', 'Slider created.');
+        return redirect()->route('builder.sliders.index')->with('status', __('a10.slider_created'));
     }
 
     public function update(Request $request, Slider $slider)
@@ -55,7 +77,7 @@ class SliderController extends Controller implements HasMiddleware
             BuilderService::deleteMedia($oldImage);
         }
 
-        return redirect()->route('builder.sliders.index')->with('status', 'Slider updated.');
+        return redirect()->route('builder.sliders.index')->with('status', __('a10.slider_updated'));
     }
 
     public function destroy(Slider $slider)
@@ -63,7 +85,13 @@ class SliderController extends Controller implements HasMiddleware
         // Soft-deleted: the row (and so its image) can still be restored.
         $slider->delete();
 
-        return redirect()->route('builder.sliders.index')->with('status', 'Slider deleted.');
+        return redirect()->route('builder.sliders.index')->with('status', __('kit.trashed', ['name' => $this->trashName($slider)]));
+    }
+
+    /** The picture goes with the slide only when the slide is deleted for good. */
+    protected function beforeForceDelete(Model $model): void
+    {
+        BuilderService::deleteMedia($model->image_path);
     }
 
     private function data(Request $request, ?Slider $slider = null): array

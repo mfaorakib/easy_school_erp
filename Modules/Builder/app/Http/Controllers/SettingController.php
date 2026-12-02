@@ -94,6 +94,6 @@ class SettingController extends Controller implements HasMiddleware
             BuilderService::deleteMedia($oldFavicon);
         }
 
-        return redirect()->route('builder.settings.edit')->with('status', 'Settings saved.');
+        return redirect()->route('builder.settings.edit')->with('status', __('a10.settings_saved'));
     }
 }

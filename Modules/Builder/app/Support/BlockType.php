@@ -9,7 +9,7 @@ namespace Modules\Builder\Support;
  * holds a list of rows described by `subfields`. `group` buckets the type in the
  * "add section" picker.
  *
- * Field types: text · textarea · richtext · image · url · icon · number ·
+ * Field types: text · textarea · richtext · image · url · email · icon · number ·
  * select (with `options`) · toggle · repeater (with `subfields`).
  *
  * Optional per-field keys: `max` (character limit, else a default per field type)
@@ -273,7 +273,7 @@ class BlockType
                     ['key' => 'subheading', 'label' => 'Sub-heading', 'type' => 'textarea'],
                     ['key' => 'address', 'label' => 'Address', 'type' => 'text'],
                     ['key' => 'phone', 'label' => 'Phone', 'type' => 'text'],
-                    ['key' => 'email', 'label' => 'Email', 'type' => 'text'],
+                    ['key' => 'email', 'label' => 'Email', 'type' => 'email'],
                 ],
             ],
             'newsletter' => [

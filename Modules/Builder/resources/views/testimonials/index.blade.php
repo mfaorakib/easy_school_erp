@@ -1,40 +1,55 @@
 @extends('layouts.admin')
-@section('title', 'Testimonials')
+@section('title', __('ui.testimonials'))
 
 @section('content')
-<div class="page-head">
-    <h1>{{ __('ui.testimonials') }}</h1>
-    <div style="display:flex;gap:.5rem">
-        <a href="{{ url('/') }}" target="_blank" class="btn btn-ghost">{{ __('ui.view_site') }} ↗</a>
-        <a href="{{ route('builder.testimonials.create') }}" class="btn">+ {{ __('ui.add') }}</a>
-    </div>
-</div>
+<x-ui.page-head :title="__('ui.testimonials')">
+    <a href="{{ url('/') }}" target="_blank" rel="noopener" class="btn btn-ghost"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>{{ __('ui.view_site') }}</a>
+    <x-ui.btn-add :href="route('builder.testimonials.create')" can="builder.settings.manage" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($testimonials->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Photo</th><th>{{ __('ui.name') }}</th><th>Designation</th><th>{{ __('ui.rating') }}</th><th>Quote</th><th>{{ __('ui.status') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($testimonials as $t)
-            <tr>
-                <td>@if($t->photo_path)<img src="{{ \Modules\Builder\Services\BuilderService::media($t->photo_path) }}" style="width:40px;height:40px;object-fit:cover;border-radius:50%">@else — @endif</td>
-                <td><strong>{{ $t->name }}</strong></td>
-                <td>{{ $t->designation }}@if($t->organization), {{ $t->organization }}@endif</td>
-                <td><span class="badge">{{ str_repeat('★', (int) $t->rating) }}</span></td>
-                <td>{{ \Illuminate\Support\Str::limit($t->quote, 50) }}</td>
-                <td><span class="badge">{{ $t->is_active ? 'Active' : 'Inactive' }}</span></td>
-                <td class="actions">
-                    <a href="{{ route('builder.testimonials.edit', $t) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('builder.testimonials.destroy', $t) }}" style="display:inline" onsubmit="return confirm('{{ __('ui.delete') }}?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.table :paginator="$testimonials" search trash selectable
+            :bulk="route('builder.testimonials.bulk')" bulk-can="builder.settings.manage">
+    <x-slot:filters>
+        <x-form.select name="status" :options="['active' => __('ui.active'), 'inactive' => __('ui.inactive')]" :value="request('status')" :placeholder="__('a10.all_statuses')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.rating') }}</th>
+        <th>{{ __('a10.quote') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($testimonials as $t)
+        <x-ui.tr :loop="$loop" :row="$t">
+            <td>
+                <div class="ui-cell-main">
+                    <span class="ui-avatar">
+                        @if($t->photo_path)
+                            <img src="{{ \Modules\Builder\Services\BuilderService::media($t->photo_path) }}" alt="" loading="lazy">
+                        @else
+                            {{ \App\Support\School::initial($t->name) }}
+                        @endif
+                    </span>
+                    <div>
+                        <div class="ui-cell-title">{{ $t->name }}</div>
+                        @if($t->designation || $t->organization)<div class="ui-cell-sub">{{ $t->designation }}{{ $t->designation && $t->organization ? ', ' : '' }}{{ $t->organization }}</div>@endif
+                    </div>
+                </div>
+            </td>
+            <td><x-ui.badge tone="warning">{{ str_repeat('★', (int) $t->rating) }}</x-ui.badge></td>
+            <td>{{ \Illuminate\Support\Str::limit($t->quote, 70) }}</td>
+            <td><x-ui.badge :status="$t->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('builder.testimonials.show', $t)"
+                    :edit="route('builder.testimonials.edit', $t)"
+                    :delete="route('builder.testimonials.destroy', $t)"
+                    :restore="route('builder.testimonials.restore', $t->id)"
+                    :force="route('builder.testimonials.force', $t->id)"
+                    :trashed="$t->trashed()" :name="$t->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

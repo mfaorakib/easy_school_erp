@@ -49,6 +49,8 @@
             <input name="{{ $name }}" maxlength="{{ $max }}" value="{{ $value }}" placeholder="Image URL or storage path">
         @elseif($t === 'icon')
             <input name="{{ $name }}" maxlength="{{ $max }}" value="{{ $value }}" placeholder="😀" style="max-width:90px">
+        @elseif($t === 'email')
+            <input type="email" name="{{ $name }}" maxlength="{{ $max }}" value="{{ $value }}" placeholder="name@example.com">
         @else
             <input name="{{ $name }}" maxlength="{{ $max }}" value="{{ $value }}" @if($t === 'url') placeholder="{{ ($field['scheme'] ?? null) === 'web' ? 'https://…' : 'https://… or /page or #section' }}" @endif>
         @endif

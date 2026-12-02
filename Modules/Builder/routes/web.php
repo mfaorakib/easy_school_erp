@@ -32,7 +32,8 @@ Route::middleware(PublicSiteHeaders::class)->group(function () {
  */
 Route::middleware('auth')->prefix('builder')->name('builder.')->group(function () {
     // Pages
-    Route::resource('pages', PageController::class)->except('show')->parameters(['pages' => 'page']);
+    Route::trashRoutes('pages', PageController::class, 'pages');   // pages.bulk / .restore / .force
+    Route::resource('pages', PageController::class)->parameters(['pages' => 'page']);
     Route::post('pages/{page}/home', [PageController::class, 'makeHome'])->name('pages.home');
     Route::get('pages/{page}/preview', [PreviewController::class, 'show'])->name('pages.preview');
 
@@ -45,18 +46,23 @@ Route::middleware('auth')->prefix('builder')->name('builder.')->group(function (
     Route::post('blocks/{block}/duplicate', [BlockController::class, 'duplicate'])->name('blocks.duplicate');
     Route::delete('blocks/{block}', [BlockController::class, 'destroy'])->name('blocks.destroy');
 
-    // Menus + items
-    Route::get('menus', [MenuController::class, 'index'])->name('menus.index');
+    // Menus + items. The menu items are the resource ({item}); the `menus.items.*` routes below are
+    // the original per-item endpoints (add to a menu, move up/down) and stay as they were.
+    Route::trashRoutes('menus', MenuController::class, 'menus');   // menus.bulk / .restore / .force
+    Route::resource('menus', MenuController::class)->parameters(['menus' => 'item']);
     Route::post('menus/{menu}/items', [MenuController::class, 'addItem'])->name('menus.items.add');
     Route::put('menu-items/{item}', [MenuController::class, 'updateItem'])->name('menus.items.update');
     Route::post('menu-items/{item}/move', [MenuController::class, 'moveItem'])->name('menus.items.move');
     Route::delete('menu-items/{item}', [MenuController::class, 'removeItem'])->name('menus.items.remove');
 
     // Sliders + Testimonials
-    Route::resource('sliders', SliderController::class)->except('show');
-    Route::resource('testimonials', TestimonialController::class)->except('show');
+    Route::trashRoutes('sliders', SliderController::class, 'sliders');
+    Route::resource('sliders', SliderController::class);
+    Route::trashRoutes('testimonials', TestimonialController::class, 'testimonials');
+    Route::resource('testimonials', TestimonialController::class);
 
     // Contact / newsletter inbox
+    Route::trashRoutes('messages', MessageController::class, 'messages');
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('messages/{message}', [MessageController::class, 'show'])->name('messages.show');
     Route::delete('messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');

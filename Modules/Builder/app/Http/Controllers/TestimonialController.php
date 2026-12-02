@@ -2,7 +2,10 @@
 
 namespace Modules\Builder\Http\Controllers;
 
+use App\Core\Concerns\ManagesTrash;
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -11,6 +14,8 @@ use Modules\Builder\Services\BuilderService;
 
 class TestimonialController extends Controller implements HasMiddleware
 {
+    use ManagesTrash;
+
     public static function middleware(): array
     {
         return [
@@ -18,11 +23,28 @@ class TestimonialController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index()
+    protected function trashModel(): string
     {
-        $testimonials = Testimonial::orderBy('position')->orderBy('id')->get();
+        return Testimonial::class;
+    }
+
+    public function index(Request $request)
+    {
+        $testimonials = $this->scopeTrash(Testimonial::query(), $request)
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['name', 'designation', 'organization', 'quote']))
+            ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($request->query('status') === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->orderBy('position')
+            ->orderBy('id')
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
 
         return view('builder::testimonials.index', compact('testimonials'));
+    }
+
+    public function show(Testimonial $testimonial)
+    {
+        return view('builder::testimonials.show', compact('testimonial'));
     }
 
     public function create()
@@ -39,7 +61,7 @@ class TestimonialController extends Controller implements HasMiddleware
     {
         Testimonial::create($this->data($request));
 
-        return redirect()->route('builder.testimonials.index')->with('status', 'Testimonial created.');
+        return redirect()->route('builder.testimonials.index')->with('status', __('a10.testimonial_created'));
     }
 
     public function update(Request $request, Testimonial $testimonial)
@@ -53,14 +75,20 @@ class TestimonialController extends Controller implements HasMiddleware
             BuilderService::deleteMedia($oldPhoto);
         }
 
-        return redirect()->route('builder.testimonials.index')->with('status', 'Testimonial updated.');
+        return redirect()->route('builder.testimonials.index')->with('status', __('a10.testimonial_updated'));
     }
 
     public function destroy(Testimonial $testimonial)
     {
         $testimonial->delete();
 
-        return redirect()->route('builder.testimonials.index')->with('status', 'Testimonial deleted.');
+        return redirect()->route('builder.testimonials.index')->with('status', __('kit.trashed', ['name' => $testimonial->name]));
+    }
+
+    /** The photo goes with the testimonial only when it is deleted for good. */
+    protected function beforeForceDelete(Model $model): void
+    {
+        BuilderService::deleteMedia($model->photo_path);
     }
 
     private function data(Request $request, ?Testimonial $testimonial = null): array

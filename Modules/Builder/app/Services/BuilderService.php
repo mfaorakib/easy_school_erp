@@ -200,6 +200,29 @@ class BuilderService
     }
 
     /**
+     * A URL-safe slug from a title. Latin text is transliterated to plain ASCII ("Café" ->
+     * "cafe"), but a title in another script keeps its own letters: Str::slug() turned a
+     * Bengali title into a lossy romanisation ("আমাদের সম্পর্কে" -> "amader-smprke") that
+     * nobody could recognise or type. Letters, combining marks (Bengali vowel signs) and
+     * digits stay; everything else becomes one hyphen.
+     */
+    public static function slugify(string $title): string
+    {
+        $title = trim($title);
+
+        // Anything outside Latin / punctuation / digits means the title is in another script.
+        if (preg_match('/[^\p{Latin}\p{Common}\p{Inherited}]/u', $title) !== 1) {
+            return trim(Str::slug($title), '-');
+        }
+
+        $s = mb_strtolower($title, 'UTF-8');
+        $s = preg_replace('/[\x{200B}-\x{200D}\x{2060}\x{FEFF}]/u', '', $s) ?? $s; // zero-width characters
+        $s = preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '-', $s) ?? $s;
+
+        return trim($s, '-');
+    }
+
+    /**
      * A URL-safe slug that no page - including a deleted one - already holds.
      *
      * Deleted pages are soft-deleted, but the unique index still covers their
@@ -208,8 +231,7 @@ class BuilderService
      */
     public function uniqueSlug(string $title, ?int $ignoreId = null): string
     {
-        $base = Str::limit(Str::slug($title), self::SLUG_MAX, '') ?: 'page';
-        $base = rtrim($base, '-') ?: 'page';
+        $base = rtrim(mb_substr(self::slugify($title), 0, self::SLUG_MAX), '-') ?: 'page';
         $slug = $base;
         $i = 2;
 

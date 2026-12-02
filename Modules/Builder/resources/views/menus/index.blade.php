@@ -2,173 +2,54 @@
 @section('title', __('ui.menus'))
 
 @section('content')
-<div class="page-head">
-    <h1>{{ __('ui.menus') }}</h1>
-    <div class="actions">
-        <a class="btn btn-sm btn-ghost" href="{{ url('/') }}" target="_blank" rel="noopener">{{ __('ui.view_site') }}</a>
-    </div>
-</div>
+<x-ui.page-head :title="__('ui.menus')" :subtitle="__('a10.menus_hint')">
+    <a class="btn btn-ghost" href="{{ url('/') }}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>{{ __('ui.view_site') }}</a>
+    <x-ui.btn-add :href="route('builder.menus.create', request()->only('menu'))" :label="__('ui.add_item')" can="builder.settings.manage" />
+</x-ui.page-head>
 
-@php
-    /** Page <option>s: drafts are listed but can't be newly linked; $current keeps an existing link selectable. */
-    $pageOptions = function ($current = null) use ($pages) {
-        $html = '';
-        foreach ($pages as $p) {
-            $disabled = ! $p->is_published && (int) $current !== (int) $p->id;
-            $html .= '<option value="'.$p->id.'"'.((int) $current === (int) $p->id ? ' selected' : '').($disabled ? ' disabled' : '').'>'
-                .e($p->title).(! $p->is_published ? ' (draft)' : '').'</option>';
-        }
+<x-ui.table :paginator="$items" search trash selectable
+            :bulk="route('builder.menus.bulk')" bulk-can="builder.settings.manage">
+    <x-slot:filters>
+        <x-form.select name="menu" :options="['header' => __('ui.header'), 'footer' => __('ui.footer')]" :value="request('menu')" :placeholder="__('a10.all_menus')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.label') }}</th>
+        <th>{{ __('a10.menu') }}</th>
+        <th>{{ __('ui.link') }}</th>
+        <th>{{ __('a10.new_tab') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-        return new \Illuminate\Support\HtmlString($html);
-    };
-@endphp
-
-@foreach([$header, $footer] as $menu)
-@php
-    $roots = $menu->items->whereNull('parent_id')->values();
-    $kids = $menu->items->whereNotNull('parent_id')->groupBy('parent_id');
-    $ordered = collect();
-    foreach ($roots as $r) { $ordered->push($r); foreach ($kids->get($r->id, collect()) as $k) { $ordered->push($k); } }
-@endphp
-<div class="card">
-    <div class="page-head">
-        <h1>
-            {{ $menu->title }}
-            <span class="badge">{{ $menu->location === 'header' ? __('ui.header') : __('ui.footer') }}</span>
-        </h1>
-    </div>
-
-    @if($ordered->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>{{ __('ui.label') }}</th>
-                <th>{{ __('ui.link') }}</th>
-                <th>New tab</th>
-                <th>{{ __('ui.actions') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($ordered as $item)
-            @php $problem = $item->problem(); @endphp
-            <tr>
-                <td style="overflow-wrap:anywhere">{{ $item->parent_id ? '↳ ' : '' }}{{ $item->label }}</td>
-                <td style="overflow-wrap:anywhere">
-                    {{ $item->pageAny && ! $item->pageAny->trashed() ? '↗ '.$item->pageAny->title : ($item->url ?: '—') }}
-                    @if($problem)<br><span class="badge" style="color:#b45309">⚠ {{ $problem }} — not shown on the site</span>@endif
-                </td>
-                <td>{{ $item->open_new_tab ? 'Yes' : '—' }}</td>
-                <td class="actions">
-                    <form method="POST" action="{{ route('builder.menus.items.move', $item) }}" style="display:inline">
-                        @csrf
-                        <input type="hidden" name="direction" value="up">
-                        <button class="btn btn-sm btn-ghost" type="submit" title="{{ __('ui.move_up') }}">{{ __('ui.move_up') }}</button>
-                    </form>
-                    <form method="POST" action="{{ route('builder.menus.items.move', $item) }}" style="display:inline">
-                        @csrf
-                        <input type="hidden" name="direction" value="down">
-                        <button class="btn btn-sm btn-ghost" type="submit" title="{{ __('ui.move_down') }}">{{ __('ui.move_down') }}</button>
-                    </form>
-                    <form method="POST" action="{{ route('builder.menus.items.remove', $item) }}" style="display:inline"
-                          onsubmit="return confirm('{{ __('ui.delete') }}?')">
-                        @csrf
-                        @method('DELETE')
-                        <button class="btn btn-sm btn-danger" type="submit">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="4">
-                    <form method="POST" action="{{ route('builder.menus.items.update', $item) }}">
-                        @csrf
-                        @method('PUT')
-                        <div class="grid">
-                            <div>
-                                <label>{{ __('ui.label') }}</label>
-                                <input type="text" name="label" maxlength="120" value="{{ $item->label }}" required>
-                            </div>
-                            <div>
-                                <label>{{ __('ui.pages') }}</label>
-                                <select name="page_id">
-                                    <option value="">— {{ __('ui.link') }} URL —</option>
-                                    {{ $pageOptions($item->page_id) }}
-                                </select>
-                            </div>
-                            <div>
-                                <label>{{ __('ui.link') }}</label>
-                                <input type="text" name="url" maxlength="255" value="{{ $item->url }}" placeholder="/p/slug, https://… or #anchor">
-                            </div>
-                            <div>
-                                <label>Parent</label>
-                                <select name="parent_id" @disabled($kids->has($item->id))>
-                                    <option value="">— top level —</option>
-                                    @foreach($roots as $r)
-                                        @continue($r->id === $item->id)
-                                        <option value="{{ $r->id }}" @selected((int) $item->parent_id === $r->id)>{{ $r->label }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label>New tab</label>
-                                <input type="checkbox" name="open_new_tab" value="1" {{ $item->open_new_tab ? 'checked' : '' }}>
-                            </div>
-                            <div style="align-self:end">
-                                <button class="btn btn-sm" type="submit">{{ __('ui.save') }}</button>
-                            </div>
-                        </div>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-
-    <form method="POST" action="{{ route('builder.menus.items.add', $menu) }}">
-        @csrf
-        <div class="grid">
-            <div>
-                <label>{{ __('ui.label') }} *</label>
-                <input type="text" name="label" maxlength="120" value="{{ old('label') }}" required>
-                @error('label')<span class="badge">{{ $message }}</span>@enderror
-            </div>
-            <div>
-                <label>{{ __('ui.pages') }}</label>
-                <select name="page_id">
-                    <option value="">— {{ __('ui.link') }} URL —</option>
-                    {{ $pageOptions(old('page_id')) }}
-                </select>
-                @error('page_id')<span class="badge">{{ $message }}</span>@enderror
-            </div>
-            <div>
-                <label>{{ __('ui.link') }}</label>
-                <input type="text" name="url" maxlength="255" value="{{ old('url') }}" placeholder="/p/slug, https://… or #anchor">
-                @error('url')<span class="badge">{{ $message }}</span>@enderror
-            </div>
-            <div>
-                <label>Parent</label>
-                <select name="parent_id">
-                    <option value="">— top level —</option>
-                    @foreach($roots as $r)
-                        <option value="{{ $r->id }}">{{ $r->label }}</option>
-                    @endforeach
-                </select>
-                @error('parent_id')<span class="badge">{{ $message }}</span>@enderror
-            </div>
-            <div>
-                <label>New tab</label>
-                <input type="checkbox" name="open_new_tab" value="1">
-            </div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.add_item') }}</button>
-            </div>
-        </div>
-        <p class="empty">Pick a page OR enter a URL (a web address, mailto:, tel:, a /path or a #anchor). Choose a parent to make a dropdown item.</p>
-    </form>
-</div>
-@endforeach
+    @foreach($items as $item)
+        @php $problem = $item->trashed() ? null : $item->problem(); @endphp
+        <x-ui.tr :loop="$loop" :row="$item">
+            <td><div class="ui-cell-title">{{ $item->parent_id ? '↳ ' : '' }}{{ $item->label }}</div></td>
+            <td><x-ui.badge tone="info">{{ $item->menu?->location === 'footer' ? __('ui.footer') : __('ui.header') }}</x-ui.badge></td>
+            <td style="overflow-wrap:anywhere">
+                {{ $item->pageAny && ! $item->pageAny->trashed() ? '↗ '.$item->pageAny->title : ($item->url ?: '—') }}
+                @if($problem)<div class="ui-cell-sub" style="color:var(--warning)">⚠ {{ $problem }} — {{ __('a10.not_shown') }}</div>@endif
+            </td>
+            <td>{{ $item->open_new_tab ? __('a10.yes') : '—' }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('builder.menus.show', $item)"
+                    :edit="route('builder.menus.edit', $item)"
+                    :delete="route('builder.menus.destroy', $item)"
+                    :restore="route('builder.menus.restore', $item->id)"
+                    :force="route('builder.menus.force', $item->id)"
+                    :trashed="$item->trashed()" :name="$item->label">
+                    @unless($item->trashed())
+                        @foreach(['up' => 'fa-arrow-up', 'down' => 'fa-arrow-down'] as $dir => $icon)
+                            <form method="POST" action="{{ route('builder.menus.items.move', $item) }}">
+                                @csrf
+                                <input type="hidden" name="direction" value="{{ $dir }}">
+                                <button type="submit" class="ui-act is-extra" title="{{ __('ui.move_'.$dir) }}" aria-label="{{ __('ui.move_'.$dir) }}"><i class="fa-solid {{ $icon }}" aria-hidden="true"></i><span>{{ __('ui.move_'.$dir) }}</span></button>
+                            </form>
+                        @endforeach
+                    @endunless
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

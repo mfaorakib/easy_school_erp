@@ -9,14 +9,10 @@
 @endphp
 
 @section('content')
-<div class="page-head">
-    <h1>{{ $page->title }} — {{ __('ui.builder') }}</h1>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-        <button type="button" class="btn" id="addToggle">+ {{ __('ui.add_section') }}</button>
-        <a href="{{ $viewUrl }}" target="_blank" class="btn btn-ghost">{{ __('ui.view_site') }} ↗</a>
-        <a href="{{ route('builder.pages.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a>
-    </div>
-</div>
+<x-ui.page-head :title="$page->title.' — '.__('ui.builder')" :back="route('builder.pages.index')">
+    <button type="button" class="btn" id="addToggle"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ __('ui.add_section') }}</button>
+    <a href="{{ $viewUrl }}" target="_blank" rel="noopener" class="btn btn-ghost"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>{{ __('ui.view_site') }}</a>
+</x-ui.page-head>
 
 {{-- Add-section picker --}}
 <div class="card picker" id="picker" hidden>
@@ -51,7 +47,7 @@
                         <form method="POST" action="{{ route('builder.blocks.duplicate', $block) }}" class="inline">
                             @csrf<button class="ic-btn" title="{{ __('ui.duplicate') }}">⧉</button>
                         </form>
-                        <form method="POST" action="{{ route('builder.blocks.destroy', $block) }}" class="inline" onsubmit="return confirm('{{ __('ui.delete') }}?')">
+                        <form method="POST" action="{{ route('builder.blocks.destroy', $block) }}" class="inline" data-confirm="{{ __('a10.remove_section_confirm', ['name' => BlockType::label($block->type)]) }}" data-confirm-ok="{{ __('ui.delete') }}">
                             @csrf @method('DELETE')<button class="ic-btn danger" title="{{ __('ui.delete') }}">🗑</button>
                         </form>
                         <button type="button" class="ic-btn caret" title="{{ __('ui.edit') }}">▾</button>
@@ -181,6 +177,7 @@
     .rte-editor img{max-width:100%;border-radius:8px;display:block;margin:.4em 0}
 
     @media(max-width:1100px){.builder-wrap{grid-template-columns:1fr}.builder-preview{position:static}#preview{height:70vh}}
+    @media(max-width:640px){.fld-grid,.style-grid{grid-template-columns:1fr}.sec-foot{flex-wrap:wrap;gap:.6rem}.sec-head-row{flex-wrap:wrap}}
 </style>
 
 <script>
