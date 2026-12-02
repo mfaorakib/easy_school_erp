@@ -1,0 +1,96 @@
+<?php
+
+/** Access (users, roles, activity log), Dashboard, sign-in and the shared shell. */
+return [
+    // Sign in
+    'sign_in' => 'Sign in',
+    'sign_in_to_continue' => 'Sign in to continue',
+    'identifier' => 'Email, username or phone',
+    'password' => 'Password',
+    'remember_me' => 'Remember me',
+    'signing_out' => 'Signing out…',
+
+    // Users
+    'account' => 'Account',
+    'account_hint' => 'Give the person at least one way to sign in: a username, an email or a phone number.',
+    'active_hint' => 'An inactive user cannot sign in.',
+    'login' => 'Sign-in',
+    'you' => 'You',
+    'created' => 'Created',
+    'all_roles' => 'All roles',
+    'all_statuses' => 'All statuses',
+    'all_types' => 'All types',
+    'all_actions' => 'All actions',
+    'activate' => 'Activate',
+    'deactivate' => 'Deactivate',
+    'confirm_activate' => 'Activate :name so they can sign in again?',
+    'confirm_deactivate' => 'Deactivate :name? They will not be able to sign in until you activate them again.',
+    'roles_hint' => 'Tick every role this person should have. You can only hand out roles that are not higher than your own.',
+    'save_roles' => 'Save roles',
+    'locked_roles' => 'This user also holds :roles — a role higher than yours, which you cannot change.',
+    'cannot_change_own_roles' => 'You cannot change your own roles. Ask another administrator.',
+    'reset_password' => 'Reset password',
+    'reset_hint' => 'Sets a new password for this user and signs them out everywhere. Tell them the new password in person.',
+    'confirm_reset' => 'Set a new password for :name? They will be signed out of every device.',
+    'use_profile_password' => 'Change your own password from My Profile.',
+    'password_reset_done' => 'The password of :name was changed and their sessions were ended.',
+    'user_created' => ':name was added.',
+    'user_updated' => ':name was updated.',
+    'user_activated' => ':name is active again.',
+    'user_deactivated' => ':name was deactivated.',
+    'roles_updated' => 'Roles of :name were updated.',
+    'cannot_delete_self' => 'You cannot delete your own account.',
+    'cannot_deactivate_self' => 'You cannot deactivate your own account.',
+    'super_admin_only' => 'Only a Super Admin can do this.',
+    'cannot_assign_role' => 'You cannot give the role :role — it is higher than your own.',
+    'cannot_grant_higher' => 'You cannot grant a permission you do not hold yourself.',
+    'taken' => 'This is already used by another account (it may be in the Trash).',
+    'username_format' => 'Use letters, digits, dots, dashes or underscores, with at least one letter.',
+    'need_identifier' => 'Give a username, an email or a phone number so the person can sign in.',
+    'phone_hint' => '7–15 digits, optional + at the start.',
+
+    // Password policy
+    'password_rules' => 'At least 8 characters with a letter and a number. Common passwords are refused.',
+    'password_short' => 'The password must be at least 8 characters.',
+    'password_long' => 'The password may be at most 100 characters.',
+    'password_mix' => 'The password needs at least one letter and one number.',
+    'password_common' => 'That password is too common or too simple. Choose something harder to guess.',
+    'password_same' => 'The new password must be different from the current one.',
+    'password_confirmed' => 'The two passwords do not match.',
+
+    // Roles
+    'custom_role' => 'Custom role',
+    'type' => 'Type',
+    'note' => 'Note',
+    'role_create_hint' => 'You choose what the role may do on the next screen.',
+    'role_created' => 'Role created — now set its permissions.',
+    'role_deleted' => 'Role :name deleted.',
+    'role_is_system' => 'This role is built into the system and cannot be deleted.',
+    'role_in_use' => 'The role :name is still given to users. Take it away from them first.',
+    'role_name_format' => 'Use letters, digits, spaces, dots, dashes or underscores.',
+    'role_name_taken' => 'A role with this name already exists.',
+    'role_no_permissions' => 'This role has no permissions yet.',
+    'permissions_updated' => 'Permissions updated.',
+    'filter_permissions' => 'Filter permissions…',
+    'confirm_delete_role' => 'Permanently delete the role :name? Roles have no trash, so this cannot be undone.',
+
+    // Activity log
+    'log_hint' => 'A read-only record of sensitive actions. Entries cannot be edited or deleted.',
+    'subject' => 'Record',
+    'details' => 'Details',
+
+    // Dashboard
+    'confirm_delete_task' => 'Delete this task?',
+
+    // Error pages
+    'err_back' => 'Go back',
+    'err_reload' => 'Reload',
+    'err_403_title' => 'You do not have access to this page',
+    'err_403_text' => 'Your account is not allowed to open this. If you think it should be, ask an administrator to give your role the permission.',
+    'err_404_title' => 'Page not found',
+    'err_404_text' => 'The page may have been moved or deleted, or the address is wrong.',
+    'err_419_title' => 'This page has expired',
+    'err_419_text' => 'You waited too long or your session ended. Reload the page and try again.',
+    'err_500_title' => 'Something went wrong on our side',
+    'err_500_text' => 'The error has been recorded. Please try again in a moment; if it keeps happening, tell your administrator.',
+];

@@ -1,0 +1,48 @@
+<?php
+
+/** المستندات: متغيرات الشهادات، الأرقام التسلسلية، شاشات الطباعة، الطباعة الجماعية. */
+return [
+    // ---- certificate placeholders (the {{...}} tags a template body may use)
+    'ph_name' => 'اسم صاحب الوثيقة',
+    'ph_class' => 'الصف',
+    'ph_section' => 'الشعبة',
+    'ph_roll' => 'رقم القيد',
+    'ph_admission_no' => 'رقم القبول',
+    'ph_admission_date' => 'تاريخ القبول',
+    'ph_dob' => 'تاريخ الميلاد',
+    'ph_dob_words' => 'تاريخ الميلاد كتابةً (بالإنجليزية)',
+    'ph_father_name' => 'اسم الأب',
+    'ph_mother_name' => 'اسم الأم',
+    'ph_parentage' => 'بيان الوالدين، مثل "son of Karim and Rahima," (يبقى فارغًا إذا لم يُسجَّل أي منهما)',
+    'ph_he_she' => 'he / she (حسب الجنس)',
+    'ph_his_her' => 'his / her (حسب الجنس)',
+    'ph_him_her' => 'him / her (حسب الجنس)',
+    'ph_son_daughter' => 'son / daughter (حسب الجنس)',
+    'ph_gpa' => 'المعدل التراكمي (آخر نتيجة امتحان)',
+    'ph_grade' => 'التقدير (آخر نتيجة امتحان)',
+    'ph_result' => 'النتيجة: Passed أو Failed (آخر امتحان)',
+    'ph_exam_name' => 'اسم الامتحان (آخر نتيجة)',
+    'ph_position' => 'الترتيب في الصف (آخر نتيجة)',
+    'ph_result_summary' => 'آخر نتيجة في سطر واحد (الامتحان، المعدل، التقدير، الترتيب)',
+    'ph_staff_no' => 'رقم الموظف',
+    'ph_designation' => 'المسمى الوظيفي',
+    'ph_department' => 'القسم',
+    'ph_qualification' => 'المؤهل العلمي',
+    'ph_joining_date' => 'تاريخ الالتحاق',
+    'ph_leaving_date' => 'تاريخ ترك العمل',
+    'ph_duration' => 'مدة الخدمة',
+    'ph_salary' => 'الراتب الأساسي الشهري',
+    'ph_address' => 'العنوان الحالي',
+    'ph_document_no' => 'رقم الوثيقة (تلقائي — يُملأ فقط إذا كانت للقالب بادئة وثيقة)',
+    'ph_serial_no' => 'الرقم التسلسلي (تلقائي مثل CERT-2026-000123 — رقم جديد عند كل إصدار، ونفسه عند إعادة طباعة الإصدار ذاته)',
+    'ph_session' => 'العام الدراسي',
+    'ph_date' => 'تاريخ اليوم',
+    'ph_school_name' => 'اسم المدرسة',
+    'ph_school_address' => 'عنوان المدرسة',
+    'ph_school_phone' => 'هاتف المدرسة',
+
+    // ---- print screens
+    'serial_no' => 'الرقم التسلسلي',
+    'no_recipients' => 'لم يتم اختيار أي مستلم.',
+    'back' => 'رجوع',
+];

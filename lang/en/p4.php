@@ -1,0 +1,48 @@
+<?php
+
+/** Strings for Documents: certificate placeholders, serial numbers, print screens, bulk printing. */
+return [
+    // ---- certificate placeholders (the {{...}} tags a template body may use)
+    'ph_name' => 'Holder name',
+    'ph_class' => 'Class',
+    'ph_section' => 'Section',
+    'ph_roll' => 'Roll',
+    'ph_admission_no' => 'Admission no',
+    'ph_admission_date' => 'Admission date',
+    'ph_dob' => 'Date of birth',
+    'ph_dob_words' => 'Date of birth in words (English)',
+    'ph_father_name' => "Father's name",
+    'ph_mother_name' => "Mother's name",
+    'ph_parentage' => 'Parents, as in "son of Karim and Rahima," (blank when neither is recorded)',
+    'ph_he_she' => 'he / she (follows the gender)',
+    'ph_his_her' => 'his / her (follows the gender)',
+    'ph_him_her' => 'him / her (follows the gender)',
+    'ph_son_daughter' => 'son / daughter (follows the gender)',
+    'ph_gpa' => 'GPA (latest exam result)',
+    'ph_grade' => 'Grade (latest exam result)',
+    'ph_result' => 'Result, Passed or Failed (latest exam)',
+    'ph_exam_name' => 'Exam name (latest result)',
+    'ph_position' => 'Class position (latest result)',
+    'ph_result_summary' => 'Latest result on one line (exam, GPA, grade, position)',
+    'ph_staff_no' => 'Staff no',
+    'ph_designation' => 'Designation',
+    'ph_department' => 'Department',
+    'ph_qualification' => 'Qualification',
+    'ph_joining_date' => 'Joining date',
+    'ph_leaving_date' => 'Leaving date',
+    'ph_duration' => 'Duration of service',
+    'ph_salary' => 'Monthly basic salary',
+    'ph_address' => 'Present address',
+    'ph_document_no' => 'Document no (auto-numbered — only fills if the template has a document prefix set)',
+    'ph_serial_no' => 'Serial no (automatic, like CERT-2026-000123 — a new number for every issue, the same one on every reprint of it)',
+    'ph_session' => 'Session',
+    'ph_date' => "Today's date",
+    'ph_school_name' => 'School name',
+    'ph_school_address' => 'School address',
+    'ph_school_phone' => 'School phone',
+
+    // ---- print screens
+    'serial_no' => 'Serial No',
+    'no_recipients' => 'No recipients selected.',
+    'back' => 'Back',
+];
