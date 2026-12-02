@@ -17,6 +17,12 @@ class ChatGroupMessage extends Model
         'attachment_path', 'attachment_name',
     ];
 
+    /** The authorised route that streams this message's file (never a /storage URL). */
+    public function attachmentUrl(): ?string
+    {
+        return filled($this->attachment_path) ? route('chat.files.group', $this) : null;
+    }
+
     public function group(): BelongsTo
     {
         return $this->belongsTo(ChatGroup::class, 'group_id');

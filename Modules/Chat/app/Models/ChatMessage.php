@@ -19,6 +19,12 @@ class ChatMessage extends Model
 
     protected $casts = ['read_at' => 'datetime'];
 
+    /** The authorised route that streams this message's file (never a /storage URL). */
+    public function attachmentUrl(): ?string
+    {
+        return filled($this->attachment_path) ? route('chat.files.direct', $this) : null;
+    }
+
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');

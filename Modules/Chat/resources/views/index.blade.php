@@ -2,41 +2,44 @@
 @section('title', __('ui.messages'))
 
 @section('content')
-<div class="page-head">
-    <h1>{{ __('ui.messages') }}</h1>
-    <a href="{{ route('chat.contacts') }}" class="btn">+ {{ __('ui.contacts') }}</a>
-</div>
+<x-ui.page-head :title="__('ui.messages')">
+    <a href="{{ route('chat.groups.index') }}" class="btn btn-ghost"><i class="fa-solid fa-user-group" aria-hidden="true"></i>{{ __('ui.groups') }}</a>
+    <x-ui.btn-add :href="route('chat.contacts')" :label="__('ui.contacts')" />
+</x-ui.page-head>
 
-<div class="card" style="min-width:260px">
-    @if($threads->isEmpty())
-        <div class="empty">
-            {{ __('ui.no_messages') }}
-            <div style="margin-top:.5rem">
-                <a href="{{ route('chat.contacts') }}" class="btn btn-sm btn-ghost">{{ __('ui.start_chat') }}</a>
-            </div>
-        </div>
-    @else
-        @foreach($threads as $thread)
-            <a href="{{ route('chat.show', $thread['user']) }}"
-               style="display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.6rem .25rem;border-bottom:1px solid rgba(0,0,0,.06);text-decoration:none">
-                <span style="min-width:0">
-                    <strong style="display:block">{{ $thread['user']->name }}</strong>
-                    <span class="text-muted" style="display:block;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                        @if($thread['last']->message_type === 'file')
-                            <i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ $thread['last']->attachment_name }}
-                        @else
-                            {{ \Illuminate\Support\Str::limit($thread['last']->body, 40) }}
-                        @endif
-                    </span>
-                </span>
-                <span style="text-align:right;white-space:nowrap">
-                    <span class="text-muted" style="display:block;font-size:.75em">{{ $thread['last']->created_at->diffForHumans() }}</span>
-                    @if($thread['unread'] > 0)
-                        <span class="badge">{{ $thread['unread'] }}</span>
+{{-- Conversations are the history between people, so there is nothing to edit or delete here: opening one is the action. --}}
+<x-ui.table :paginator="$threads" :search="__('a9.search_conversations')" :empty="__('ui.no_messages')">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('a9.last_message') }}</th>
+        <th>{{ __('ui.date') }}</th>
+        <th class="col-num">{{ __('ui.unread') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($threads as $thread)
+        <x-ui.tr :loop="$loop" :id="$thread['user']->id">
+            <td>
+                <div class="ui-cell-main">
+                    <span class="ui-avatar">{{ mb_strtoupper(mb_substr((string) $thread['user']->name, 0, 1)) }}</span>
+                    <div><div class="ui-cell-title">{{ $thread['user']->name }}</div></div>
+                </div>
+            </td>
+            <td>
+                <div class="ui-cell-sub">
+                    @if($thread['last']->message_type === 'file')
+                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ $thread['last']->attachment_name }}
+                    @else
+                        {{ \Illuminate\Support\Str::limit((string) $thread['last']->body, 60) }}
                     @endif
-                </span>
-            </a>
-        @endforeach
-    @endif
-</div>
+                </div>
+            </td>
+            <td>{{ $thread['last']->created_at->diffForHumans() }}</td>
+            <td class="col-num">@if($thread['unread'] > 0)<x-ui.badge tone="info" :label="$thread['unread']" />@else 0 @endif</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions :view="route('chat.show', $thread['user'])" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

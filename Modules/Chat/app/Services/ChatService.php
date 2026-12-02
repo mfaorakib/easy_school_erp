@@ -3,14 +3,22 @@
 namespace Modules\Chat\Services;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\AcademicCore\Models\ClassTeacherAssignment;
+use Modules\AcademicCore\Models\Guardian;
+use Modules\AcademicCore\Models\Student;
+use Modules\AcademicCore\Models\StudentRecord;
+use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Chat\Models\ChatBlock;
 use Modules\Chat\Models\ChatGroup;
 use Modules\Chat\Models\ChatGroupMember;
 use Modules\Chat\Models\ChatGroupMessage;
 use Modules\Chat\Models\ChatMessage;
+use Modules\HumanResource\Models\Staff;
 
 /**
  * Chat engine: direct 1-to-1 messaging, group messaging, blocking and read
@@ -32,8 +40,16 @@ class ChatService
 
     public function block(int $byId, int $toId): void
     {
-        if ($byId !== $toId) {
-            ChatBlock::firstOrCreate(['blocker_id' => $byId, 'blocked_id' => $toId]);
+        if ($byId === $toId) {
+            return;
+        }
+
+        // An unblock only soft-deletes the row, and the (blocker, blocked) pair is a unique
+        // key - so blocking someone again must bring the old row back, not insert a second.
+        $block = ChatBlock::withTrashed()->firstOrCreate(['blocker_id' => $byId, 'blocked_id' => $toId]);
+
+        if ($block->trashed()) {
+            $block->restore();
         }
     }
 
@@ -46,6 +62,78 @@ class ChatService
     public function blockedByMe(int $userId): array
     {
         return ChatBlock::where('blocker_id', $userId)->pluck('blocked_id')->all();
+    }
+
+    // ------------------------------------------------------------- Contacts
+
+    /** Roles that can see every student and parent, whatever class they sit in. */
+    private const SCHOOL_WIDE_ROLES = ['super-admin', 'admin', 'accountant', 'receptionist'];
+
+    /**
+     * A teacher (and nobody with a school-wide role) only talks to the students
+     * and parents of THEIR classes (QA item CH-1) - the contact list used to be
+     * every parent and student in the school.
+     */
+    public function isClassScoped(User $user): bool
+    {
+        return $user->hasRole('teacher') && ! $user->hasAnyRole(self::SCHOOL_WIDE_ROLES);
+    }
+
+    /** Class ids a teacher teaches a subject in, or is class teacher of (this session). */
+    public function teacherClassIds(User $user): array
+    {
+        $staffId = Staff::query()->where('user_id', $user->id)->value('id');
+
+        if (! $staffId) {
+            return [];
+        }
+
+        $taught = SubjectAssignment::query()->where('teacher_id', $staffId)->where('is_active', true)->pluck('class_id');
+        $headed = ClassTeacherAssignment::query()
+            ->whereHas('teachers', fn ($q) => $q->where('staff.id', $staffId))
+            ->pluck('class_id');
+
+        return $taught->concat($headed)->filter()->unique()->values()->all();
+    }
+
+    /**
+     * The people $me may start a conversation with / add to a group: every other
+     * active user - except that a class-scoped teacher sees only the students and
+     * parents of their own classes (staff colleagues stay visible).
+     *
+     * @return Builder<User>
+     */
+    public function contactsFor(User $me): Builder
+    {
+        $query = User::query()->where('users.id', '!=', $me->id)->where('users.is_active', true);
+
+        if (! $this->isClassScoped($me)) {
+            return $query;
+        }
+
+        $enrolled = StudentRecord::query()->live()->whereIn('class_id', $this->teacherClassIds($me))->select('student_id');
+        $studentUsers = Student::query()->whereIn('id', $enrolled)->whereNotNull('user_id')->select('user_id');
+        $guardianUsers = Guardian::query()
+            ->whereIn('id', Student::query()->whereIn('id', $enrolled)->whereNotNull('guardian_id')->select('guardian_id'))
+            ->whereNotNull('user_id')
+            ->select('user_id');
+
+        return $query->where(function ($w) use ($studentUsers, $guardianUsers) {
+            $w->whereDoesntHave('roles', fn ($r) => $r->whereIn('name', ['student', 'parent']))
+                ->orWhereIn('users.id', $studentUsers)
+                ->orWhereIn('users.id', $guardianUsers);
+        });
+    }
+
+    /** May $me open a NEW conversation with $other? (An existing thread is always reachable.) */
+    public function canMessage(User $me, User $other): bool
+    {
+        if (! $this->isClassScoped($me)) {
+            return true;
+        }
+
+        return $this->contactsFor($me)->whereKey($other->id)->exists()
+            || ChatMessage::between($me->id, $other->id)->exists();
     }
 
     // --------------------------------------------------------------- Direct
@@ -179,6 +267,29 @@ class ChatService
             ->filter()
             ->sortByDesc(fn ($row) => $row['last']->id)
             ->values();
+    }
+
+    /**
+     * directThreads() as one page, optionally narrowed to partners whose name
+     * contains $search. The thread list is built in memory from two small
+     * aggregate queries, so paging it here costs nothing extra.
+     */
+    public function directThreadsPage(int $userId, int $perPage, ?string $search = null, int $page = 1, array $options = []): LengthAwarePaginator
+    {
+        $threads = $this->directThreads($userId);
+
+        if ($search !== null && $search !== '') {
+            $needle = mb_strtolower($search);
+            $threads = $threads->filter(fn ($row) => str_contains(mb_strtolower((string) $row['user']->name), $needle))->values();
+        }
+
+        return new LengthAwarePaginator(
+            $threads->forPage($page, $perPage)->values(),
+            $threads->count(),
+            $perPage,
+            $page,
+            $options,
+        );
     }
 
     public function directUnreadTotal(int $userId): int
@@ -373,15 +484,39 @@ class ChatService
     {
         $groupIds = ChatGroupMember::where('user_id', $userId)->pluck('group_id');
 
-        return ChatGroup::whereIn('id', $groupIds)
-            ->with(['messages' => fn ($q) => $q->latest('id')->limit(1)])
-            ->get()
-            ->map(fn ($group) => [
-                'group' => $group,
-                'last' => $group->messages->first(),
-                'unread' => $this->groupUnread($group, $userId),
-            ])
+        return $this->withActivity(ChatGroup::whereIn('id', $groupIds)->get(), $userId)
             ->sortByDesc(fn ($row) => optional($row['last'])->id ?? 0)
             ->values();
+    }
+
+    /**
+     * Pair each group with its newest message and the user's unread count.
+     * (The newest message per group comes from one grouped query: an eager
+     * load with limit(1) limits the WHOLE result, not each group, so only one
+     * group ever got a preview.)
+     *
+     * @param  iterable<ChatGroup>  $groups
+     * @return Collection<int,array{group:ChatGroup, last:?ChatGroupMessage, unread:int}>
+     */
+    public function withActivity(iterable $groups, int $userId): Collection
+    {
+        $groups = collect($groups);
+
+        if ($groups->isEmpty()) {
+            return collect();
+        }
+
+        $lastIds = ChatGroupMessage::whereIn('group_id', $groups->pluck('id'))
+            ->selectRaw('group_id, MAX(id) as last_id')
+            ->groupBy('group_id')
+            ->pluck('last_id', 'group_id');
+
+        $lasts = ChatGroupMessage::whereIn('id', $lastIds->values())->get()->keyBy('group_id');
+
+        return $groups->map(fn ($group) => [
+            'group' => $group,
+            'last' => $lasts->get($group->id),
+            'unread' => $this->groupUnread($group, $userId),
+        ])->values();
     }
 }

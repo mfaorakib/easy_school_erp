@@ -27,7 +27,7 @@
                     </div>
                 @endif
                 @if($m->message_type === 'file')
-                    <div><a href="{{ asset('storage/'.$m->attachment_path) }}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ $m->attachment_name }}</a></div>
+                    <div><a href="{{ $m->attachmentUrl() }}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ $m->attachment_name }}</a></div>
                 @endif
                 @if(!empty($m->body))
                     <div>{{ $m->body }}</div>
