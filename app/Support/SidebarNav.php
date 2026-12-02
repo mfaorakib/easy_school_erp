@@ -88,6 +88,44 @@ class SidebarNav
         'biometric' => 'fa-solid fa-fingerprint',
     ];
 
+    /**
+     * Links that are set up once and rarely touched again - master data, templates, designs, rules, settings.
+     *
+     * A group with a dozen links is hard to use when the three a clerk opens every day are mixed in with the
+     * eight they open once a term, so each group lists its daily work first and tucks these under a collapsed
+     * "Setup" heading (sidebar, and the phone "More" page). Keyed by link slug.
+     *
+     * A group is only split when it has BOTH kinds: a group that is all setup (Academic, Settings, Roles) or
+     * all daily (Wallet, Reports) is left exactly as it was. And an admin who has arranged a group's links by
+     * hand in the Sidebar Manager keeps their own order - it is never reshuffled underneath them.
+     *
+     * The slug is what is classified, not the label, so it survives a rename or a translation.
+     */
+    public const SETUP_LINKS = [
+        // Students
+        'student_categories', 'student_groups', 'document_types',
+        // Admission
+        'id_format',
+        // Timetable
+        'timetable_builder', 'periods', 'classrooms',
+        // Examination / online exam / question bank
+        'exam_types', 'grades', 'question_groups', 'qb_chapters', 'qb_paper_design', 'qb_settings',
+        // HR / leave / payroll
+        'designations', 'departments', 'leave_types', 'shifts', 'assign_shifts', 'salary_templates', 'extra_rates',
+        // Fees
+        'fee_masters', 'fee_assign', 'fee_groups', 'fee_types', 'fee_discounts', 'receipt_design', 'fee_rules',
+        'fee_reminders', 'fee_carry_forward', 'stipend_programs',
+        // Accounting / assets / inventory
+        'account_heads', 'bank_accounts', 'asset_categories', 'asset_locations', 'suppliers', 'item_stores', 'item_categories',
+        // Student services
+        'book_categories', 'transport_routes', 'vehicles', 'rooms', 'dormitories', 'room_types', 'behaviour_types',
+        // Office / content / communication
+        'complaint_types', 'content_types', 'message_templates',
+        // Documents / website / devices
+        'id_card_templates', 'certificate_templates', 'menus', 'sliders', 'testimonials', 'site_settings',
+        'biometric_devices', 'biometric_settings',
+    ];
+
     /** Locales whose labels are folded into each link's search keywords. */
     private const SEARCH_LOCALES = ['en', 'bn', 'ar'];
 
@@ -213,6 +251,9 @@ class SidebarNav
     /** groups() for the life of this instance - see $renderable. */
     private ?array $groupCache = null;
 
+    /** Groups whose links the admin has ordered by hand (so they are not split into daily / setup). @var string[]|null */
+    private ?array $customOrdered = null;
+
     public function __construct(
         private readonly SidebarPositionService $positions,
         private readonly SidebarVisibilityService $visibility,
@@ -263,10 +304,10 @@ class SidebarNav
                 ['board_exam', __('ui.board_candidates'), route('exam.board.index'), request()->routeIs('exam.board.*'), 'examination.results.view'],
             ]],
             'online_exam' => ['label' => __('ui.online_exam'), 'links' => [
-                ['exams', __('ui.exams'), route('onlineexam.exams.index'), request()->routeIs('onlineexam.exams.*'), 'online_exam.view'],
+                ['exams', __('nl.online_exams'), route('onlineexam.exams.index'), request()->routeIs('onlineexam.exams.*'), 'online_exam.view'],
                 ['question_bank', __('ui.question_bank'), route('onlineexam.questions.index'), request()->routeIs('onlineexam.questions.*'), 'online_exam.view'],
                 ['question_groups', __('ui.question_groups'), route('onlineexam.groups.index'), request()->routeIs('onlineexam.groups.*'), 'online_exam.view'],
-                ['results', __('ui.results'), route('onlineexam.results.index'), request()->routeIs('onlineexam.results.*'), 'online_exam.view'],
+                ['results', __('nl.online_results'), route('onlineexam.results.index'), request()->routeIs('onlineexam.results.*'), 'online_exam.view'],
                 ['my_exams', __('ui.my_exams'), route('onlineexam.student.index'), request()->routeIs('onlineexam.student.*'), 'online_exam.take'],
             ]],
             'question_bank' => ['label' => __('ui.qb_papers'), 'links' => [
@@ -275,7 +316,7 @@ class SidebarNav
                 ['qb_uploads', __('ui.qb_ai_generate'), route('qb.uploads.index'), request()->routeIs('qb.uploads.*'), 'qbank.view'],
                 ['qb_papers', __('ui.qb_papers'), route('qb.papers.index'), request()->routeIs('qb.papers.*'), 'qbank.view'],
                 ['qb_paper_design', __('ui.paper_design'), route('qb.paperTemplate.edit'), request()->routeIs('qb.paperTemplate.*'), 'qbank.view'],
-                ['qb_settings', __('ui.settings'), route('qb.settings.edit'), request()->routeIs('qb.settings.*'), 'qbank.view'],
+                ['qb_settings', __('nl.qb_settings'), route('qb.settings.edit'), request()->routeIs('qb.settings.*'), 'qbank.view'],
             ]],
             'hr' => ['label' => __('ui.staff'), 'links' => [
                 ['staff', __('ui.staff'), route('hr.staff.index'), request()->routeIs('hr.staff.*'), 'hr.view'],
@@ -286,7 +327,7 @@ class SidebarNav
             ]],
             'leave' => ['label' => __('ui.leave'), 'links' => [
                 ['apply_leave', __('ui.apply_leave'), route('leave.applications.create'), request()->routeIs('leave.applications.create'), 'leave.apply'],
-                ['leave_applications', __('ui.leave_applications'), route('leave.applications.index'), request()->routeIs('leave.applications.index'), 'leave.view'],
+                ['leave_applications', __('nl.leave_applications'), route('leave.applications.index'), request()->routeIs('leave.applications.index'), 'leave.view'],
                 ['approvals', __('ui.approvals'), route('leave.approvals.index'), request()->routeIs('leave.approvals.*'), 'leave.approve'],
                 ['leave_balance', __('ui.leave_balance'), route('leave.balance'), request()->routeIs('leave.balance'), 'leave.view'],
                 ['leave_types', __('ui.leave_types'), route('leave.types.index'), request()->routeIs('leave.types.*'), 'leave.types.manage'],
@@ -301,7 +342,7 @@ class SidebarNav
                 ['payslips', __('ui.payslips'), route('payroll.payslips.index'), request()->routeIs('payroll.payslips.*'), 'payroll.view'],
                 ['salary_advances', __('ui.salary_advances'), route('payroll.advances.index'), request()->routeIs('payroll.advances.*'), 'payroll.view'],
                 ['bank_advice', __('ui.bank_advice'), route('payroll.payslips.bankAdvice'), request()->routeIs('payroll.payslips.bankAdvice'), 'payroll.view'],
-                ['summary', __('ui.summary'), route('payroll.summary'), request()->routeIs('payroll.summary'), 'payroll.view'],
+                ['summary', __('nl.payroll_summary'), route('payroll.summary'), request()->routeIs('payroll.summary'), 'payroll.view'],
             ]],
             'fees' => ['label' => __('ui.fees'), 'links' => [
                 ['fee_collect', __('ui.fee_collect'), route('fees.collect.index'), request()->routeIs('fees.collect.*'), 'fees.view'],
@@ -325,7 +366,7 @@ class SidebarNav
                 ['account_heads', __('ui.account_heads'), route('accounting.heads.index'), request()->routeIs('accounting.heads.*'), 'accounting.view'],
                 ['bank_accounts', __('ui.bank_accounts'), route('accounting.banks.index'), request()->routeIs('accounting.banks.*'), 'accounting.view'],
                 ['transfers', __('ui.transfers'), route('accounting.transfers.index'), request()->routeIs('accounting.transfers.*'), 'accounting.view'],
-                ['summary', __('ui.summary'), route('accounting.summary'), request()->routeIs('accounting.summary'), 'accounting.view'],
+                ['summary', __('nl.accounts_summary'), route('accounting.summary'), request()->routeIs('accounting.summary'), 'accounting.view'],
             ]],
             'assets' => ['label' => __('ui.fixed_assets'), 'links' => [
                 ['assets', __('ui.fixed_assets'), route('assets.index'), request()->routeIs('assets.index') || request()->routeIs('assets.show') || request()->routeIs('assets.create') || request()->routeIs('assets.edit'), 'assets.view'],
@@ -384,7 +425,7 @@ class SidebarNav
             'homework' => ['label' => __('ui.homework'), 'links' => [
                 ['homeworks', __('ui.homeworks'), route('homework.homeworks.index'), request()->routeIs('homework.homeworks.*'), 'homework.view'],
                 ['evaluate', __('ui.evaluate'), route('homework.evaluate.index'), request()->routeIs('homework.evaluate.*'), 'homework.evaluate'],
-                ['overview', __('ui.overview'), route('homework.overview.index'), request()->routeIs('homework.overview.*'), 'homework.view'],
+                ['overview', __('nl.homework_overview'), route('homework.overview.index'), request()->routeIs('homework.overview.*'), 'homework.view'],
             ]],
             'lesson' => ['label' => __('ui.lesson'), 'links' => [
                 ['lessons', __('ui.lessons'), route('lesson.lessons.index'), request()->routeIs('lesson.lessons.*'), 'lesson.view'],
@@ -427,10 +468,13 @@ class SidebarNav
             ]],
             'print_center' => ['label' => __('ui.print_center'), 'links' => [
                 ['marksheet', __('ui.marksheet'), route('printing.marksheet'), request()->routeIs('printing.marksheet'), 'printing.use'],
-                ['tabulation', __('ui.tabulation'), route('printing.tabulation'), request()->routeIs('printing.tabulation'), 'printing.use'],
+                ['tabulation', __('nl.print_tabulation'), route('printing.tabulation'), request()->routeIs('printing.tabulation'), 'printing.use'],
                 ['progress_card', __('ui.progress_card'), route('printing.progress'), request()->routeIs('printing.progress'), 'printing.use'],
                 ['fee_statement', __('ui.fee_statement'), route('printing.invoice'), request()->routeIs('printing.invoice'), 'printing.use'],
-                ['seat_plan', __('ui.seat_plan'), route('printing.seat_plan'), request()->routeIs('printing.seat_plan*'), 'printing.use'],
+                ['seat_plan', __('nl.print_seat_plan'), route('printing.seat_plan'), request()->routeIs('printing.seat_plan*'), 'printing.use'],
+                ['student_list', __('nl.print_student_list'), route('printing.roster'), request()->routeIs('printing.roster*'), 'printing.use'],
+                ['class_routine_print', __('nl.print_class_routine'), route('printing.class_routine'), request()->routeIs('printing.class_routine*'), 'printing.use'],
+                ['teacher_routine_print', __('nl.print_teacher_routine'), route('printing.teacher_routine'), request()->routeIs('printing.teacher_routine*'), 'printing.use'],
                 ['print_center', __('ui.print_center'), route('printing.index'), request()->routeIs('printing.index'), 'printing.use'],
             ]],
             'builder' => ['label' => __('ui.builder'), 'links' => [
@@ -438,7 +482,7 @@ class SidebarNav
                 ['menus', __('ui.menus'), route('builder.menus.index'), request()->routeIs('builder.menus.*'), 'builder.settings.manage'],
                 ['sliders', __('ui.sliders'), route('builder.sliders.index'), request()->routeIs('builder.sliders.*'), 'builder.settings.manage'],
                 ['testimonials', __('ui.testimonials'), route('builder.testimonials.index'), request()->routeIs('builder.testimonials.*'), 'builder.settings.manage'],
-                ['messages_inbox', __('ui.messages_inbox'), route('builder.messages.index'), request()->routeIs('builder.messages.*'), 'builder.messages.view'],
+                ['messages_inbox', __('nl.messages_inbox'), route('builder.messages.index'), request()->routeIs('builder.messages.*'), 'builder.messages.view'],
                 ['site_settings', __('ui.site_settings'), route('builder.settings.edit'), request()->routeIs('builder.settings.*'), 'builder.settings.manage'],
                 ['view_site', __('ui.view_site'), url('/'), false, null],
             ]],
@@ -463,7 +507,7 @@ class SidebarNav
                 ['biometric_devices', __('ui.biometric_devices'), route('biometric.devices.index'), request()->routeIs('biometric.devices.*'), 'biometric.view'],
                 ['biometric_enrollments', __('ui.biometric_enrollments'), route('biometric.enrollments.index'), request()->routeIs('biometric.enrollments.*'), 'biometric.view'],
                 ['biometric_logs', __('ui.logs'), route('biometric.logs.index'), request()->routeIs('biometric.logs.*'), 'biometric.view'],
-                ['biometric_settings', __('ui.settings'), route('biometric.settings.edit'), request()->routeIs('biometric.settings.*'), 'biometric.view'],
+                ['biometric_settings', __('nl.biometric_settings'), route('biometric.settings.edit'), request()->routeIs('biometric.settings.*'), 'biometric.view'],
             ]],
         ];
     }
@@ -680,6 +724,46 @@ class SidebarNav
         ));
     }
 
+    /**
+     * Daily work first, setup after: reorders a group's already-filtered links that way and records where setup
+     * begins in `setup_from` (null = not split). `links` stays ONE flat list, so everything that only wants the
+     * pages (the search index, the phone tabs) is untouched; only the two places that draw the menu look at
+     * `setup_from` to draw the "Setup" heading. See SETUP_LINKS for when a group is left alone.
+     *
+     * @param  array<string, mixed>  $group
+     * @return array<string, mixed>
+     */
+    private function splitDailyAndSetup(array $group): array
+    {
+        $group['setup_from'] = null;
+
+        // The admin arranged this group's links by hand: their order wins, untouched.
+        $this->customOrdered ??= $this->positions->customParentKeys();
+        if (in_array($group['key'], $this->customOrdered, true)) {
+            return $group;
+        }
+
+        $daily = [];
+        $setup = [];
+        foreach ($group['links'] as $link) {
+            if (in_array($link[0], self::SETUP_LINKS, true)) {
+                $setup[] = $link;
+            } else {
+                $daily[] = $link;
+            }
+        }
+
+        // Nothing to separate: all daily, or all setup.
+        if ($daily === [] || $setup === []) {
+            return $group;
+        }
+
+        $group['links'] = array_merge($daily, $setup);
+        $group['setup_from'] = count($daily);
+
+        return $group;
+    }
+
     private function buildRenderableSubgroups(array $section): Collection
     {
         // groups() resolves ~170 route() URLs; one copy per request is plenty, not one per section.
@@ -700,7 +784,7 @@ class SidebarNav
                     ->values()
                     ->all();
 
-                return $group;
+                return $this->splitDailyAndSetup($group);
             })
             ->filter()
             ->filter(fn ($group) => ! empty($group['links']))

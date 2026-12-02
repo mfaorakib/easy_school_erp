@@ -39,6 +39,17 @@ class SidebarPositionService
     }
 
     /**
+     * Every parent key (a section key, or a sub-group key for its links) the admin has saved a custom order
+     * for. One query for all of them - the sidebar asks about every group on every page.
+     *
+     * @return string[]
+     */
+    public function customParentKeys(): array
+    {
+        return SidebarPosition::query()->distinct()->pluck('parent_key')->all();
+    }
+
+    /**
      * Persist a new order for $parentKey. Only keys present in
      * $allowedKeys are ever written (defence in depth against a tampered
      * request submitting an unknown key) — anything else in $orderedKeys

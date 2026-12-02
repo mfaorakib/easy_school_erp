@@ -372,7 +372,7 @@ return [
     'student_report' => 'শিক্ষার্থী তালিকা',
     'guardian_report' => 'অভিভাবক যোগাযোগ',
     'attendance_report' => 'উপস্থিতি সারসংক্ষেপ',
-    'fees_collection_report' => 'ফি আদায়',
+    'fees_collection_report' => 'ফি সংগ্রহের হিসাব',
     'fees_due_report' => 'বকেয়া ফি',
     'wallet_report' => 'ওয়ালেট বিবরণী',
     'exam_result_report' => 'পরীক্ষার ফলাফল',

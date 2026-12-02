@@ -216,6 +216,23 @@
         .acc-group.sub.is-active > .acc-header.sub{ color:#e2e8f0; background:rgba(217,155,45,.12); }
         .acc-group.sub .nav a{ padding-inline-start:2.35rem; }
 
+        /* "Setup": a group's set-once links (masters, templates, rules) tucked under its daily work, collapsed. */
+        .nav-setup-toggle{ width:calc(100% - .5rem); margin-inline-end:.5rem; display:flex; align-items:center; gap:.5rem; background:none; border:0;
+                           cursor:pointer; text-align:start; color:#6f8f85; font-family:inherit; font-size:.66rem; font-weight:600;
+                           text-transform:uppercase; letter-spacing:.07em; padding:.5rem 1.25rem; border-radius:0 8px 8px 0; }
+        [dir="rtl"] .nav-setup-toggle{ border-radius:8px 0 0 8px; }
+        .nav-setup-toggle:hover{ background:rgba(255,255,255,.05); color:#cfe3dc; }
+        .nav-setup-toggle .fa-gear{ font-size:.7rem; }
+        .nav-setup-n{ margin-inline-start:auto; font-size:.64rem; opacity:.7; }
+        .nav-setup-toggle .acc-caret{ margin-inline-start:.3rem; }
+        .nav-setup.open .nav-setup-toggle .acc-caret{ transform:rotate(90deg); }
+        .nav-setup-body{ display:none; }
+        .nav-setup.open .nav-setup-body{ display:block; }
+        .acc-group.sub .nav-setup-toggle{ padding-inline-start:2.35rem; }
+        /* While the sidebar search is filtering, a match inside Setup must show, and the toggle itself is noise. */
+        .nav-filtering .nav-setup-toggle{ display:none; }
+        .nav-filtering .nav-setup .nav-setup-body{ display:block; }
+
         /* Main */
         .main{ flex:1; display:flex; flex-direction:column; min-width:0; }
         .topbar{ background:linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
@@ -552,17 +569,13 @@
                                     <i class="acc-caret fa-solid fa-chevron-right" aria-hidden="true"></i>
                                 </button>
                                 <nav class="nav acc-panel">
-                                    @foreach($sub['links'] as [$__slug, $label, $url, $active, $__perm, $__keywords])
-                                        <a href="{{ $url }}" class="{{ $active ? 'active' : '' }}" data-keywords="{{ $__keywords }}">{{ $label }}</a>
-                                    @endforeach
+                                    @include('partials.sidebar-links', ['links' => $sub['links'], 'setupFrom' => $sub['setup_from'] ?? null])
                                 </nav>
                             </div>
                         @endforeach
                     @else
                         <nav class="nav">
-                            @foreach($__subgroups[0]['links'] as [$__slug, $label, $url, $active, $__perm, $__keywords])
-                                <a href="{{ $url }}" class="{{ $active ? 'active' : '' }}" data-keywords="{{ $__keywords }}">{{ $label }}</a>
-                            @endforeach
+                            @include('partials.sidebar-links', ['links' => $__subgroups[0]['links'], 'setupFrom' => $__subgroups[0]['setup_from'] ?? null])
                         </nav>
                     @endif
                 </div>
