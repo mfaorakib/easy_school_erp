@@ -1,16 +1,12 @@
 @extends('layouts.admin')
-@section('title', 'Room Types')
+@section('title', __('ui.room_types'))
 
 @section('content')
-<div class="page-head"><h1>{{ $roomType->exists ? __('ui.edit') : __('ui.add') }} — Room Types</h1>
-    <a href="{{ route('dormitory.room-types.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $roomType->exists ? route('dormitory.room-types.update', $roomType) : route('dormitory.room-types.store') }}">
-        @csrf @if($roomType->exists) @method('PUT') @endif
-        <div class="grid">
-            <div style="grid-column:1/-1"><label>{{ __('ui.name') }} *</label><input name="name" value="{{ old('name', $roomType->name) }}" required></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $roomType->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($roomType->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.room_types')" :back="route('dormitory.room-types.index')" />
+
+<x-form :action="$roomType->exists ? route('dormitory.room-types.update', $roomType) : route('dormitory.room-types.store')"
+        :method="$roomType->exists ? 'PUT' : 'POST'" :model="$roomType" :cancel="route('dormitory.room-types.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="100" col="6" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :checked="$roomType->exists ? $roomType->is_active : true" col="6" />
+</x-form>
 @endsection

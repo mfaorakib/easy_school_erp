@@ -18,12 +18,13 @@ class StudentDormitory extends Model
 
     public function student(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        // withTrashed(): a student or room moved to the trash must not blank out the allocation row.
+        return $this->belongsTo(Student::class)->withTrashed();
     }
 
     public function room(): BelongsTo
     {
-        return $this->belongsTo(DormitoryRoom::class, 'dormitory_room_id');
+        return $this->belongsTo(DormitoryRoom::class, 'dormitory_room_id')->withTrashed();
     }
 
     public function activityLabel(): string

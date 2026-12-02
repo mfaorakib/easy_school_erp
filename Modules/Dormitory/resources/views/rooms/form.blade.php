@@ -1,30 +1,16 @@
 @extends('layouts.admin')
-@section('title', 'Rooms')
+@section('title', __('ui.rooms'))
 
 @section('content')
-<div class="page-head"><h1>{{ $room->exists ? __('ui.edit') : __('ui.add') }} — Room</h1>
-    <a href="{{ route('dormitory.rooms.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $room->exists ? route('dormitory.rooms.update', $room) : route('dormitory.rooms.store') }}">
-        @csrf @if($room->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>Dormitory *</label>
-                <select name="dormitory_id" required>
-                    <option value="">—</option>
-                    @foreach($dormitories as $d)<option value="{{ $d->id }}" {{ old('dormitory_id', $room->dormitory_id) == $d->id ? 'selected' : '' }}>{{ $d->name }}</option>@endforeach
-                </select>
-            </div>
-            <div><label>Type (optional)</label>
-                <select name="room_type_id">
-                    <option value="">—</option>
-                    @foreach($roomTypes as $t)<option value="{{ $t->id }}" {{ old('room_type_id', $room->room_type_id) == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>@endforeach
-                </select>
-            </div>
-            <div><label>Room No *</label><input name="room_no" type="text" maxlength="50" value="{{ old('room_no', $room->room_no) }}" required></div>
-            <div><label>Capacity *</label><input name="capacity" type="number" min="1" value="{{ old('capacity', $room->capacity) }}" required></div>
-            <div><label>Cost</label><input name="cost" type="number" step="any" min="0" value="{{ old('cost', $room->cost) }}"></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $room->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($room->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.room')" :back="route('dormitory.rooms.index')" />
+
+<x-form :action="$room->exists ? route('dormitory.rooms.update', $room) : route('dormitory.rooms.store')"
+        :method="$room->exists ? 'PUT' : 'POST'" :model="$room" :cancel="route('dormitory.rooms.index')">
+    <x-form.select name="dormitory_id" :label="__('ui.dormitory')" :options="$dormitories" required col="6" />
+    <x-form.select name="room_type_id" :label="__('ui.type')" :options="$roomTypes" col="6" />
+    <x-form.input name="room_no" :label="__('ui.room_no')" required maxlength="50" col="4" />
+    <x-form.input name="capacity" :label="__('ui.capacity')" type="number" min="1" max="1000" step="1" required col="4" :hint="__('a8.capacity_hint')" />
+    <x-form.input name="cost" :label="__('a8.cost')" type="number" min="0" max="9999999.99" step="0.01" col="4" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :checked="$room->exists ? $room->is_active : true" />
+</x-form>
 @endsection

@@ -7,11 +7,17 @@ use Modules\Dormitory\Http\Controllers\RoomTypeController;
 use Modules\Dormitory\Http\Controllers\StudentDormitoryController;
 
 Route::middleware('auth')->prefix('dormitory')->name('dormitory.')->group(function () {
-    Route::resource('dormitories', DormitoryController::class)->except('show')->parameters(['dormitories' => 'dormitory']);
-    Route::resource('room-types', RoomTypeController::class)->except('show')->parameters(['room-types' => 'roomType']);
-    Route::resource('rooms', RoomController::class)->except('show')->parameters(['rooms' => 'room']);
+    Route::trashRoutes('dormitories', DormitoryController::class, 'dormitories');
+    Route::resource('dormitories', DormitoryController::class)->parameters(['dormitories' => 'dormitory']);
 
-    Route::get('students', [StudentDormitoryController::class, 'index'])->name('students.index');
-    Route::post('students', [StudentDormitoryController::class, 'store'])->name('students.store');
+    Route::trashRoutes('room-types', RoomTypeController::class, 'room-types');
+    Route::resource('room-types', RoomTypeController::class)->parameters(['room-types' => 'roomType']);
+
+    Route::trashRoutes('rooms', RoomController::class, 'rooms');
+    Route::resource('rooms', RoomController::class)->parameters(['rooms' => 'room']);
+
+    // A student's room for the active year.
     Route::post('students/unassign', [StudentDormitoryController::class, 'unassign'])->name('students.unassign');
+    Route::trashRoutes('students', StudentDormitoryController::class, 'students');
+    Route::resource('students', StudentDormitoryController::class)->parameters(['students' => 'allocation']);
 });

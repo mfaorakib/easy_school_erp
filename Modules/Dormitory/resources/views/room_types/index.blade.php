@@ -1,29 +1,35 @@
 @extends('layouts.admin')
-@section('title', 'Room Types')
+@section('title', __('ui.room_types'))
 
 @section('content')
-<div class="page-head"><h1>Room Types</h1>
-    <a href="{{ route('dormitory.room-types.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<div class="card">
-    @if($roomTypes->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($roomTypes as $rt)
-            <tr>
-                <td><strong>{{ $rt->name }}</strong></td>
-                <td class="actions">
-                    <a href="{{ route('dormitory.room-types.edit', $rt) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('dormitory.room-types.destroy', $rt) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.room_types')">
+    <x-ui.btn-add :href="route('dormitory.room-types.create')" can="dormitory.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$roomTypes" search trash selectable
+            :bulk="route('dormitory.room-types.bulk')" bulk-can="dormitory.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th class="col-num">{{ __('ui.rooms') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($roomTypes as $rt)
+        <x-ui.tr :loop="$loop" :row="$rt">
+            <td><div class="ui-cell-title">{{ $rt->name }}</div></td>
+            <td class="col-num">{{ $rt->rooms_count }}</td>
+            <td><x-ui.badge :status="$rt->is_active ? 'active' : 'inactive'" :label="$rt->is_active ? __('ui.active') : __('ui.inactive')" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('dormitory.room-types.show', $rt)" view-can="dormitory.view"
+                    :edit="route('dormitory.room-types.edit', $rt)" edit-can="dormitory.edit"
+                    :delete="route('dormitory.room-types.destroy', $rt)" delete-can="dormitory.delete"
+                    :restore="route('dormitory.room-types.restore', $rt->id)"
+                    :force="route('dormitory.room-types.force', $rt->id)"
+                    :trashed="$rt->trashed()" :name="$rt->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

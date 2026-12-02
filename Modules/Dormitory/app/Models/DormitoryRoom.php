@@ -19,12 +19,13 @@ class DormitoryRoom extends Model
 
     public function dormitory(): BelongsTo
     {
-        return $this->belongsTo(Dormitory::class);
+        // withTrashed(): a room whose dormitory was moved to the trash still names it.
+        return $this->belongsTo(Dormitory::class)->withTrashed();
     }
 
     public function type(): BelongsTo
     {
-        return $this->belongsTo(RoomType::class, 'room_type_id');
+        return $this->belongsTo(RoomType::class, 'room_type_id')->withTrashed();
     }
 
     public function allocations(): HasMany
