@@ -1,44 +1,24 @@
 @extends('layouts.admin')
-@section('title', 'Enquiries')
+@section('title', __('ui.enquiries'))
 
 @section('content')
-<div class="page-head"><h1>{{ $enquiry->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.enquiries') }}</h1>
-    <a href="{{ route('frontoffice.enquiries.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $enquiry->exists ? route('frontoffice.enquiries.update', $enquiry) : route('frontoffice.enquiries.store') }}">
-        @csrf @if($enquiry->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>{{ __('ui.name') }} *</label><input name="name" type="text" maxlength="255" value="{{ old('name', $enquiry->name) }}" required></div>
-            <div><label>{{ __('ui.mobile') }}</label><input name="phone" type="text" maxlength="40" value="{{ old('phone', $enquiry->phone) }}"></div>
-            <div><label>Email</label><input name="email" type="email" value="{{ old('email', $enquiry->email) }}"></div>
-            <div><label>Address</label><input name="address" type="text" maxlength="255" value="{{ old('address', $enquiry->address) }}"></div>
-            <div><label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">—</option>
-                    @foreach($classes as $c)<option value="{{ $c->id }}" {{ old('class_id', $enquiry->class_id) == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>@endforeach
-                </select>
-            </div>
-            <div><label>{{ __('ui.source') }}</label><input name="source" type="text" maxlength="255" value="{{ old('source', $enquiry->source) }}"></div>
-            <div><label>No. of Children</label><input name="no_of_child" type="number" min="1" value="{{ old('no_of_child', $enquiry->no_of_child ?? 1) }}"></div>
-            <div><label>Enquiry Date *</label><input name="enquiry_date" type="date" value="{{ old('enquiry_date', optional($enquiry->enquiry_date)->format('Y-m-d') ?: ($enquiry->exists ? '' : now()->format('Y-m-d'))) }}" required></div>
-            <div><label>{{ __('ui.next_follow_up') }}</label><input name="next_follow_up_date" type="date" value="{{ old('next_follow_up_date', optional($enquiry->next_follow_up_date)->format('Y-m-d')) }}"></div>
-            <div><label>{{ __('ui.assigned_to') }}</label>
-                <select name="assigned_to">
-                    <option value="">—</option>
-                    @foreach($staff as $s)<option value="{{ $s->id }}" {{ old('assigned_to', $enquiry->assigned_to) == $s->id ? 'selected' : '' }}>{{ $s->displayName() }}</option>@endforeach
-                </select>
-            </div>
-            <div><label>{{ __('ui.status') }}</label>
-                <select name="status" required>
-                    <option value="active" {{ old('status', $enquiry->status) == 'active' ? 'selected' : '' }}>{{ __('ui.active_lead') }}</option>
-                    <option value="won" {{ old('status', $enquiry->status) == 'won' ? 'selected' : '' }}>{{ __('ui.won') }}</option>
-                    <option value="lost" {{ old('status', $enquiry->status) == 'lost' ? 'selected' : '' }}>{{ __('ui.lost') }}</option>
-                </select>
-            </div>
-            <div style="grid-column:1/-1"><label>Description</label><textarea name="description" rows="4">{{ old('description', $enquiry->description) }}</textarea></div>
-            <div style="grid-column:1/-1"><label>Note</label><input name="note" type="text" maxlength="255" value="{{ old('note', $enquiry->note) }}"></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $enquiry->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($enquiry->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.enquiries')" :back="route('frontoffice.enquiries.index')" />
+
+<x-form :action="$enquiry->exists ? route('frontoffice.enquiries.update', $enquiry) : route('frontoffice.enquiries.store')"
+        :method="$enquiry->exists ? 'PUT' : 'POST'" :model="$enquiry" :cancel="route('frontoffice.enquiries.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="255" col="6" />
+    <x-form.input name="phone" :label="__('ui.mobile')" type="tel" maxlength="40" col="3" />
+    <x-form.input name="email" :label="__('ui.email')" type="email" maxlength="255" col="3" />
+    <x-form.input name="address" :label="__('ui.address')" maxlength="255" col="6" />
+    <x-form.select name="class_id" :label="__('ui.class')" :options="$classes" col="3" />
+    <x-form.input name="no_of_child" :label="__('a8.no_of_children')" type="number" min="1" max="50" step="1" col="3" />
+    <x-form.input name="source" :label="__('ui.source')" maxlength="255" col="4" />
+    <x-form.input name="enquiry_date" :label="__('a8.enquiry_date')" type="date" required min="1990-01-02" max="{{ now()->toDateString() }}" col="4" />
+    <x-form.input name="next_follow_up_date" :label="__('ui.next_follow_up')" type="date" max="2099-12-31" col="4" />
+    <x-form.select name="assigned_to" :label="__('ui.assigned_to')" :options="$staff" col="6" />
+    <x-form.radio name="status" :label="__('ui.status')" required col="6"
+                  :options="['active' => __('ui.active_lead'), 'won' => __('ui.won'), 'lost' => __('ui.lost')]" />
+    <x-form.textarea name="description" :label="__('ui.description')" rows="4" maxlength="5000" />
+    <x-form.input name="note" :label="__('a8.note')" maxlength="255" />
+</x-form>
 @endsection

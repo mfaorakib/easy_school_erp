@@ -1,28 +1,20 @@
 @extends('layouts.admin')
-@section('title', 'Call Log')
+@section('title', __('ui.call_log'))
 
 @section('content')
-<div class="page-head"><h1>{{ $log->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.call_log') }}</h1>
-    <a href="{{ route('frontoffice.callLogs.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $log->exists ? route('frontoffice.callLogs.update', $log) : route('frontoffice.callLogs.store') }}">
-        @csrf @if($log->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>{{ __('ui.name') }} *</label><input name="name" type="text" maxlength="255" value="{{ old('name', $log->name) }}" required></div>
-            <div><label>{{ __('ui.mobile') }} *</label><input name="phone" type="text" maxlength="40" value="{{ old('phone', $log->phone) }}" required></div>
-            <div><label>{{ __('ui.call_type') }}</label>
-                <select name="call_type">
-                    <option value="incoming" {{ old('call_type', $log->call_type) === 'incoming' ? 'selected' : '' }}>{{ __('ui.incoming') }}</option>
-                    <option value="outgoing" {{ old('call_type', $log->call_type) === 'outgoing' ? 'selected' : '' }}>{{ __('ui.outgoing') }}</option>
-                </select>
-            </div>
-            <div><label>Date *</label><input name="call_date" type="date" value="{{ old('call_date', optional($log->call_date)->format('Y-m-d') ?: ($log->exists ? '' : now()->format('Y-m-d'))) }}" required></div>
-            <div><label>Duration</label><input name="call_duration" type="text" maxlength="40" placeholder="e.g. 5 min" value="{{ old('call_duration', $log->call_duration) }}"></div>
-            <div><label>{{ __('ui.next_follow_up') }}</label><input name="next_follow_up_date" type="date" value="{{ old('next_follow_up_date', optional($log->next_follow_up_date)->format('Y-m-d')) }}"></div>
-            <div style="grid-column:1/-1"><label>Description</label><textarea name="description" rows="4">{{ old('description', $log->description) }}</textarea></div>
-            <div style="grid-column:1/-1"><label>Note</label><input name="note" type="text" maxlength="255" value="{{ old('note', $log->note) }}"></div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $log->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($log->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.call_log')" :back="route('frontoffice.callLogs.index')" />
+
+<x-form :action="$log->exists ? route('frontoffice.callLogs.update', $log) : route('frontoffice.callLogs.store')"
+        :method="$log->exists ? 'PUT' : 'POST'" :model="$log" :cancel="route('frontoffice.callLogs.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="255" col="6" />
+    <x-form.input name="phone" :label="__('ui.mobile')" type="tel" required maxlength="40" col="6" />
+    <x-form.radio name="call_type" :label="__('ui.call_type')" required col="6"
+                  :options="['incoming' => __('ui.incoming'), 'outgoing' => __('ui.outgoing')]" />
+    <x-form.input name="call_date" :label="__('ui.date')" type="date" required min="1990-01-02" max="{{ now()->toDateString() }}" col="3" />
+    <x-form.input name="call_duration" :label="__('ui.duration')" type="number" min="0" max="1440" step="1" :suffix="__('a8.min')" col="3"
+                  :value="old('call_duration', $log->durationMinutes() ?? preg_replace('/\D+.*$/', '', (string) $log->call_duration))" />
+    <x-form.input name="next_follow_up_date" :label="__('ui.next_follow_up')" type="date" max="2099-12-31" col="6" />
+    <x-form.textarea name="description" :label="__('ui.description')" rows="4" maxlength="5000" />
+    <x-form.input name="note" :label="__('a8.note')" maxlength="255" />
+</x-form>
 @endsection

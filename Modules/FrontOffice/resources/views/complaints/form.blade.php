@@ -1,65 +1,22 @@
 @extends('layouts.admin')
-@section('title', 'Complaints')
+@section('title', __('ui.complaints'))
 
 @section('content')
-<div class="page-head"><h1>{{ $complaint->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.complaints') }}</h1>
-    <a href="{{ route('frontoffice.complaints.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" enctype="multipart/form-data" action="{{ $complaint->exists ? route('frontoffice.complaints.update', $complaint) : route('frontoffice.complaints.store') }}">
-        @csrf @if($complaint->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>Complainant Name *</label>
-                <input name="complainant_name" type="text" maxlength="255" value="{{ old('complainant_name', $complaint->complainant_name) }}" required>
-                @error('complainant_name')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>{{ __('ui.mobile') }}</label>
-                <input name="phone" type="text" maxlength="40" value="{{ old('phone', $complaint->phone) }}">
-                @error('phone')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>Type</label>
-                <select name="complaint_type_id">
-                    <option value="">—</option>
-                    @foreach($types as $t)<option value="{{ $t->id }}" {{ old('complaint_type_id', $complaint->complaint_type_id) == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>@endforeach
-                </select>
-                @error('complaint_type_id')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>{{ __('ui.source') }}</label>
-                <input name="source" type="text" maxlength="255" value="{{ old('source', $complaint->source) }}">
-                @error('source')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>Date *</label>
-                <input name="complaint_date" type="date" value="{{ old('complaint_date', optional($complaint->complaint_date)->format('Y-m-d') ?: now()->format('Y-m-d')) }}" required>
-                @error('complaint_date')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>{{ __('ui.assigned_to') }}</label>
-                <select name="assigned_to">
-                    <option value="">—</option>
-                    @foreach($staff as $s)<option value="{{ $s->id }}" {{ old('assigned_to', $complaint->assigned_to) == $s->id ? 'selected' : '' }}>{{ $s->displayName() }}</option>@endforeach
-                </select>
-                @error('assigned_to')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div><label>{{ __('ui.status') }}</label>
-                <select name="status">
-                    <option value="open" {{ old('status', $complaint->status) === 'open' ? 'selected' : '' }}>{{ __('ui.open') }}</option>
-                    <option value="in_progress" {{ old('status', $complaint->status) === 'in_progress' ? 'selected' : '' }}>{{ __('ui.in_progress') }}</option>
-                    <option value="resolved" {{ old('status', $complaint->status) === 'resolved' ? 'selected' : '' }}>{{ __('ui.resolved') }}</option>
-                </select>
-                @error('status')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div style="grid-column:1/-1"><label>Description</label>
-                <textarea name="description" rows="3">{{ old('description', $complaint->description) }}</textarea>
-                @error('description')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div style="grid-column:1/-1"><label>{{ __('ui.action_taken') }}</label>
-                <textarea name="action_taken" rows="3">{{ old('action_taken', $complaint->action_taken) }}</textarea>
-                @error('action_taken')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-            <div style="grid-column:1/-1"><label>Attachment</label>
-                <input name="attachment" type="file">
-                @error('attachment')<small style="color:#c00">{{ $message }}</small>@enderror
-            </div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $complaint->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($complaint->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.complaints')" :back="route('frontoffice.complaints.index')" />
+
+<x-form :action="$complaint->exists ? route('frontoffice.complaints.update', $complaint) : route('frontoffice.complaints.store')"
+        :method="$complaint->exists ? 'PUT' : 'POST'" :model="$complaint" :cancel="route('frontoffice.complaints.index')" :files="true">
+    <x-form.input name="complainant_name" :label="__('a8.complainant')" required maxlength="255" col="6" />
+    <x-form.input name="phone" :label="__('ui.mobile')" type="tel" maxlength="40" col="6" />
+    <x-form.select name="complaint_type_id" :label="__('ui.type')" :options="$types" col="6" />
+    <x-form.input name="source" :label="__('ui.source')" maxlength="255" col="6" />
+    <x-form.input name="complaint_date" :label="__('ui.date')" type="date" required min="1990-01-02" max="{{ now()->toDateString() }}" col="4" />
+    <x-form.select name="assigned_to" :label="__('ui.assigned_to')" :options="$staff" col="4" />
+    <x-form.radio name="status" :label="__('ui.status')" required col="4"
+                  :options="['open' => __('ui.open'), 'in_progress' => __('ui.in_progress'), 'resolved' => __('ui.resolved')]" />
+    <x-form.textarea name="description" :label="__('ui.description')" maxlength="5000" />
+    <x-form.textarea name="action_taken" :label="__('ui.action_taken')" maxlength="5000" />
+    <x-form.file name="attachment" :label="__('a8.attachment')" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx"
+                 :current="$complaint->attachmentUrl()" :hint="__('a8.attachment_hint')" />
+</x-form>
 @endsection

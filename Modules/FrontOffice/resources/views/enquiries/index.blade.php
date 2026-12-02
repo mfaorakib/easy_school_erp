@@ -1,53 +1,46 @@
 @extends('layouts.admin')
-@section('title', 'Enquiries')
+@section('title', __('ui.enquiries'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.enquiries') }}</h1>
-    <a href="{{ route('frontoffice.enquiries.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
+<x-ui.page-head :title="__('ui.enquiries')">
+    <x-ui.btn-add :href="route('frontoffice.enquiries.create')" can="front_office.create" />
+</x-ui.page-head>
 
-<div class="card">
-    @if($enquiries->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr>
-            <th>{{ __('ui.name') }}</th>
-            <th>{{ __('ui.mobile') }}</th>
-            <th>{{ __('ui.classes') }}</th>
-            <th>Enquiry Date</th>
-            <th>{{ __('ui.next_follow_up') }}</th>
-            <th>{{ __('ui.status') }}</th>
-            <th>{{ __('ui.actions') }}</th>
-        </tr></thead>
-        <tbody>
-        @foreach($enquiries as $e)
-            <tr>
-                <td><strong>{{ $e->name }}</strong></td>
-                <td>{{ $e->phone }}</td>
-                <td>{{ optional($e->schoolClass)->name ?: '—' }}</td>
-                <td>{{ $e->enquiry_date?->format('d M Y') }}</td>
-                <td>{{ $e->next_follow_up_date?->format('d M Y') ?: '—' }}</td>
-                <td>
-                    @if($e->status === 'won')
-                        <span class="badge">{{ __('ui.won') }}</span>
-                    @elseif($e->status === 'lost')
-                        <span class="badge">{{ __('ui.lost') }}</span>
-                    @else
-                        <span class="badge">{{ __('ui.active_lead') }}</span>
-                    @endif
-                </td>
-                <td class="actions">
-                    <a href="{{ route('frontoffice.enquiries.show', $e) }}" class="btn btn-sm btn-ghost">View</a>
-                    <a href="{{ route('frontoffice.enquiries.edit', $e) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('frontoffice.enquiries.destroy', $e) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $enquiries->links() }}
-    @endif
-</div>
+<x-ui.table :paginator="$enquiries" search trash selectable
+            :bulk="route('frontoffice.enquiries.bulk')" bulk-can="front_office.delete">
+    <x-slot:filters>
+        <x-form.select name="status" :value="request('status')" :placeholder="__('a8.all_statuses')"
+                       :options="['active' => __('ui.active_lead'), 'won' => __('ui.won'), 'lost' => __('ui.lost')]" />
+        <x-form.select name="class_id" :options="$classes" :value="request('class_id')" :placeholder="__('a8.all_classes')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.mobile') }}</th>
+        <th>{{ __('ui.classes') }}</th>
+        <th>{{ __('a8.enquiry_date') }}</th>
+        <th>{{ __('ui.next_follow_up') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($enquiries as $e)
+        <x-ui.tr :loop="$loop" :row="$e">
+            <td><div class="ui-cell-title">{{ $e->name }}</div>@if($e->email)<div class="ui-cell-sub">{{ $e->email }}</div>@endif</td>
+            <td>{{ $e->phone ?: '—' }}</td>
+            <td>{{ $e->schoolClass?->name ?: '—' }}</td>
+            <td>{{ $e->enquiry_date?->format('d M Y') }}</td>
+            <td>{{ $e->next_follow_up_date?->format('d M Y') ?: '—' }}</td>
+            <td><x-ui.badge :tone="$e->status === 'won' ? 'success' : ($e->status === 'lost' ? 'danger' : 'info')" :label="$e->status === 'won' ? __('ui.won') : ($e->status === 'lost' ? __('ui.lost') : __('ui.active_lead'))" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('frontoffice.enquiries.show', $e)" view-can="front_office.view"
+                    :edit="route('frontoffice.enquiries.edit', $e)" edit-can="front_office.edit"
+                    :delete="route('frontoffice.enquiries.destroy', $e)" delete-can="front_office.delete"
+                    :restore="route('frontoffice.enquiries.restore', $e->id)"
+                    :force="route('frontoffice.enquiries.force', $e->id)"
+                    :trashed="$e->trashed()" :name="$e->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

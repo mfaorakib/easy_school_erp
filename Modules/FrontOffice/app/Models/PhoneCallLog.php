@@ -25,4 +25,20 @@ class PhoneCallLog extends Model
         'call_date' => 'date',
         'next_follow_up_date' => 'date',
     ];
+
+    /**
+     * The duration is stored as whole minutes; entries made before it became a number
+     * may still hold free text, which is shown as it was typed.
+     */
+    public function durationMinutes(): ?int
+    {
+        return ctype_digit((string) $this->call_duration) ? (int) $this->call_duration : null;
+    }
+
+    public function durationLabel(): string
+    {
+        $minutes = $this->durationMinutes();
+
+        return $minutes !== null ? $minutes.' '.__('a8.min') : (string) ($this->call_duration ?: '—');
+    }
 }
