@@ -2,13 +2,18 @@
 
 namespace Modules\Examination\Http\Controllers;
 
+use App\Core\Concerns\ManagesTrash;
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
 use App\Support\BanglaPdf;
 use App\Support\TableExporter;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
@@ -22,12 +27,27 @@ use Modules\Settings\Http\Controllers\BoardSettingController;
  */
 class BoardRegistrationController extends Controller implements HasMiddleware
 {
+    use ManagesTrash;
+
     public static function middleware(): array
     {
         return [
             new Middleware('permission:examination.results.view', only: ['index', 'export', 'transcript']),
-            new Middleware('permission:examination.marks.enter', only: ['registerClass', 'update', 'destroy']),
+            // Whoever may register candidates may also correct, remove and bring one back...
+            new Middleware('permission:examination.marks.enter', only: ['registerClass', 'edit', 'update', 'destroy', 'restore']),
+            // ...but deleting a candidate for good, and acting on many at once, is an admin matter.
+            new Middleware('permission:examination.delete', only: ['forceDestroy', 'bulk']),
         ];
+    }
+
+    protected function trashModel(): string
+    {
+        return BoardRegistration::class;
+    }
+
+    protected function trashName(Model $model): string
+    {
+        return $model->student?->full_name ?: '#'.$model->getKey();
     }
 
     public function __construct(private readonly BoardService $board) {}
@@ -37,9 +57,24 @@ class BoardRegistrationController extends Controller implements HasMiddleware
         $examType = $this->examType($request);
         $examYear = $request->integer('exam_year') ?: (int) date('Y');
         $classId = $request->integer('class_id') ?: null;
+        $trashed = $request->boolean('trashed');
+
+        $all = $this->board->candidates($examType, $examYear, $classId, $trashed, $request->query('q'));
+
+        // The list is assembled in memory (class/section/roll come from the enrolment, not the
+        // registration), so it is paged here rather than by the database.
+        $perPage = TableQuery::perPage($request);
+        $page = max(1, $request->integer('page', 1));
+        $candidates = (new LengthAwarePaginator(
+            $all->forPage($page, $perPage)->values(),
+            $all->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url()],
+        ))->withQueryString();
 
         return view('examination::board.index', [
-            'candidates' => $this->board->candidates($examType, $examYear, $classId),
+            'candidates' => $candidates,
             'sittings' => $this->board->sittings(),
             'school' => $this->board->schoolBoardInfo(),
             'examTypes' => BoardRegistration::EXAM_TYPES,
@@ -69,6 +104,20 @@ class BoardRegistrationController extends Controller implements HasMiddleware
             'session' => ['nullable', 'string', 'max:20'],
         ]);
 
+        // A class can only sit the board examination its level leads to: Class 6 cannot be put
+        // in for HSC. (A class named without a number is left to the school's judgement.)
+        $class = SchoolClass::find($data['class_id']);
+        $fit = $this->board->sittingFitsClass($data['exam_type'], (string) $class?->name);
+        if (! $fit['ok']) {
+            throw ValidationException::withMessages([
+                'class_id' => __('a5.board_class_mismatch', [
+                    'class' => $class->name,
+                    'type' => $data['exam_type'],
+                    'levels' => implode(' / ', $fit['expected']),
+                ]),
+            ]);
+        }
+
         $count = $this->board->registerClass(
             $data['exam_type'],
             (int) $data['exam_year'],
@@ -78,6 +127,17 @@ class BoardRegistrationController extends Controller implements HasMiddleware
         );
 
         return back()->with('status', "Registered {$count} new candidate(s).");
+    }
+
+    public function edit(BoardRegistration $registration)
+    {
+        $registration->load('student');
+
+        return view('examination::board.form', [
+            'registration' => $registration,
+            'statuses' => BoardRegistration::STATUSES,
+            'boards' => BoardSettingController::BOARDS,
+        ]);
     }
 
     /** Fill in the registration/roll numbers the board issues back. */
@@ -104,6 +164,9 @@ class BoardRegistrationController extends Controller implements HasMiddleware
             'centre_code' => ['nullable', 'string', 'max:20'],
             'status' => ['required', Rule::in(BoardRegistration::STATUSES)],
             'note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'registration_no.unique' => __('a5.board_number_taken'),
+            'board_roll.unique' => __('a5.board_number_taken'),
         ]);
 
         // The database's roll index also covers removed candidates. If a removed one
@@ -119,17 +182,31 @@ class BoardRegistrationController extends Controller implements HasMiddleware
 
         $registration->update($data);
 
-        return back()->with('status', 'Registration updated.');
+        return redirect()->route('exam.board.index', [
+            'exam_type' => $registration->exam_type, 'exam_year' => $registration->exam_year,
+        ])->with('status', 'Registration updated.');
     }
 
     public function destroy(BoardRegistration $registration)
     {
-        // Hand back the numbers the board issued so they can be reused; the removed
-        // row stays only as a record that the candidate was once registered.
+        $this->remove($registration);
+
+        return back()->with('status', __('kit.trashed', ['name' => $this->trashName($registration)]));
+    }
+
+    protected function bulkDelete(Model $model): void
+    {
+        $this->remove($model);
+    }
+
+    /**
+     * Hand back the numbers the board issued so they can be reused; the removed
+     * row stays only as a record that the candidate was once registered.
+     */
+    private function remove(Model $registration): void
+    {
         $registration->update(['board_roll' => null, 'registration_no' => null]);
         $registration->delete();
-
-        return back()->with('status', 'Registration removed.');
     }
 
     /** The board data sheet, in the fixed column order a board submission needs. */

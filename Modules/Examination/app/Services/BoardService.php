@@ -112,10 +112,19 @@ class BoardService
      * asks for. Used by both the screen and the CSV/Excel export, so the two can
      * never drift apart.
      */
-    public function candidates(string $examType, int $examYear, ?int $classId = null): Collection
+    public function candidates(string $examType, int $examYear, ?int $classId = null, bool $trashed = false, ?string $search = null): Collection
     {
         $registrations = BoardRegistration::with(['student.guardian'])
             ->forSitting($examType, $examYear)
+            ->when($trashed, fn ($q) => $q->onlyTrashed())
+            ->when(filled($search), function ($q) use ($search) {
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $search)).'%';
+
+                $q->where(fn ($w) => $w
+                    ->where('registration_no', 'like', $like)
+                    ->orWhere('board_roll', 'like', $like)
+                    ->orWhereHas('student', fn ($s) => $s->where('full_name', 'like', $like)->orWhere('admission_no', 'like', $like)));
+            })
             ->get();
 
         $this->attachEnrolments($registrations);
@@ -128,6 +137,55 @@ class BoardService
             ->when($classId, fn ($c) => $c->filter(fn ($r) => $r->getRelation('enrolment')?->class_id === $classId))
             ->sortBy(fn ($r) => $r->board_roll ?: $r->student?->admission_no)
             ->values();
+    }
+
+    /**
+     * Which class a board sitting is taken from, as the class's number: "Class 10", "X",
+     * "Ten" and "১০" all read 10. Null when the name carries no recognisable number
+     * (a custom name such as "Science A"), in which case nothing can be said about it.
+     */
+    public function classLevel(string $name): ?int
+    {
+        // Bengali digits to Latin.
+        $name = strtr($name, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']);
+
+        if (preg_match('/(?<!\d)(\d{1,2})(?!\d)/', $name, $m)) {
+            return (int) $m[1];
+        }
+
+        $words = [
+            'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6, 'seven' => 7, 'eight' => 8,
+            'nine' => 9, 'ten' => 10, 'eleven' => 11, 'twelve' => 12,
+            'xii' => 12, 'xi' => 11, 'ix' => 9, 'viii' => 8, 'vii' => 7, 'vi' => 6, 'iv' => 4, 'iii' => 3, 'ii' => 2,
+            'x' => 10, 'v' => 5, 'i' => 1,
+        ];
+
+        foreach (preg_split('/[^a-z]+/i', strtolower($name), -1, PREG_SPLIT_NO_EMPTY) as $token) {
+            if (isset($words[$token])) {
+                return $words[$token];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether a class can sit a given board examination: SSC/Dakhil are taken from class
+     * 9-10, JSC from 8, HSC/Alim from 11-12. A class whose name carries no number cannot be
+     * judged, so it is allowed (the school named it its own way).
+     *
+     * @return array{ok: bool, level: ?int, expected: list<int>}
+     */
+    public function sittingFitsClass(string $examType, string $className): array
+    {
+        $expected = BoardRegistration::SITTING_LEVELS[$examType] ?? [];
+        $level = $this->classLevel($className);
+
+        return [
+            'ok' => $level === null || $expected === [] || in_array($level, $expected, true),
+            'level' => $level,
+            'expected' => $expected,
+        ];
     }
 
     /**

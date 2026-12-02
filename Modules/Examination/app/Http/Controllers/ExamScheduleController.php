@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Subject;
+use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamSchedule;
 
@@ -34,7 +36,7 @@ class ExamScheduleController extends Controller implements HasMiddleware
         $subjects = collect();
         $existing = collect();
         if ($examId && $classId && $sectionId) {
-            $subjects = Subject::where('is_active', true)->orderBy('name')->get();
+            $subjects = $this->eligibleSubjects($classId, $sectionId, $examId);
             $existing = ExamSchedule::where('exam_id', $examId)->where('class_id', $classId)
                 ->where('section_id', $sectionId)->get()->keyBy('subject_id');
         }
@@ -84,6 +86,8 @@ class ExamScheduleController extends Controller implements HasMiddleware
             'practical_full_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'practical_pass_mark.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
         ]);
+
+        $this->assertSubjectsBelongToClass($data);
 
         // "after:" cannot reach a sibling whose name is keyed by subject id, so
         // the end-after-start check is done per row here. Without it a paper
@@ -210,6 +214,54 @@ class ExamScheduleController extends Controller implements HasMiddleware
 
             if (is_numeric($practicalFull) && is_numeric($practicalPass) && (float) $practicalPass > (float) $practicalFull) {
                 $errors["practical_pass_mark.$sid"] = 'Practical pass mark cannot be higher than the practical full mark.';
+            }
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * The subjects a class/section can be examined in: the ones assigned to it. A class
+     * whose subjects were never assigned (neither for this section nor for any section of
+     * the class) falls back to every active subject, so a school that has not set up its
+     * curriculum can still schedule. Subjects already scheduled for this exam stay listed
+     * so an old row can still be seen and removed.
+     *
+     * @return Collection<int, Subject>
+     */
+    private function eligibleSubjects(int $classId, int $sectionId, ?int $examId = null): Collection
+    {
+        $assigned = SubjectAssignment::where('class_id', $classId)->where('section_id', $sectionId)
+            ->where('is_active', true)->pluck('subject_id');
+
+        if ($assigned->isEmpty()) {
+            $assigned = SubjectAssignment::where('class_id', $classId)->where('is_active', true)->pluck('subject_id');
+        }
+
+        $query = Subject::where('is_active', true)->orderBy('name');
+
+        if ($assigned->isNotEmpty()) {
+            $scheduled = $examId
+                ? ExamSchedule::where('exam_id', $examId)->where('class_id', $classId)->where('section_id', $sectionId)->pluck('subject_id')
+                : collect();
+
+            $query->whereIn('id', $assigned->merge($scheduled)->unique()->values());
+        }
+
+        return $query->get();
+    }
+
+    /** A ticked subject has to be one this class is actually taught (see eligibleSubjects()). */
+    private function assertSubjectsBelongToClass(array $data): void
+    {
+        $eligible = $this->eligibleSubjects((int) $data['class_id'], (int) $data['section_id'], (int) $data['exam_id'])->pluck('id')->all();
+        $errors = [];
+
+        foreach ((array) ($data['include'] ?? []) as $sid => $on) {
+            if (! empty($on) && ! in_array((int) $sid, $eligible, true)) {
+                $errors["include.$sid"] = __('a5.subject_not_in_class');
             }
         }
 

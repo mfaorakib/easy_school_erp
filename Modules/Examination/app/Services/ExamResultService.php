@@ -24,7 +24,7 @@ use Modules\Examination\Models\Mark;
  *   - a subject FAILS if the student is absent or scored below its pass_mark
  *   - if ANY subject fails → overall FAIL: gpa = 0.00, grade = "F"
  *   - else gpa = average of subject GPA points; grade = grade of overall %
- *   - rank within class/section by total marks (passers first)
+ *   - rank within class/section by total marks (passers first); equal standings share a position
  */
 class ExamResultService
 {
@@ -108,22 +108,26 @@ class ExamResultService
                     continue;
                 }
 
-                Mark::updateOrCreate(
-                    ['exam_id' => $examId, 'student_id' => (int) $studentId, 'subject_id' => $subjectId],
-                    [
-                        'class_id' => $classId,
-                        'section_id' => $sectionId,
-                        'marks_obtained' => $row['marks'] ?? 0,
-                        // null, not 0: "this subject has no practical" and "sat
-                        // it and scored nothing" must stay distinguishable, or
-                        // every theory-only subject would look like a zero.
-                        'practical_marks' => ($row['practical'] ?? null) === null || $row['practical'] === ''
-                            ? null
-                            : (float) $row['practical'],
-                        'is_absent' => $isAbsent,
-                        'academic_year_id' => $yearId,
-                    ],
-                );
+                // A cleared cell soft-deletes its row, but the (exam, student, subject) unique
+                // index still covers it - so typing the mark again has to bring that row back
+                // rather than insert a second one (which failed with a 500).
+                $mark = Mark::withTrashed()->firstOrNew(['exam_id' => $examId, 'student_id' => (int) $studentId, 'subject_id' => $subjectId]);
+                if ($mark->trashed()) {
+                    $mark->restore();
+                }
+                $mark->fill([
+                    'class_id' => $classId,
+                    'section_id' => $sectionId,
+                    'marks_obtained' => $row['marks'] ?? 0,
+                    // null, not 0: "this subject has no practical" and "sat
+                    // it and scored nothing" must stay distinguishable, or
+                    // every theory-only subject would look like a zero.
+                    'practical_marks' => ($row['practical'] ?? null) === null || $row['practical'] === ''
+                        ? null
+                        : (float) $row['practical'],
+                    'is_absent' => $isAbsent,
+                    'academic_year_id' => $yearId,
+                ])->save();
                 $n++;
             }
 
@@ -279,9 +283,19 @@ class ExamResultService
             ->values();
 
         return DB::transaction(function () use ($ranked, $examId, $classId, $sectionId, $yearId) {
+            // Standard competition ranking: students level on the same standing (both
+            // passed/failed, same total) share one position and the next position skips
+            // ahead -- 1, 2, 2, 4 -- rather than splitting a tie by insertion order.
             $position = 0;
+            $shared = 0;
+            $previous = null;
             foreach ($ranked as $r) {
                 $position++;
+                $standing = ($r['is_pass'] ? '1' : '0').'|'.number_format((float) $r['total_marks'], 2, '.', '');
+                if ($standing !== $previous) {
+                    $shared = $position;
+                    $previous = $standing;
+                }
                 ExamResult::withTrashed()->updateOrCreate(
                     ['exam_id' => $examId, 'student_id' => $r['student_id']],
                     [
@@ -292,7 +306,7 @@ class ExamResultService
                         'gpa' => $r['gpa'],
                         'grade' => $r['grade'],
                         'is_pass' => $r['is_pass'],
-                        'position' => $position,
+                        'position' => $shared,
                         'academic_year_id' => $yearId,
                     ],
                 );

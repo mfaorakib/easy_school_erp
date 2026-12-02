@@ -2,10 +2,13 @@
 
 namespace Modules\Examination\Http\Controllers;
 
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Examination\Models\Exam;
@@ -30,10 +33,17 @@ class ResultController extends Controller implements HasMiddleware
         $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
 
-        $results = collect();
+        // Results are derived from marks (computed, not typed in), so the list is
+        // paginated and searchable but has no per-row edit/delete: recompute instead.
         if ($examId && $classId && $sectionId) {
             $results = ExamResult::where('exam_id', $examId)->where('class_id', $classId)
-                ->where('section_id', $sectionId)->with('student')->orderBy('position')->get();
+                ->where('section_id', $sectionId)->with('student')
+                ->tap(fn ($q) => TableQuery::search($q, $request, ['student.full_name', 'grade']))
+                ->orderBy('position')->orderBy('id')
+                ->paginate(TableQuery::perPage($request))
+                ->withQueryString();
+        } else {
+            $results = new LengthAwarePaginator([], 0, TableQuery::perPage($request), 1, ['path' => $request->url()]);
         }
 
         return view('examination::results.index', [
@@ -50,9 +60,9 @@ class ResultController extends Controller implements HasMiddleware
     public function compute(Request $request)
     {
         $data = $request->validate([
-            'exam_id' => ['required', 'integer', 'exists:exams,id'],
-            'class_id' => ['required', 'integer', 'exists:classes,id'],
-            'section_id' => ['required', 'integer', 'exists:sections,id'],
+            'exam_id' => ['required', 'integer', Rule::exists('exams', 'id')->whereNull('deleted_at')],
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->whereNull('deleted_at')],
+            'section_id' => ['required', 'integer', Rule::exists('sections', 'id')->whereNull('deleted_at')],
             'force' => ['sometimes', 'boolean'],
         ]);
 

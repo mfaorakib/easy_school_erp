@@ -2,30 +2,39 @@
 @section('title', __('ui.exams'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.exams') }}</h1>
-    <a href="{{ route('exam.exams.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<div class="card">
-    @if($exams->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th>Type</th><th></th></tr></thead>
-        <tbody>
-        @foreach($exams as $e)
-            <tr>
-                <td><strong>{{ $e->name }}</strong></td>
-                <td>{{ optional($e->type)->name ?? '—' }}</td>
-                <td class="actions">
-                    <a href="{{ route('exam.exams.edit', $e) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('exam.exams.destroy', $e) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $exams->links() }}
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.exams')">
+    <x-ui.btn-add :href="route('exam.exams.create')" can="examination.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$exams" search trash selectable
+            :bulk="route('exam.exams.bulk')" bulk-can="examination.delete">
+    <x-slot:filters>
+        <x-form.select name="exam_type_id" :options="$types" :value="request('exam_type_id')" :placeholder="__('a5.all_types')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('a5.type') }}</th>
+        <th class="col-num">{{ __('a5.schedules') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($exams as $e)
+        <x-ui.tr :loop="$loop" :row="$e">
+            <td><div class="ui-cell-title">{{ $e->name }}</div></td>
+            <td>{{ $e->type?->name ?? '—' }}</td>
+            <td class="col-num">{{ $e->schedules_count }}</td>
+            <td><x-ui.badge :status="$e->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('exam.exams.show', $e)" view-can="examination.view"
+                    :edit="route('exam.exams.edit', $e)" edit-can="examination.edit"
+                    :delete="route('exam.exams.destroy', $e)" delete-can="examination.delete"
+                    :restore="route('exam.exams.restore', $e->id)"
+                    :force="route('exam.exams.force', $e->id)"
+                    :trashed="$e->trashed()" :name="$e->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

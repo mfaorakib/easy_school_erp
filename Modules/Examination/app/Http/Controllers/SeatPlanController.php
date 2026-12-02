@@ -2,6 +2,7 @@
 
 namespace Modules\Examination\Http\Controllers;
 
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -28,13 +29,20 @@ class SeatPlanController extends Controller implements HasMiddleware
 
     public function __construct(private readonly SeatPlanService $service) {}
 
-    public function index()
+    public function index(Request $request)
     {
         $exams = Exam::active()->orderBy('name')->get();
         $classrooms = Classroom::active()->orderBy('room_no')->get();
         $plans = ExamSeatPlan::with('exam')->get()->keyBy('exam_id');
 
-        return view('examination::seat_plan.index', compact('exams', 'classrooms', 'plans'));
+        // One row per exam: whether its seat plan exists yet, with View / Delete (clear) on it.
+        $examList = Exam::active()
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['name']))
+            ->orderBy('name')
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
+
+        return view('examination::seat_plan.index', compact('exams', 'classrooms', 'plans', 'examList'));
     }
 
     public function generate(Request $request)

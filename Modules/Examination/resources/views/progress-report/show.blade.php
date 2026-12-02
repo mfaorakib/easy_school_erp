@@ -29,7 +29,7 @@
 
 @section('documents')
 @php
-    $schoolName = \Modules\Builder\Models\SiteSetting::current()->site_name;
+    $schoolName = \App\Support\School::name();
     $photoUrl = \Modules\Documents\Services\DocumentService::media($student->photo);
     $result = $report['result'];
     // Placement comes from the result row (where this exam was sat), not the
@@ -49,7 +49,7 @@
         @if($photoUrl)
             <img src="{{ $photoUrl }}" alt="">
         @else
-            <div class="noimg">{{ strtoupper(substr($student->full_name, 0, 1)) }}</div>
+            <div class="noimg">{{ \App\Support\School::initial($student->full_name) }}</div>
         @endif
         <div class="info">
             <div>{{ __('ui.name') }}: <b>{{ $student->full_name }}</b></div>

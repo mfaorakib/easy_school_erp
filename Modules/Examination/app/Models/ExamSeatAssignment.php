@@ -8,10 +8,13 @@ use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\AcademicCore\Models\Student;
 use Modules\Timetable\Models\Classroom;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** One student's seat (room + bench + seat) for one exam seat plan. */
 class ExamSeatAssignment extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'exam_seat_plan_id', 'student_id', 'classroom_id',
         'bench_no', 'seat_no', 'roll_no', 'class_id', 'section_id',

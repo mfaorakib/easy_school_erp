@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\AcademicCore\Models\Student;
 use Modules\AcademicCore\Models\Subject;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Mark extends Model
 {
-    use BelongsToAcademicYear;
+    use BelongsToAcademicYear, SoftDeletes;
 
     protected $fillable = [
         'exam_id', 'student_id', 'subject_id', 'class_id', 'section_id',

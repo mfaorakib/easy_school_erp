@@ -25,6 +25,16 @@ class BoardRegistration extends Model
     /** The sittings a Bangladeshi school registers candidates for. */
     public const EXAM_TYPES = ['SSC', 'JSC', 'HSC', 'Dakhil', 'Alim', 'Vocational'];
 
+    /** The class numbers each sitting is taken from (SSC is registered in class 9 and sat in class 10). */
+    public const SITTING_LEVELS = [
+        'JSC' => [8],
+        'SSC' => [9, 10],
+        'Dakhil' => [9, 10],
+        'HSC' => [11, 12],
+        'Alim' => [11, 12],
+        'Vocational' => [9, 10, 11, 12],
+    ];
+
     public const STATUSES = ['pending', 'registered', 'appeared', 'passed', 'failed'];
 
     protected $fillable = [

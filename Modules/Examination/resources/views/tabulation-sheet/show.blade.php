@@ -17,7 +17,7 @@
 @endsection
 
 @section('documents')
-@php($schoolName = \Modules\Builder\Models\SiteSetting::current()->site_name)
+@php($schoolName = \App\Support\School::name())
 <div class="tabsheet">
     <div class="top">
         <h2>{{ $schoolName }}</h2>

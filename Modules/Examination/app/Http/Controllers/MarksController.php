@@ -6,11 +6,16 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+use Modules\Access\Enums\Role;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
+use Modules\AcademicCore\Models\SubjectAssignment;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Models\ExamSchedule;
 use Modules\Examination\Services\ExamResultService;
+use Modules\HumanResource\Models\Staff;
 
 class MarksController extends Controller implements HasMiddleware
 {
@@ -30,22 +35,37 @@ class MarksController extends Controller implements HasMiddleware
         $sectionId = $request->integer('section_id') ?: null;
         $subjectId = $request->integer('subject_id') ?: null;
 
+        $taught = $this->taughtBy($request);
+
         $roster = [];
         $schedule = null;
         $subjects = collect();
         if ($examId && $classId && $sectionId) {
             $subjects = ExamSchedule::where('exam_id', $examId)->where('class_id', $classId)
                 ->where('section_id', $sectionId)->with('subject')->get();
+
+            // A subject teacher is offered only the papers they teach in this class/section.
+            if ($taught !== null) {
+                $subjects = $subjects->filter(fn ($s) => $this->mayEnter($taught, $classId, $sectionId, (int) $s->subject_id))->values();
+            }
+
             if ($subjectId) {
                 $schedule = $subjects->firstWhere('subject_id', $subjectId);
-                $roster = $this->service->marksRoster($examId, $classId, $sectionId, $subjectId);
+                $roster = $schedule ? $this->service->marksRoster($examId, $classId, $sectionId, $subjectId) : [];
             }
+        }
+
+        $classes = SchoolClass::active()->orderBy('name')->get();
+        $sections = Section::active()->orderBy('name')->get();
+        if ($taught !== null) {
+            $classes = $classes->whereIn('id', $taught->pluck('class_id')->unique()->all())->values();
+            $sections = $sections->whereIn('id', $taught->pluck('section_id')->unique()->all())->values();
         }
 
         return view('examination::marks.index', [
             'exams' => Exam::active()->orderBy('name')->get(),
-            'classes' => SchoolClass::active()->orderBy('name')->get(),
-            'sections' => Section::active()->orderBy('name')->get(),
+            'classes' => $classes,
+            'sections' => $sections,
             'subjects' => $subjects,
             'examId' => $examId,
             'classId' => $classId,
@@ -53,22 +73,32 @@ class MarksController extends Controller implements HasMiddleware
             'subjectId' => $subjectId,
             'schedule' => $schedule,
             'roster' => $roster,
+            'restricted' => $taught !== null,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'exam_id' => ['required', 'integer', 'exists:exams,id'],
-            'class_id' => ['required', 'integer', 'exists:classes,id'],
-            'section_id' => ['required', 'integer', 'exists:sections,id'],
-            'subject_id' => ['required', 'integer', 'exists:subjects,id'],
+            'exam_id' => ['required', 'integer', Rule::exists('exams', 'id')->whereNull('deleted_at')],
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->whereNull('deleted_at')],
+            'section_id' => ['required', 'integer', Rule::exists('sections', 'id')->whereNull('deleted_at')],
+            'subject_id' => ['required', 'integer', Rule::exists('subjects', 'id')->whereNull('deleted_at')],
             'marks' => ['array'],
-            'marks.*' => ['nullable', 'numeric'],
+            'marks.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'practical' => ['array'],
-            'practical.*' => ['nullable', 'numeric'],
+            'practical.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'absent' => ['array'],
         ]);
+
+        // A subject teacher may only file marks for the subject they are assigned to teach
+        // in this class/section; an admin is unrestricted.
+        $taught = $this->taughtBy($request);
+        abort_if(
+            $taught !== null && ! $this->mayEnter($taught, (int) $data['class_id'], (int) $data['section_id'], (int) $data['subject_id']),
+            403,
+            __('a5.marks_not_your_subject'),
+        );
 
         // The subject's full mark bounds every entered mark. Because the max is
         // dynamic (per schedule) it can't be expressed as a static wildcard rule,
@@ -148,5 +178,37 @@ class MarksController extends Controller implements HasMiddleware
 
         return redirect()->route('exam.marks.index', $request->only('exam_id', 'class_id', 'section_id', 'subject_id'))
             ->with('status', 'Marks saved.');
+    }
+
+    /**
+     * What the signed-in user may enter marks for: null when unrestricted (super admin,
+     * admin, or any account that is not a subject teacher), otherwise the (class, section,
+     * subject) triples of their own subject assignments this year.
+     *
+     * @return Collection<int, SubjectAssignment>|null
+     */
+    private function taughtBy(Request $request): ?Collection
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(Role::Teacher->value) || $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value])) {
+            return null;
+        }
+
+        $staffId = Staff::where('user_id', $user->id)->value('id');
+
+        if (! $staffId) {
+            return collect();
+        }
+
+        return SubjectAssignment::where('teacher_id', $staffId)->where('is_active', true)
+            ->get(['class_id', 'section_id', 'subject_id']);
+    }
+
+    private function mayEnter(Collection $taught, int $classId, int $sectionId, int $subjectId): bool
+    {
+        return $taught->contains(fn ($a) => (int) $a->class_id === $classId
+            && (int) $a->section_id === $sectionId
+            && (int) $a->subject_id === $subjectId);
     }
 }
