@@ -2,6 +2,7 @@
 
 namespace Modules\Homework\Http\Controllers;
 
+use App\Core\Support\TableQuery;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -27,14 +28,16 @@ class OverviewController extends Controller implements HasMiddleware
         $homeworks = Homework::with(['schoolClass', 'section', 'subject', 'teacher'])
             ->withCount('students')
             ->withCount(['students as completed_count' => fn ($q) => $q->where('is_complete', true)])
+            ->tap(fn ($q) => TableQuery::search($q, $request, ['title', 'subject.name']))
             ->when($classId, fn ($q) => $q->where('class_id', $classId))
             ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
-            ->latest('homework_date')
-            ->get();
+            ->latest('homework_date')->latest('id')
+            ->paginate(TableQuery::perPage($request))
+            ->withQueryString();
 
         return view('homework::overview.index', [
-            'classes' => SchoolClass::active()->orderBy('name')->get(),
-            'sections' => Section::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->pluck('name', 'id'),
+            'sections' => Section::active()->orderBy('name')->pluck('name', 'id'),
             'classId' => $classId,
             'sectionId' => $sectionId,
             'homeworks' => $homeworks,

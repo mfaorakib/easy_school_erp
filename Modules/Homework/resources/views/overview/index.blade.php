@@ -2,66 +2,38 @@
 @section('title', __('ui.homework_overview'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.homework_overview') }}</h1></div>
+<x-ui.page-head :title="__('ui.homework_overview')" />
 
-<div class="card">
-    <h3 style="margin-top:0">Filter homework</h3>
-    <form method="GET" action="{{ route('homework.overview.index') }}">
-        <div class="grid">
-            <div><label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">All classes</option>
-                    @foreach($classes as $c)
-                        <option value="{{ $c->id }}" @selected($classId === $c->id)>{{ $c->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div><label>{{ __('ui.sections') }}</label>
-                <select name="section_id">
-                    <option value="">All sections</option>
-                    @foreach($sections as $s)
-                        <option value="{{ $s->id }}" @selected($sectionId === $s->id)>{{ $s->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="display:flex;align-items:flex-end"><button class="btn">{{ __('ui.load') }}</button></div>
-        </div>
-    </form>
-</div>
+{{-- A read-only roll-up: homework is edited from its own list, so rows here carry View only. --}}
+<x-ui.table :paginator="$homeworks" search>
+    <x-slot:filters>
+        <x-form.select name="class_id" :options="$classes" :value="$classId" :placeholder="__('a5.all_classes')" />
+        <x-form.select name="section_id" :options="$sections" :value="$sectionId" :placeholder="__('a5.all_sections')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('a5.title') }}</th>
+        <th>{{ __('a5.class_section') }}</th>
+        <th>{{ __('ui.subjects') }}</th>
+        <th>{{ __('ui.teacher') }}</th>
+        <th>{{ __('a5.homework_date') }}</th>
+        <th>{{ __('a5.submission') }}</th>
+        <th>{{ __('a5.evaluated') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    <h3 style="margin-top:0">Homework &amp; evaluation</h3>
-    @if($homeworks->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Class / Section</th>
-                <th>Subject</th>
-                <th>Teacher</th>
-                <th>Homework date</th>
-                <th>Submission</th>
-                <th>Evaluated</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($homeworks as $h)
-            <tr>
-                <td><strong>{{ $h->title }}</strong></td>
-                <td>{{ optional($h->schoolClass)->name ?? '—' }} / {{ optional($h->section)->name ?? '—' }}</td>
-                <td>{{ optional($h->subject)->name ?? '—' }}</td>
-                <td>{{ optional($h->teacher)->full_name ?? '—' }}</td>
-                <td>{{ optional($h->homework_date)->format('d M Y') }}</td>
-                <td>{{ optional($h->submission_date)->format('d M Y') }}</td>
-                <td><span class="badge">{{ $h->completed_count }} / {{ $h->students_count }}</span></td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+    @foreach($homeworks as $h)
+        <x-ui.tr :loop="$loop" :row="$h">
+            <td><div class="ui-cell-title">{{ $h->title }}</div></td>
+            <td>{{ optional($h->schoolClass)->name ?? '—' }} / {{ optional($h->section)->name ?? '—' }}</td>
+            <td>{{ optional($h->subject)->name ?? '—' }}</td>
+            <td>{{ optional($h->teacher)->full_name ?? '—' }}</td>
+            <td>{{ optional($h->homework_date)->format('d M Y') }}</td>
+            <td>{{ optional($h->submission_date)->format('d M Y') }}</td>
+            <td><x-ui.badge tone="info">{{ $h->completed_count }} / {{ $h->students_count }}</x-ui.badge></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions :view="route('homework.homeworks.show', $h)" view-can="homework.view" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection
