@@ -237,6 +237,29 @@ class LibraryService
             });
         }
 
-        return $query->paginate(20)->withQueryString();
+        if (! empty($filters['trashed'])) {
+            $query->onlyTrashed();
+        }
+
+        $this->searchIssues($query, (string) ($filters['q'] ?? ''));
+
+        return $query->paginate((int) ($filters['per_page'] ?? 20))->withQueryString();
+    }
+
+    /** Free-text search over a book title, a member's name or a member number. */
+    public function searchIssues($query, string $term)
+    {
+        $term = trim($term);
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
+
+        return $query->where(function ($q) use ($like) {
+            $q->whereHas('book', fn ($b) => $b->where('title', 'like', $like))
+                ->orWhereHas('member', fn ($m) => $m->where('member_no', 'like', $like)
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)));
+        });
     }
 }
