@@ -8,18 +8,24 @@ use Modules\Accounting\Http\Controllers\TransactionController;
 use Modules\Accounting\Http\Controllers\TransferController;
 
 Route::middleware('auth')->prefix('accounting')->name('accounting.')->group(function () {
-    // Heads + bank accounts (Agent A)
-    Route::resource('heads', AccountHeadController::class)->except('show')->parameters(['heads' => 'head']);
-    Route::resource('bank-accounts', BankAccountController::class)->except('show')
+    // Heads + bank accounts. The trash routes (restore / force / bulk) come BEFORE the
+    // resource so "bulk" is not read as an id.
+    Route::trashRoutes('heads', AccountHeadController::class, 'heads');
+    Route::resource('heads', AccountHeadController::class)->parameters(['heads' => 'head']);
+
+    Route::trashRoutes('bank-accounts', BankAccountController::class, 'banks');
+    Route::resource('bank-accounts', BankAccountController::class)
         ->parameters(['bank-accounts' => 'bankAccount'])->names('banks');
 
-    // Income + expense transactions (Agent B) — the `type` query selects income/expense
-    Route::resource('transactions', TransactionController::class)->except('show')
+    // Income + expense transactions — the `type` query selects income/expense
+    Route::trashRoutes('transactions', TransactionController::class, 'transactions');
+    Route::get('transactions/{transaction}/attachment', [TransactionController::class, 'attachment'])->withTrashed()->name('transactions.attachment');
+    Route::resource('transactions', TransactionController::class)
         ->parameters(['transactions' => 'transaction']);
 
-    // Transfers + summary (Agent C)
-    Route::get('transfers', [TransferController::class, 'index'])->name('transfers.index');
-    Route::get('transfers/create', [TransferController::class, 'create'])->name('transfers.create');
-    Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
+    // Transfers between bank accounts + the summary report
+    Route::trashRoutes('transfers', TransferController::class, 'transfers');
+    Route::resource('transfers', TransferController::class)
+        ->parameters(['transfers' => 'transfer']);
     Route::get('summary', [ReportController::class, 'summary'])->name('summary');
 });

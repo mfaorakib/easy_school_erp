@@ -1,96 +1,58 @@
 @extends('layouts.admin')
-@section('title', 'Summary')
+@section('title', __('ui.summary'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.summary') }}</h1></div>
+<x-ui.page-head :title="__('ui.summary')" />
 
 {{-- Session picker — filters by academic_year_id, not by date, so money that
      belongs to a session still counts as that session's even when it is
      collected outside its calendar span. Leaving the dates blank shows the
      whole session; filling them narrows within it. --}}
-<div class="card">
-    <form method="GET" action="{{ route('accounting.summary') }}">
-        <div class="grid">
-            <div><label>Academic Year</label>
-                <select name="academic_year_id" style="width:100%">
-                    @foreach($years as $ay)
-                        <option value="{{ $ay->id }}" {{ $yearId == $ay->id ? 'selected' : '' }}>
-                            {{ $ay->title }}{{ $ay->is_active ? ' — ' . __('ui.active') : '' }}
-                        </option>
-                    @endforeach
-                    <option value="all" {{ $yearId === null ? 'selected' : '' }}>{{ __('ui.all') }}</option>
-                </select>
-            </div>
-            <div><label>Date ({{ __('ui.from_account') }})</label>
-                <input name="from" type="date" value="{{ $from }}"></div>
-            <div><label>Date ({{ __('ui.to_account') }})</label>
-                <input name="to" type="date" value="{{ $to }}"></div>
-            <div style="align-self:end">
-                <button class="btn btn-sm" type="submit">{{ __('ui.generate') }}</button>
-            </div>
-        </div>
-    </form>
-    <p style="color:var(--muted);font-size:.8rem;margin:.6rem 0 0">
+<x-form method="GET" :action="route('accounting.summary')" :submit="__('ui.generate')">
+    <x-form.select name="academic_year_id" :label="__('ui.academic_year')" col="4" :value="$yearId ?? 'all'"
+                   :options="['all' => __('ui.all')] + $years->mapWithKeys(fn ($y) => [$y->id => $y->title.($y->is_active ? ' — '.__('ui.active') : '')])->all()"
+                   :blank="false" />
+    <x-form.input name="from" type="date" :label="__('ui.from')" :value="$from" col="4" />
+    <x-form.input name="to" type="date" :label="__('ui.to')" :value="$to" col="4" />
+    <p class="es-hint" style="grid-column:1/-1;margin:0">
         @if($year)
-            Showing <strong>{{ $year->title }}</strong>{{ $from && $to ? ', narrowed to the dates above' : ' (whole session)' }}.
+            {!! __('a3.summary_showing_year', ['year' => '<strong>'.e($year->title).'</strong>', 'scope' => $from && $to ? __('a3.narrowed_to_dates') : __('a3.whole_session')]) !!}
         @else
-            Showing <strong>every session</strong>{{ $from && $to ? ', narrowed to the dates above' : '' }}.
+            {!! __('a3.summary_showing_all', ['scope' => $from && $to ? ', '.__('a3.narrowed_to_dates') : '']) !!}
         @endif
-        Choosing a session here does not change the school's system-wide active academic year.
+        {{ __('a3.summary_year_note') }}
     </p>
-</div>
+</x-form>
 
-<div class="grid">
-    <div class="card">
-        <label>{{ __('ui.total_income') }}</label>
-        <h1>{{ number_format($data['income'], 2) }}</h1>
-    </div>
-    <div class="card">
-        <label>{{ __('ui.total_expense') }}</label>
-        <h1>{{ number_format($data['expense'], 2) }}</h1>
-    </div>
-    <div class="card">
-        <label>{{ __('ui.net_balance') }}</label>
-        <h1><span class="badge">{{ number_format($data['net'], 2) }}</span></h1>
-    </div>
-</div>
+<x-ui.detail :items="[
+    __('ui.total_income') => number_format($data['income'], 2),
+    __('ui.total_expense') => number_format($data['expense'], 2),
+    __('ui.net_balance') => number_format($data['net'], 2),
+]" />
 
-<div class="grid">
-    <div class="card">
-        <div class="page-head"><h1>{{ __('ui.income') }} — {{ __('ui.head') }}</h1></div>
-        @if(empty($data['income_by_head']))<div class="empty">{{ __('ui.no_records') }}</div>@else
-        <div class="overflow-x-auto">
-        <table>
-            <thead><tr><th>{{ __('ui.head') }}</th><th>{{ __('ui.amount') }}</th></tr></thead>
-            <tbody>
-            @foreach($data['income_by_head'] as $headName => $amount)
-                <tr>
-                    <td>{{ $headName }}</td>
-                    <td>{{ number_format($amount, 2) }}</td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-        </div>
-        @endif
-    </div>
-    <div class="card">
-        <div class="page-head"><h1>{{ __('ui.expense') }} — {{ __('ui.head') }}</h1></div>
-        @if(empty($data['expense_by_head']))<div class="empty">{{ __('ui.no_records') }}</div>@else
-        <div class="overflow-x-auto">
-        <table>
-            <thead><tr><th>{{ __('ui.head') }}</th><th>{{ __('ui.amount') }}</th></tr></thead>
-            <tbody>
-            @foreach($data['expense_by_head'] as $headName => $amount)
-                <tr>
-                    <td>{{ $headName }}</td>
-                    <td>{{ number_format($amount, 2) }}</td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-        </div>
-        @endif
-    </div>
-</div>
+<x-ui.table :paginator="$incomeRows" :title="__('ui.income').' — '.__('ui.head')">
+    <x-slot:head>
+        <th>{{ __('ui.head') }}</th>
+        <th class="col-num">{{ __('ui.amount') }}</th>
+    </x-slot:head>
+    @foreach($incomeRows as $headName => $amount)
+        <x-ui.tr :loop="$loop">
+            <td>{{ $headName }}</td>
+            <td class="col-num">{{ number_format($amount, 2) }}</td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
+
+<x-ui.table :paginator="$expenseRows" :title="__('ui.expense').' — '.__('ui.head')" :per-page="false">
+    <x-slot:head>
+        <th>{{ __('ui.head') }}</th>
+        <th class="col-num">{{ __('ui.amount') }}</th>
+    </x-slot:head>
+    @foreach($expenseRows as $headName => $amount)
+        <x-ui.tr :loop="$loop">
+            <td>{{ $headName }}</td>
+            <td class="col-num">{{ number_format($amount, 2) }}</td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

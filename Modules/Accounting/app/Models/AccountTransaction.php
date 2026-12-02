@@ -5,6 +5,7 @@ namespace Modules\Accounting\Models;
 use App\Core\Concerns\LogsActivity;
 use App\Core\Concerns\StampsAcademicYear;
 use App\Models\User;
+use App\Support\PrivateFile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,6 +38,17 @@ class AccountTransaction extends Model
         'transaction_date' => 'date',
         'is_adjustment' => 'boolean',
     ];
+
+    /** The authorised route that streams the attachment (never a /storage URL). */
+    public function attachmentUrl(): ?string
+    {
+        return filled($this->attachment_path) ? route('accounting.transactions.attachment', $this) : null;
+    }
+
+    public function attachmentName(): string
+    {
+        return PrivateFile::nameFor($this->title, $this->attachment_path, 'transaction');
+    }
 
     public function head(): BelongsTo
     {

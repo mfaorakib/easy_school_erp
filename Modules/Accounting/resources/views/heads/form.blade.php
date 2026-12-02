@@ -1,26 +1,16 @@
 @extends('layouts.admin')
-@section('title', 'Account Heads')
+@section('title', __('ui.account_heads'))
 
 @section('content')
-<div class="page-head"><h1>{{ $head->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.account_heads') }}</h1>
-    <a href="{{ route('accounting.heads.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $head->exists ? route('accounting.heads.update', $head) : route('accounting.heads.store') }}">
-        @csrf @if($head->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>{{ __('ui.name') }} *</label><input name="name" type="text" maxlength="200" value="{{ old('name', $head->name) }}" required></div>
-            <div><label>Type</label>
-                <select name="type">
-                    <option value="income" {{ old('type', $head->type) === 'income' ? 'selected' : '' }}>{{ __('ui.income') }}</option>
-                    <option value="expense" {{ old('type', $head->type) === 'expense' ? 'selected' : '' }}>{{ __('ui.expense') }}</option>
-                </select>
-            </div>
-            <div style="grid-column:1/-1"><label>Description</label><textarea name="description" rows="4">{{ old('description', $head->description) }}</textarea></div>
-            <div><label>{{ __('ui.status') }}</label>
-                <label style="font-weight:normal"><input name="is_active" type="checkbox" value="1" {{ old('is_active', $head->exists ? $head->is_active : true) ? 'checked' : '' }}> Active</label>
-            </div>
-        </div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $head->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($head->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.account_heads')" :back="route('accounting.heads.index')" />
+
+<x-form :action="$head->exists ? route('accounting.heads.update', $head) : route('accounting.heads.store')"
+        :method="$head->exists ? 'PUT' : 'POST'" :model="$head" :cancel="route('accounting.heads.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="200" col="6" />
+    <x-form.radio name="type" :label="__('a3.type')" required col="6"
+                  :options="['income' => __('ui.income'), 'expense' => __('ui.expense')]"
+                  :value="$head->type ?? 'income'" />
+    <x-form.textarea name="description" :label="__('ui.description')" maxlength="1000" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :hint="__('a3.head_active_hint')" :checked="$head->exists ? $head->is_active : true" />
+</x-form>
 @endsection
