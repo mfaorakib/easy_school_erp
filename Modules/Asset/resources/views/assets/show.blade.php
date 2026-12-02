@@ -2,49 +2,39 @@
 @section('title', $asset->name)
 
 @section('content')
-<div class="page-head"><h1>{{ $asset->name }} <small style="opacity:.6">{{ $asset->asset_code }}</small></h1>
-    <div class="actions">
-        <a href="{{ route('assets.edit', $asset) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-        <a href="{{ route('assets.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.back') }}</a>
-    </div>
-</div>
+<x-ui.page-head :title="$asset->name" :subtitle="$asset->asset_code" :back="route('assets.index')">
+    @can('assets.edit')
+        <a href="{{ route('assets.edit', $asset) }}" class="btn btn-ghost"><i class="fa-solid fa-pen" aria-hidden="true"></i>{{ __('ui.edit') }}</a>
+    @endcan
+</x-ui.page-head>
 
-<div class="card">
-    <div class="grid">
-        <div><label>{{ __('ui.category') }}</label><div>{{ $asset->category->name ?? '—' }}</div></div>
-        <div><label>{{ __('ui.location') }}</label><div>{{ $asset->location->name ?? '—' }}</div></div>
-        <div><label>{{ __('ui.assigned_to') }}</label><div>{{ $asset->assignee->full_name ?? '—' }}</div></div>
-        <div><label>{{ __('ui.status') }}</label><div><span class="badge">{{ str_replace('_', ' ', $asset->status) }}</span></div></div>
-        <div><label>{{ __('ui.purchase_date') }}</label><div>{{ $asset->purchase_date->format('Y-m-d') }}</div></div>
-        <div><label>{{ __('ui.supplier') }}</label><div>{{ $asset->supplier ?? '—' }}</div></div>
-        <div><label>{{ __('ui.purchase_cost') }}</label><div>{{ number_format($asset->purchase_cost, 2) }}</div></div>
-        <div><label>{{ __('ui.salvage_value') }}</label><div>{{ number_format($asset->salvage_value, 2) }}</div></div>
-        <div><label>{{ __('ui.useful_life_years') }}</label><div>{{ $asset->useful_life_years }}</div></div>
-        <div><label>Annual Depreciation</label><div>{{ number_format($asset->annualDepreciation(), 2) }}</div></div>
-        <div><label>Accumulated Depreciation</label><div>{{ number_format($asset->accumulatedDepreciation(), 2) }}</div></div>
-        <div><label>{{ __('ui.book_value') }}</label><div><strong>{{ number_format($asset->currentBookValue(), 2) }}</strong></div></div>
-    </div>
-    @if($asset->notes)
-        <div style="margin-top:1rem"><label>{{ __('ui.notes') }}</label><div>{{ $asset->notes }}</div></div>
+<x-ui.detail>
+    <div><dt>{{ __('ui.category') }}</dt><dd>{{ $asset->category?->name ?? '—' }}</dd></div>
+    <div><dt>{{ __('ui.location') }}</dt><dd>{{ $asset->location?->name ?? '—' }}</dd></div>
+    <div><dt>{{ __('ui.assigned_to') }}</dt><dd>{{ $asset->assignee?->full_name ?? '—' }}</dd></div>
+    <div><dt>{{ __('ui.status') }}</dt><dd><x-ui.badge :tone="$asset->status === 'in_use' ? 'success' : ($asset->status === 'under_repair' ? 'warning' : 'danger')" :label="$statuses[$asset->status] ?? $asset->status" /></dd></div>
+    <div><dt>{{ __('ui.purchase_date') }}</dt><dd>{{ $asset->purchase_date->format('d M Y') }}</dd></div>
+    <div><dt>{{ __('ui.supplier') }}</dt><dd>{{ $asset->supplier ?: '—' }}</dd></div>
+    <div><dt>{{ __('ui.purchase_cost') }}</dt><dd>{{ number_format((float) $asset->purchase_cost, 2) }}</dd></div>
+    <div><dt>{{ __('ui.salvage_value') }}</dt><dd>{{ number_format((float) $asset->salvage_value, 2) }}</dd></div>
+    <div><dt>{{ __('ui.useful_life_years') }}</dt><dd>{{ $asset->useful_life_years }}</dd></div>
+    <div><dt>{{ __('a7.annual_depreciation') }}</dt><dd>{{ number_format($asset->annualDepreciation(), 2) }}</dd></div>
+    <div><dt>{{ __('a7.accumulated_depreciation') }}</dt><dd>{{ number_format($asset->accumulatedDepreciation(), 2) }}</dd></div>
+    <div><dt>{{ __('ui.book_value') }}</dt><dd><strong>{{ number_format($asset->currentBookValue(), 2) }}</strong></dd></div>
+    @if($asset->isDisposed())
+        <div><dt>{{ __('ui.disposed') }}</dt><dd>{{ $asset->disposed_at?->format('d M Y') ?? '—' }}</dd></div>
+        <div class="is-wide"><dt>{{ __('a7.disposal_reason') }}</dt><dd>{{ $asset->disposal_reason ?: '—' }}</dd></div>
     @endif
-</div>
+    <div class="is-wide"><dt>{{ __('ui.notes') }}</dt><dd>{{ $asset->notes ?: '—' }}</dd></div>
+</x-ui.detail>
 
-@if($asset->isDisposed())
-    <div class="card">
-        <strong>{{ __('ui.disposed') }}</strong> — {{ optional($asset->disposed_at)->format('Y-m-d') }}
-        <div>{{ $asset->disposal_reason }}</div>
-    </div>
-@else
-    <div class="card form-full">
-        <h3 style="margin-top:0">{{ __('ui.dispose') }}</h3>
-        <form method="POST" action="{{ route('assets.dispose', $asset) }}">
-            @csrf @method('PUT')
-            <label>Date *</label>
-            <input type="date" name="disposed_at" value="{{ date('Y-m-d') }}" required>
-            <label>Reason *</label>
-            <input name="disposal_reason" required>
-            <div style="margin-top:1rem"><button class="btn btn-danger" onclick="return confirm('{{ __('ui.dispose') }}?')">{{ __('ui.dispose') }}</button></div>
-        </form>
-    </div>
+@if(! $asset->isDisposed())
+    @can('assets.edit')
+        <x-form :action="route('assets.dispose', $asset)" method="PUT" :submit="__('ui.dispose')" :confirm="__('ui.dispose').'?'">
+            <x-form.section :title="__('ui.dispose')" :description="__('a7.dispose_hint')" />
+            <x-form.input name="disposed_at" :label="__('ui.date')" type="date" :min="$asset->purchase_date->toDateString()" :max="now()->toDateString()" :value="now()->toDateString()" required col="4" />
+            <x-form.input name="disposal_reason" :label="__('a7.disposal_reason')" maxlength="255" required col="8" />
+        </x-form>
+    @endcan
 @endif
 @endsection

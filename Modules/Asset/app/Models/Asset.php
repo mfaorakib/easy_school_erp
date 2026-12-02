@@ -8,6 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\HumanResource\Models\Staff;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Straight-line depreciation, computed on the fly (not posted to Accounting
@@ -16,7 +18,7 @@ use Modules\HumanResource\Models\Staff;
  */
 class Asset extends Model
 {
-    use LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     public const STATUS_IN_USE = 'in_use';
 
@@ -38,14 +40,25 @@ class Asset extends Model
         'useful_life_years' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        // Names are unique among live assets; bringing one back from the trash must not
+        // create a second asset with a name that has since been registered again.
+        static::restoring(function (Asset $asset) {
+            if (static::query()->where('name', $asset->name)->whereKeyNot($asset->getKey())->exists()) {
+                throw ValidationException::withMessages(['restore' => __('a7.restore_name_taken', ['name' => $asset->name])]);
+            }
+        });
+    }
+
     public function category(): BelongsTo
     {
-        return $this->belongsTo(AssetCategory::class, 'asset_category_id');
+        return $this->belongsTo(AssetCategory::class, 'asset_category_id')->withTrashed();
     }
 
     public function location(): BelongsTo
     {
-        return $this->belongsTo(AssetLocation::class, 'asset_location_id');
+        return $this->belongsTo(AssetLocation::class, 'asset_location_id')->withTrashed();
     }
 
     public function assignee(): BelongsTo

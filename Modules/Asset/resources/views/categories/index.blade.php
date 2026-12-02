@@ -2,30 +2,34 @@
 @section('title', __('ui.asset_categories'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.asset_categories') }}</h1>
-    <a href="{{ route('assets.categories.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<div class="card">
-    @if($categories->isEmpty())<div class="empty">{{ __('ui.no_categories') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th>{{ __('ui.fixed_assets') }}</th><th>{{ __('ui.status') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($categories as $c)
-            <tr>
-                <td><strong>{{ $c->name }}</strong></td>
-                <td><span class="badge">{{ $c->assets_count }}</span></td>
-                <td>{{ $c->is_active ? __('ui.active') : __('ui.inactive') }}</td>
-                <td class="actions">
-                    <a href="{{ route('assets.categories.edit', $c) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('assets.categories.destroy', $c) }}" onsubmit="return confirm('{{ __('ui.delete') }}?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.asset_categories')">
+    <x-ui.btn-add :href="route('assets.categories.create')" can="assets.masters.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$categories" search trash selectable
+            :bulk="route('assets.categories.bulk')" bulk-can="assets.masters.delete" :empty="__('ui.no_categories')">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th class="col-num">{{ __('ui.fixed_assets') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($categories as $c)
+        <x-ui.tr :loop="$loop" :row="$c">
+            <td><div class="ui-cell-title">{{ $c->name }}</div></td>
+            <td class="col-num">{{ $c->assets_count }}</td>
+            <td><x-ui.badge :status="$c->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('assets.categories.show', $c)" view-can="assets.masters.view"
+                    :edit="route('assets.categories.edit', $c)" edit-can="assets.masters.edit"
+                    :delete="route('assets.categories.destroy', $c)" delete-can="assets.masters.delete"
+                    :restore="route('assets.categories.restore', $c->id)"
+                    :force="route('assets.categories.force', $c->id)"
+                    :trashed="$c->trashed()" :name="$c->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection
