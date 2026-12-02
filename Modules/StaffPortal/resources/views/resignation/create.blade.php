@@ -3,44 +3,20 @@
 @section('title', __('ui.resignation'))
 
 @section('content')
-    <div class="page-head">
-        <h1>{{ __('ui.submit_resignation') }}</h1>
-        <a href="{{ route('staffportal.resignation.index') }}" class="btn btn-ghost">&larr; {{ __('ui.resignation') }}</a>
-    </div>
+    <x-gp::page-header :title="__('ui.submit_resignation')" :back="route('staffportal.resignation.index')" :back-label="__('ui.resignation')"/>
 
-    <div class="card form-full">
+    <x-gp::card>
         <form method="POST" action="{{ route('staffportal.resignation.store') }}">
             @csrf
 
-            <div style="margin-bottom:1rem;">
-                <label for="intended_last_day" style="display:block;font-weight:600;margin-bottom:.4rem;">{{ __('ui.intended_last_day') }}</label>
-                <input
-                    type="date"
-                    id="intended_last_day"
-                    name="intended_last_day"
-                    value="{{ old('intended_last_day') }}"
-                    required
-                    style="width:100%;padding:.6rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);"
-                >
-                @error('intended_last_day')<small style="color:var(--danger);display:block;margin-top:.3rem;">{{ $message }}</small>@enderror
-            </div>
+            <x-gp::field name="intended_last_day" type="date" :label="__('ui.intended_last_day')" required
+                         min="{{ now()->addDay()->toDateString() }}" max="{{ now()->addYear()->toDateString() }}"/>
+            <x-gp::field name="reason" type="textarea" :label="__('ui.reason')" maxlength="500" rows="4"/>
 
-            <div style="margin-bottom:1rem;">
-                <label for="reason" style="display:block;font-weight:600;margin-bottom:.4rem;">{{ __('ui.reason') }}</label>
-                <textarea
-                    id="reason"
-                    name="reason"
-                    rows="4"
-                    maxlength="500"
-                    style="width:100%;padding:.6rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-family:inherit;"
-                >{{ old('reason') }}</textarea>
-                @error('reason')<small style="color:var(--danger);display:block;margin-top:.3rem;">{{ $message }}</small>@enderror
-            </div>
-
-            <div style="display:flex;gap:.6rem;">
-                <button type="submit" class="btn">{{ __('ui.submit_resignation') }}</button>
-                <a href="{{ route('staffportal.resignation.index') }}" class="btn btn-ghost">{{ __('ui.cancel') }}</a>
+            <div class="form-actions">
+                <x-gp::button type="submit" icon="paper-plane">{{ __('ui.submit_resignation') }}</x-gp::button>
+                <x-gp::button :href="route('staffportal.resignation.index')" variant="ghost">{{ __('ui.cancel') }}</x-gp::button>
             </div>
         </form>
-    </div>
+    </x-gp::card>
 @endsection

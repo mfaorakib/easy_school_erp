@@ -19,23 +19,24 @@ class PortalResignationController extends Controller
     {
         $staff = $this->portal->assertStaff($request->user());
 
-        $applications = ResignationApplication::where('staff_id', $staff->id)->latest('id')->get();
+        $applications = ResignationApplication::where('staff_id', $staff->id)->latest('id')->paginate(10)->withQueryString();
+        $canApply = ! ResignationApplication::where('staff_id', $staff->id)->whereIn('status', ['pending', 'approved'])->exists();
 
-        return view('staffportal::resignation.index', compact('staff', 'applications'));
+        return view('staffportal::resignation.index', compact('staff', 'applications', 'canApply'));
     }
 
     public function create(Request $request): View|RedirectResponse
     {
         $staff = $this->portal->assertStaff($request->user());
 
-        $hasPending = ResignationApplication::where('staff_id', $staff->id)
-            ->where('status', 'pending')
-            ->exists();
+        $open = ResignationApplication::where('staff_id', $staff->id)
+            ->whereIn('status', ['pending', 'approved'])
+            ->value('status');
 
-        if ($hasPending) {
+        if ($open) {
             return redirect()
                 ->route('staffportal.resignation.index')
-                ->with('error', 'You already have a pending resignation request.');
+                ->with('error', $open === 'approved' ? __('a2.resignation_has_approved') : __('a2.resignation_has_pending'));
         }
 
         return view('staffportal::resignation.create', compact('staff'));
@@ -46,7 +47,9 @@ class PortalResignationController extends Controller
         $staff = $this->portal->assertStaff($request->user());
 
         $data = $request->validate([
-            'intended_last_day' => ['required', 'date', 'after:today'],
+            // From tomorrow, within a year (a 2090 date is a typo), and never before they joined.
+            'intended_last_day' => array_merge(['required', 'date', 'after:today', 'before_or_equal:'.now()->addYear()->toDateString()],
+                $staff->date_of_joining ? ['after_or_equal:'.$staff->date_of_joining->toDateString()] : []),
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
 

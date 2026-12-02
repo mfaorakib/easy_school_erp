@@ -19,7 +19,7 @@ class PortalAdvanceController extends Controller
     {
         $staff = $this->portal->assertStaff($request->user());
 
-        $advances = SalaryAdvance::where('staff_id', $staff->id)->latest('id')->get();
+        $advances = SalaryAdvance::where('staff_id', $staff->id)->latest('id')->paginate(10)->withQueryString();
         $outstanding = $service->outstandingFor($staff->id);
 
         return view('staffportal::advances.index', compact('staff', 'advances', 'outstanding'));

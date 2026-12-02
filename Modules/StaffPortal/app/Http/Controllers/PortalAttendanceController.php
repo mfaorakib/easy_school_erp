@@ -24,6 +24,12 @@ class PortalAttendanceController extends Controller
     {
         $staff = $this->portal->assertStaff($request->user());
 
+        // A hand-edited ?from=garbage used to throw inside Carbon::parse (a 500).
+        $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
         $from = $request->filled('from')
             ? Carbon::parse($request->query('from'))->startOfDay()
             : Carbon::now()->startOfMonth();
@@ -32,16 +38,19 @@ class PortalAttendanceController extends Controller
             ? Carbon::parse($request->query('to'))->startOfDay()
             : Carbon::now()->startOfDay();
 
-        $records = StaffAttendance::where('staff_id', $staff->id)
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
-            ->orderBy('date')
-            ->get();
+        $base = StaffAttendance::where('staff_id', $staff->id)
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
+
+        $records = (clone $base)->orderBy('date')->paginate(20)->withQueryString();
+
+        // Counted over the whole range, not just the page being shown.
+        $counts = (clone $base)->toBase()->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status');
 
         $summary = collect(AttendanceStatus::cases())
             ->map(fn (AttendanceStatus $status) => [
                 'status' => $status,
                 'label' => $status->label(),
-                'count' => $records->filter(fn ($r) => $r->status === $status)->count(),
+                'count' => (int) ($counts[$status->value] ?? 0),
             ])
             ->filter(fn (array $row) => $row['count'] > 0)
             ->values();

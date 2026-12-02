@@ -3,46 +3,19 @@
 @section('title', __('ui.salary_advance'))
 
 @section('content')
-    <div class="page-head">
-        <h1>{{ __('ui.request_advance') }}</h1>
-        <a href="{{ route('staffportal.advances.index') }}" class="btn btn-ghost">&larr; {{ __('ui.salary_advance') }}</a>
-    </div>
+    <x-gp::page-header :title="__('ui.request_advance')" :back="route('staffportal.advances.index')" :back-label="__('ui.salary_advance')"/>
 
-    <div class="card form-full">
+    <x-gp::card>
         <form method="POST" action="{{ route('staffportal.advances.store') }}">
             @csrf
 
-            <div style="margin-bottom:1rem;">
-                <label for="amount" style="display:block;font-weight:600;margin-bottom:.4rem;">{{ __('ui.amount') }}</label>
-                <input
-                    type="number"
-                    id="amount"
-                    name="amount"
-                    step="0.01"
-                    min="1"
-                    value="{{ old('amount') }}"
-                    required
-                    style="width:100%;padding:.6rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);"
-                >
-                @error('amount')<small style="color:var(--danger);display:block;margin-top:.3rem;">{{ $message }}</small>@enderror
-            </div>
+            <x-gp::field name="amount" type="number" :label="__('ui.amount')" required step="0.01" min="1" max="9999999.99" inputmode="decimal"/>
+            <x-gp::field name="reason" type="textarea" :label="__('ui.reason')" maxlength="500" rows="4"/>
 
-            <div style="margin-bottom:1rem;">
-                <label for="reason" style="display:block;font-weight:600;margin-bottom:.4rem;">{{ __('ui.reason') }}</label>
-                <textarea
-                    id="reason"
-                    name="reason"
-                    rows="4"
-                    maxlength="500"
-                    style="width:100%;padding:.6rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-family:inherit;"
-                >{{ old('reason') }}</textarea>
-                @error('reason')<small style="color:var(--danger);display:block;margin-top:.3rem;">{{ $message }}</small>@enderror
-            </div>
-
-            <div style="display:flex;gap:.6rem;">
-                <button type="submit" class="btn">{{ __('ui.request_advance') }}</button>
-                <a href="{{ route('staffportal.advances.index') }}" class="btn btn-ghost">{{ __('ui.cancel') }}</a>
+            <div class="form-actions">
+                <x-gp::button type="submit" icon="paper-plane">{{ __('ui.request_advance') }}</x-gp::button>
+                <x-gp::button :href="route('staffportal.advances.index')" variant="ghost">{{ __('ui.cancel') }}</x-gp::button>
             </div>
         </form>
-    </div>
+    </x-gp::card>
 @endsection

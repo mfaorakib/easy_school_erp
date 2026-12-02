@@ -3,6 +3,8 @@
 namespace Modules\StaffPortal\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\View;
+use Modules\StaffPortal\View\Composers\StaffPortalLayoutComposer;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class StaffPortalServiceProvider extends ModuleServiceProvider
@@ -33,6 +35,14 @@ class StaffPortalServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Only the layout is composed — pages stay query-free.
+        View::composer('staffportal::layouts.portal', StaffPortalLayoutComposer::class);
+    }
 
     /**
      * Define module schedules.

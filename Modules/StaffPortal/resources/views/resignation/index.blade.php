@@ -3,50 +3,39 @@
 @section('title', __('ui.resignation'))
 
 @section('content')
-    @php
-        $canApply = $applications->where('status', 'pending')->isEmpty();
-    @endphp
-
-    <div class="page-head">
-        <h1>{{ __('ui.resignation') }}</h1>
+    <x-gp::page-header :title="__('ui.resignation')" :back="route('staffportal.dashboard')" :back-label="__('ui.gp_home')">
         @if($canApply)
-            <a href="{{ route('staffportal.resignation.create') }}" class="btn">+ {{ __('ui.submit_resignation') }}</a>
+            <x-slot:actions>
+                <x-gp::button :href="route('staffportal.resignation.create')" icon="plus">{{ __('ui.submit_resignation') }}</x-gp::button>
+            </x-slot:actions>
         @endif
-    </div>
+    </x-gp::page-header>
 
-    <div class="card">
-        @if($applications->isEmpty())
-            <div class="empty">{{ __('ui.no_resignations') }}</div>
-        @else
-            <div class="overflow-x-auto">
-            <table>
-                <thead>
-                    <tr>
-                        <th>{{ __('ui.intended_last_day') }}</th>
-                        <th>{{ __('ui.status') }}</th>
-                        <th>{{ __('ui.reason') }}</th>
-                        <th>Review Note</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($applications as $application)
-                        @php
-                            $badgeClass = match($application->status) {
-                                'approved' => 'badge-paid',
-                                'rejected' => 'badge-due',
-                                default => 'badge-partial',
-                            };
-                        @endphp
-                        <tr>
-                            <td>{{ $application->intended_last_day?->format('d M Y') }}</td>
-                            <td><span class="badge {{ $badgeClass }}">{{ ucfirst($application->status) }}</span></td>
-                            <td>{{ $application->reason ?: '—' }}</td>
-                            <td>{{ $application->status === 'rejected' ? ($application->review_note ?: '—') : '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            </div>
-        @endif
-    </div>
+    @if($applications->isEmpty())
+        <x-gp::card>
+            <x-gp::empty-state icon="person-walking-arrow-right" :text="__('ui.no_resignations')"/>
+        </x-gp::card>
+    @else
+        <x-gp::table>
+            <x-slot:head>
+                <th>#</th>
+                <th>{{ __('ui.intended_last_day') }}</th>
+                <th>{{ __('ui.status') }}</th>
+                <th>{{ __('ui.reason') }}</th>
+                <th>{{ __('a2.review_note') }}</th>
+            </x-slot:head>
+            @foreach($applications as $application)
+                <tr>
+                    <td data-label="#" class="num">{{ $applications->firstItem() + $loop->index }}</td>
+                    <td data-primary>{{ $application->intended_last_day?->format('d M Y') }}</td>
+                    <td data-label="{{ __('ui.status') }}">
+                        <x-gp::badge :tone="match($application->status) { 'approved' => 'success', 'rejected' => 'danger', default => 'warning' }" :dot="true">{{ __('a2.status_'.$application->status) }}</x-gp::badge>
+                    </td>
+                    <td data-label="{{ __('ui.reason') }}">{{ $application->reason ?: '—' }}</td>
+                    <td data-label="{{ __('a2.review_note') }}">{{ $application->status === 'rejected' ? ($application->review_note ?: '—') : '—' }}</td>
+                </tr>
+            @endforeach
+        </x-gp::table>
+        <x-gp::pagination :paginator="$applications"/>
+    @endif
 @endsection

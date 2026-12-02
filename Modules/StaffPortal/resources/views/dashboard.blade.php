@@ -3,51 +3,47 @@
 @section('title', __('ui.dashboard'))
 
 @section('content')
-    <div class="page-head">
-        <h1>{{ __('ui.welcome') }}, {{ $staff->displayName() }}</h1>
+    <div class="greeting">
+        <small>{{ __('ui.welcome') }}</small>
+        <h1>{{ $staff->displayName() }}</h1>
     </div>
 
     @if($hasPendingResignation || $hasPendingAdvance)
-        <div class="card">
-            <div class="alert alert-success" style="margin:0">
+        <x-gp::card :title="__('a2.waiting_for_review')">
+            <div class="list">
                 @if($hasPendingResignation)
-                    <div>{{ __('ui.resignation') }}: {{ __('ui.pending') }} &mdash; <a href="{{ route('staffportal.resignation.index') }}">{{ __('ui.view') }}</a></div>
+                    <a href="{{ route('staffportal.resignation.index') }}" class="row-link">
+                        <span>{{ __('ui.resignation') }} · {{ __('ui.pending') }}</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </a>
                 @endif
                 @if($hasPendingAdvance)
-                    <div @if($hasPendingResignation) style="margin-top:.4rem" @endif>{{ __('ui.salary_advance') }}: {{ __('ui.pending') }} &mdash; <a href="{{ route('staffportal.advances.index') }}">{{ __('ui.view') }}</a></div>
+                    <a href="{{ route('staffportal.advances.index') }}" class="row-link">
+                        <span>{{ __('ui.salary_advance') }} · {{ __('ui.pending') }}</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </a>
                 @endif
             </div>
-        </div>
+        </x-gp::card>
     @endif
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.2rem">
-        <div class="card">
-            <h3 style="margin:0 0 .75rem">{{ __('ui.my_payslips') }}</h3>
-            @if($latestPayslip)
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
-                    <div>
-                        <div style="color:var(--muted);font-size:.8rem">{{ __('ui.period') }}: {{ $latestPayslip->period }}</div>
-                        <div style="font-size:1.15rem;font-weight:700;margin-top:.15rem">{{ __('ui.amount') }}: {{ number_format((float) $latestPayslip->net_pay, 2) }}</div>
-                        <span class="badge {{ $latestPayslip->isPaid() ? 'badge-paid' : 'badge-partial' }}" style="margin-top:.5rem">
-                            {{ __('ui.status') }}: {{ $latestPayslip->isPaid() ? __('ui.paid') : __('ui.generated') }}
-                        </span>
-                    </div>
-                </div>
-                <div style="margin-top:1rem">
-                    <a href="{{ route('staffportal.payslips.index') }}" class="btn btn-ghost">{{ __('ui.view_all') }}</a>
-                </div>
-            @else
-                <div class="empty">{{ __('ui.no_records') }}</div>
-            @endif
-        </div>
+    <div class="grid-stats">
+        <x-gp::stat :label="__('ui.my_payslips')" icon="money-check-dollar" tone="success"
+                    :href="route('staffportal.payslips.index')"
+                    :value="$latestPayslip ? number_format((float) $latestPayslip->net_pay, 2) : '—'"
+                    :hint="$latestPayslip ? __('ui.period').': '.$latestPayslip->period.' · '.($latestPayslip->isPaid() ? __('ui.paid') : __('ui.generated')) : __('ui.no_records')"/>
+        <x-gp::stat :label="__('ui.my_attendance')" icon="calendar-check" tone="info"
+                    :href="route('staffportal.attendance.index')"
+                    :value="$attendanceCount" :hint="__('ui.this_month')"/>
+    </div>
 
-        <div class="card">
-            <h3 style="margin:0 0 .75rem">{{ __('ui.my_attendance') }}</h3>
-            <div style="color:var(--muted);font-size:.8rem">{{ __('ui.this_month') }}</div>
-            <div style="font-size:1.8rem;font-weight:800;margin-top:.15rem">{{ $attendanceCount }}</div>
-            <div style="margin-top:1rem">
-                <a href="{{ route('staffportal.attendance.index') }}" class="btn btn-ghost">{{ __('ui.view_all') }}</a>
-            </div>
-        </div>
+    <div class="section-title"><span>{{ __('a2.quick_links') }}</span></div>
+    <div class="grid-tiles">
+        <x-gp::tile :href="route('staffportal.payslips.index')" icon="money-check-dollar" :label="__('ui.payslips')" tone="success"/>
+        <x-gp::tile :href="route('staffportal.attendance.index')" icon="calendar-check" :label="__('ui.attendance')" tone="info"/>
+        <x-gp::tile :href="route('staffportal.advances.index')" icon="hand-holding-dollar" :label="__('ui.salary_advance')" tone="warning"/>
+        <x-gp::tile :href="route('staffportal.resignation.index')" icon="person-walking-arrow-right" :label="__('ui.resignation')" tone="danger"/>
+        @can('leave.view')
+            <x-gp::tile :href="route('leave.applications.index')" icon="umbrella-beach" :label="__('ui.leave_applications')"/>
+        @endcan
+        <x-gp::tile :href="route('profile.edit')" icon="circle-user" :label="__('ui.my_profile')"/>
     </div>
 @endsection
