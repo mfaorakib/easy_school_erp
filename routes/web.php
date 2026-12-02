@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MoreController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PickerSearchController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -40,6 +42,19 @@ Route::get('locale/{locale}', [LocaleController::class, 'switch'])->name('locale
 Route::middleware('auth')->prefix('picker')->name('picker.')->group(function () {
     Route::get('students', [PickerSearchController::class, 'students'])->name('students');
     Route::get('staff', [PickerSearchController::class, 'staff'])->name('staff');
+});
+
+// Top-bar search: students / staff by name, number or phone. The menu half of the
+// box is matched in the browser; this answers the people half and is permission gated.
+Route::middleware(['auth', 'throttle:120,1'])->group(function () {
+    Route::get('search', GlobalSearchController::class)->name('search');
+    Route::get('search/pages', [GlobalSearchController::class, 'pages'])->name('search.pages');
+});
+
+// Phone "More" page: the full menu as tappable cards (the phone has a bottom tab bar, not a drawer).
+Route::middleware('auth')->prefix('more')->name('more.')->group(function () {
+    Route::get('/', [MoreController::class, 'index'])->name('index');
+    Route::get('{section}', [MoreController::class, 'section'])->where('section', '[a-z0-9_\-]+')->name('section');
 });
 
 // Header notification bell (polled dropdown).

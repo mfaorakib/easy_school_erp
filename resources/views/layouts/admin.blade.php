@@ -587,6 +587,7 @@
                 <div class="title" id="esPageTitle">@yield('title', 'Dashboard')</div>
             </div>
             <div class="userbox">
+                @include('partials.global-search-trigger')
                 <div class="user-menu" id="notifMenu">
                     <button type="button" class="theme-toggle notif-bell" id="notifMenuToggle" aria-haspopup="true" aria-expanded="false" aria-label="{{ __('ui.notifications') }}" title="{{ __('ui.notifications') }}">
                         <i class="fa-solid fa-bell" aria-hidden="true"></i>
@@ -661,6 +662,12 @@
             @yield('content')
         </main>
     </div>
+
+    {{-- Top-bar search overlay (students, staff, menu pages) — see partials/global-search.blade.php. --}}
+    @include('partials.global-search')
+
+    {{-- Phone navigation: bottom tab bar + the "More" page, instead of a drawer — see partials/mobile-tabbar.blade.php. --}}
+    @include('partials.mobile-tabbar')
 
     {{--
         data-turbo-permanent (id="esChrome"): this whole script block runs

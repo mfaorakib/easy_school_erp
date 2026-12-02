@@ -198,6 +198,21 @@ class SidebarNav
         'licences' => 'লাইসেন্স মেয়াদ কেনা সাবস্ক্রিপশন licence license subscription expiry',
     ];
 
+    /**
+     * renderableSubgroups() results, per section key, for the life of this
+     * instance. The sidebar renders them and the global search / "More" page
+     * ask for the same thing, so without this every page build would walk the
+     * ~170 links (and their translations) twice. Safe because the answer only
+     * depends on the signed-in user and the current route, both fixed within
+     * one request, and the service is resolved fresh for each request.
+     *
+     * @var array<string, Collection>
+     */
+    private array $renderable = [];
+
+    /** groups() for the life of this instance - see $renderable. */
+    private ?array $groupCache = null;
+
     public function __construct(
         private readonly SidebarPositionService $positions,
         private readonly SidebarVisibilityService $visibility,
@@ -610,7 +625,65 @@ class SidebarNav
      */
     public function renderableSubgroups(array $section): Collection
     {
-        $groupsByKey = $this->groups();
+        return $this->renderable[$section['key']] ??= $this->buildRenderableSubgroups($section);
+    }
+
+    /**
+     * Every page the signed-in user can open from the menu, flattened and in
+     * menu order, for the global search box and the phone "More" page.
+     *
+     * One entry per link: its label, the "Section › Group" it lives under (so a
+     * result says where it is, not just what it is), its URL, the multi-language
+     * search keywords the sidebar search already uses, and its section's icon.
+     * Built from renderableSubgroups(), so it can never offer a page the
+     * sidebar itself would hide - licence, Sidebar Manager and permission
+     * filtering all apply.
+     *
+     * @return array<int, array{slug:string, key:string, label:string, path:string, url:string, keywords:string, icon:string, section:string, active:bool}>
+     */
+    public function searchIndex(): array
+    {
+        $out = [];
+
+        foreach ($this->visibleSections() as $section) {
+            foreach ($this->renderableSubgroups($section) as $sub) {
+                foreach ($sub['links'] as $link) {
+                    $out[] = [
+                        'slug' => (string) $link[0],
+                        // Slugs repeat across groups ("exams", "results", "summary", "seat_plan"), so a page's
+                        // stable identity - what a pin is stored by - is "<group>:<slug>".
+                        'key' => $sub['key'].':'.$link[0],
+                        'label' => (string) $link[1],
+                        'path' => $section['label'].' › '.$sub['label'],
+                        'url' => (string) $link[2],
+                        'keywords' => (string) ($link[5] ?? ''),
+                        'icon' => (string) $section['icon'],
+                        'section' => (string) $section['key'],
+                        // True for the page being viewed right now (the same flag the sidebar highlights by).
+                        'active' => ! empty($link[3]),
+                    ];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** The sections the sidebar actually shows this user: non-empty, not Admin-hidden, with at least one renderable link. */
+    public function visibleSections(): array
+    {
+        return array_values(array_filter(
+            $this->orderedSections(),
+            fn ($section) => ! empty($section['groups'])
+                && ! $this->isHiddenForCurrentUser($section['key'])
+                && $this->renderableSubgroups($section)->isNotEmpty(),
+        ));
+    }
+
+    private function buildRenderableSubgroups(array $section): Collection
+    {
+        // groups() resolves ~170 route() URLs; one copy per request is plenty, not one per section.
+        $groupsByKey = $this->groupCache ??= $this->groups();
 
         return collect($this->orderedGroupKeys($section))
             ->reject(fn ($k) => $this->licence->hidesGroup($k))
