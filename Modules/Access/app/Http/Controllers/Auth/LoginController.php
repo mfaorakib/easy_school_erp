@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Access\Enums\Role;
 use Modules\Access\Http\Requests\LoginRequest;
 use Modules\Access\Services\AuthService;
 
@@ -29,10 +28,9 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        // Guardians and students land in their own portal (their own/their
-        // children's info only), never the school-wide admin dashboard —
-        // everyone else is unaffected.
-        $home = Auth::user()->hasAnyRole([Role::Parents->value, Role::Student->value]) ? '/portal' : '/dashboard';
+        // Guardians and students land in their own portal, staff in the staff portal, and
+        // admins on the school dashboard (see User::homePath()).
+        $home = Auth::user()->homePath();
 
         return redirect()->intended($home);
     }

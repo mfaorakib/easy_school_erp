@@ -2,21 +2,9 @@
 @section('title', __('ui.new_role'))
 
 @section('content')
-<div class="page-head">
-    <h1>{{ __('ui.new_role') }}</h1>
-    <a href="{{ route('access.roles.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a>
-</div>
+<x-ui.page-head :title="__('ui.new_role')" :back="route('access.roles.index')" />
 
-<div class="card form-full">
-    <form method="POST" action="{{ route('access.roles.store') }}">
-        @csrf
-        <label>{{ __('ui.role_name') }} *</label>
-        <input name="name" value="{{ old('name') }}" required>
-        @error('name')<div style="color:#dc2626;font-size:.85rem;margin-top:.25rem">{{ $message }}</div>@enderror
-
-        <p style="font-size:.85rem;color:#94a3b8;margin-top:.75rem">{{ __('ui.permissions') }} are set on the next screen after creating the role.</p>
-
-        <div style="margin-top:1.25rem"><button class="btn">{{ __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-form :action="route('access.roles.store')" :cancel="route('access.roles.index')" :submit="__('ui.create')" width="narrow">
+    <x-form.input name="name" :label="__('ui.role_name')" required maxlength="60" :hint="__('a11.role_create_hint')" />
+</x-form>
 @endsection

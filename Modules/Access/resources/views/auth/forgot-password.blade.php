@@ -14,7 +14,7 @@
         <div class="alert">{{ $errors->first() }}</div>
     @endif
 
-    <form method="POST" action="{{ route('password.email') }}">
+    <form method="POST" action="{{ route('password.email') }}" data-turbo="false">
         @csrf
         <label>{{ __('ui.email') }} / {{ __('ui.username') }} / {{ __('ui.phone') }}</label>
         <input name="identifier" value="{{ old('identifier') }}" autofocus required>

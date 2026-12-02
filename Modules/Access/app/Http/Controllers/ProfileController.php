@@ -3,11 +3,14 @@
 namespace Modules\Access\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Core\Rules\PhoneNumber;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Modules\Access\Enums\Role;
+use Modules\Access\Rules\StrongPassword;
+use Modules\Access\Support\ActivityLogger;
 
 class ProfileController extends Controller
 {
@@ -30,9 +33,13 @@ class ProfileController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($user->id)],
-            'photo' => ['nullable', 'image', 'max:2048'],
+            // Format first (QA PH-1: "abc" used to come back as "phone has already been taken"), then uniqueness.
+            'phone' => ['nullable', 'bail', new PhoneNumber, Rule::unique('users', 'phone')->ignore($user->id)],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
             'remove_photo' => ['nullable', 'boolean'],
+        ], [
+            'email.unique' => __('a11.taken'),
+            'phone.unique' => __('a11.taken'),
         ]);
 
         if ($request->hasFile('photo')) {
@@ -55,12 +62,21 @@ class ProfileController extends Controller
 
     public function updatePassword(Request $request)
     {
+        $user = $request->user();
+
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+            // QA PW-1: not 12345678, not a common password, not the password it already is.
+            'password' => ['required', 'confirmed', new StrongPassword($user)],
+        ], ['password.confirmed' => __('a11.password_confirmed')]);
 
-        $request->user()->update(['password' => Hash::make($request->string('password'))]);
+        $password = $request->string('password')->toString();
+        $user->update(['password' => $password]);
+
+        // QA PW-2: every OTHER session of this account is signed out (see AccessServiceProvider),
+        // and this device's "remember me" cookie is re-issued so it keeps working.
+        Auth::logoutOtherDevices($password);
+        ActivityLogger::log('user.password_changed', 'Changed their own password.', $user);
 
         return back()->with('status', __('ui.password_updated'));
     }

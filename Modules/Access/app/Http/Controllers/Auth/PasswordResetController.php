@@ -5,8 +5,8 @@ namespace Modules\Access\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Modules\Access\Rules\StrongPassword;
 use Modules\Access\Services\AuthService;
 
 class PasswordResetController extends Controller
@@ -32,8 +32,17 @@ class PasswordResetController extends Controller
         $field = $this->auth->fieldFor($identifier);
         $user = User::where($field, $identifier)->first();
 
+        // QA FP-1: the mail is sent AFTER the response, so an account that exists answers as fast as
+        // one that does not (sending it inline made the two branches differ by ~12s — a timing oracle).
         if ($user && $user->email) {
-            Password::sendResetLink(['email' => $user->email]);
+            $email = $user->email;
+            dispatch(function () use ($email) {
+                try {
+                    Password::sendResetLink(['email' => $email]);
+                } catch (\Throwable $e) {
+                    report($e);   // never let a mail failure change what the visitor sees
+                }
+            })->afterResponse();
         }
 
         return back()->with('status', __('ui.reset_link_sent'));
@@ -52,11 +61,12 @@ class PasswordResetController extends Controller
         $data = $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+            'password' => ['required', 'confirmed', new StrongPassword],
+        ], ['password.confirmed' => __('a11.password_confirmed')]);
 
+        // The 'hashed' cast on User hashes it; the new hash also ends the account's other sessions.
         $status = Password::reset($data, function (User $user, string $password) {
-            $user->update(['password' => Hash::make($password)]);
+            $user->forceFill(['password' => $password, 'remember_token' => \Illuminate\Support\Str::random(60)])->save();
         });
 
         if ($status !== Password::PASSWORD_RESET) {

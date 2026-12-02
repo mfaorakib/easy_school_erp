@@ -28,6 +28,10 @@ class PermissionRegistry
                 'roles.delete' => 'Delete custom roles',
                 'users.view' => 'View user accounts',
                 'users.assign_role' => 'Assign roles to a user',
+                'users.create' => 'Create user accounts',
+                'users.edit' => 'Edit user accounts, activate/deactivate them',
+                'users.reset_password' => 'Reset the password of another user',
+                'users.delete' => 'Delete, restore and permanently delete user accounts',
                 'activity_log.view' => 'View the admin activity/audit log',
             ],
             'Dashboard & Reports' => [
@@ -46,6 +50,14 @@ class PermissionRegistry
                 'students.edit' => 'Edit student records',
                 'students.delete' => 'Deactivate/delete students',
                 'students.promote' => 'Promote students between years',
+            ],
+            'Student Care' => [
+                'studentcare.view' => 'View student health records, emergency contacts, meetings and activities (not confidential notes)',
+                'studentcare.create' => 'Add student care records',
+                'studentcare.edit' => 'Edit student care records',
+                'studentcare.delete' => 'Delete, restore and permanently delete student care records',
+                'studentcare.confidential' => 'Read, write and export confidential counselling notes',
+                'studentcare.health' => 'Also needed to change health records, vaccinations, growth, nurse visits, emergency contacts and pickups',
             ],
             'Admission' => [
                 'admission.view' => 'View admission applications',
@@ -76,8 +88,10 @@ class PermissionRegistry
             'Fee Collection' => [
                 'fees.view' => 'View fee ledgers/balances',
                 'fees.collect' => 'Collect a fee payment',
-                'fees.discounts.attach' => 'Attach/remove discounts and scholarships',
+                'fees.discounts.apply' => 'Reduce a fee: apply or remove a discount/waiver on a student\'s fee, with a reference (does not allow collecting money)',
+                'fees.fines.manage' => 'Impose, adjust, waive and delete student fines, with a reference (collecting the fine still needs "Collect a fee payment")',
                 'fees.intents.confirm' => 'Confirm/reject online payment intents',
+                'fees.void' => 'Void fee payments (delete, restore and permanently delete receipts)',
             ],
             'Stipends & Scholarships' => [
                 'stipends.view' => 'View stipend programmes, awards and disbursement reports',
@@ -100,6 +114,7 @@ class PermissionRegistry
                 'payroll.view' => 'View salary templates/payslips',
                 'payroll.create' => 'Create salary templates/assignment',
                 'payroll.edit' => 'Edit salary templates/assignment',
+                'payroll.delete' => 'Delete, restore and permanently delete salary templates/assignments, payslips and advances',
                 'payroll.generate' => 'Generate a payroll run',
             ],
             'Examination Setup' => [
@@ -205,6 +220,8 @@ class PermissionRegistry
                 'wallet.view' => 'View wallets and transaction history',
                 'wallet.create' => 'Open a wallet for a user',
                 'wallet.manage' => 'Deposit/withdraw wallet funds',
+                'wallet.edit' => 'Edit wallet status and the note/date of a wallet transaction',
+                'wallet.delete' => 'Delete, restore and permanently delete wallets and wallet transactions',
             ],
             'Website Builder' => [
                 'builder.pages.view' => 'View public pages/sections',
