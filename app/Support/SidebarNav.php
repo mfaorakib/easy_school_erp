@@ -162,6 +162,10 @@ class SidebarNav
         // Communication.
         'notices' => 'নোটিশ বিজ্ঞপ্তি ঘোষণা notice announcement',
         'messages' => 'মেসেজ বার্তা চ্যাট message chat',
+        // "Send message" is what staff call an SMS to parents, though it goes out as a push notification.
+        'broadcast_send' => 'বার্তা পাঠান মেসেজ এসএমএস নোটিফিকেশন অভিভাবক পুশ সবাইকে send message sms notify broadcast bulk push',
+        'broadcast_log' => 'বার্তা লগ পাঠানো ইতিহাস message log sent history broadcast sms log',
+        'message_templates' => 'বার্তা টেমপ্লেট নমুনা message template sms template',
         'sms_settings' => 'এসএমএস মোবাইল বার্তা sms',
         'email_settings' => 'ইমেইল মেইল email',
 
@@ -381,6 +385,9 @@ class SidebarNav
                 ['notice_board', __('ui.notice_board'), route('communication.board.index'), request()->routeIs('communication.board.*'), 'communication.view'],
                 ['notices', __('ui.notices'), route('communication.notices.index'), request()->routeIs('communication.notices.*'), 'communication.notices'],
                 ['events', __('ui.events'), route('communication.events.index'), request()->routeIs('communication.events.*'), 'communication.events'],
+                ['broadcast_send', __('bc.nav_send'), route('communication.broadcasts.create'), request()->routeIs('communication.broadcasts.create', 'communication.broadcasts.preview', 'communication.broadcasts.store'), 'communication.notices'],
+                ['broadcast_log', __('bc.nav_log'), route('communication.broadcasts.index'), request()->routeIs('communication.broadcasts.index', 'communication.broadcasts.show'), 'communication.notices'],
+                ['message_templates', __('bc.nav_templates'), route('communication.templates.index'), request()->routeIs('communication.templates.*'), 'communication.notices'],
             ]],
             'chat' => ['label' => __('ui.chat'), 'links' => [
                 ['messages', __('ui.messages'), route('chat.index'), request()->routeIs('chat.index') || request()->routeIs('chat.show'), 'chat.use'],
