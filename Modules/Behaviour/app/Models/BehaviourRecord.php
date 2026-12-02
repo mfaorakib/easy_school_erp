@@ -4,6 +4,7 @@ namespace Modules\Behaviour\Models;
 
 use App\Core\Concerns\BelongsToAcademicYear;
 use App\Core\Concerns\LogsActivity;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,12 +22,18 @@ class BehaviourRecord extends Model
 
     public function student(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        // withTrashed(): a student or type moved to the trash must not blank out the record.
+        return $this->belongsTo(Student::class)->withTrashed();
     }
 
     public function type(): BelongsTo
     {
-        return $this->belongsTo(BehaviourType::class, 'behaviour_type_id');
+        return $this->belongsTo(BehaviourType::class, 'behaviour_type_id')->withTrashed();
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function activityLabel(): string

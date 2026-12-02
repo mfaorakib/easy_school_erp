@@ -6,11 +6,12 @@ use Modules\Behaviour\Http\Controllers\RecordController;
 use Modules\Behaviour\Http\Controllers\ReportController;
 
 Route::middleware('auth')->prefix('behaviour')->name('behaviour.')->group(function () {
-    Route::resource('types', BehaviourTypeController::class)->except('show')->parameters(['types' => 'type']);
+    Route::trashRoutes('types', BehaviourTypeController::class, 'types');
+    Route::resource('types', BehaviourTypeController::class)->parameters(['types' => 'type']);
 
-    Route::get('records', [RecordController::class, 'index'])->name('records.index');
-    Route::post('records', [RecordController::class, 'store'])->name('records.store');
-    Route::delete('records/{record}', [RecordController::class, 'destroy'])->name('records.destroy');
+    Route::trashRoutes('records', RecordController::class, 'records');
+    Route::resource('records', RecordController::class)->parameters(['records' => 'record']);
 
     Route::get('report', [ReportController::class, 'index'])->name('report.index');
+    Route::get('report/export/{format}', [ReportController::class, 'export'])->name('report.export');
 });

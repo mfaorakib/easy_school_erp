@@ -1,79 +1,57 @@
 @extends('layouts.admin')
-@section('title', 'Behaviour records')
+@section('title', __('ui.behaviour_record'))
 
 @section('content')
-<div class="page-head"><h1>Behaviour records</h1></div>
+<x-ui.page-head :title="__('ui.behaviour_record')">
+    <x-ui.btn-add :href="route('behaviour.records.create')" can="behaviour.create" />
+</x-ui.page-head>
 
-<div class="card">
-    <h3 style="margin-top:0">Record behaviour</h3>
-    @if(!$hasStudents)
-        <div class="empty">No active students available yet.</div>
-    @elseif($types->isEmpty())
-        <div class="empty">No active behaviour types available yet. Add a behaviour type first.</div>
-    @else
-    <form method="POST" action="{{ route('behaviour.records.store') }}">
-        @csrf
-        <div class="grid">
-            <div><label>Student *</label>
-                <div data-picker="students" data-picker-name="student_id" data-picker-placeholder="Search by name or admission no…"></div>
-                @error('student_id')<small class="badge">{{ $message }}</small>@enderror
-            </div>
-            <div><label>Behaviour type *</label>
-                <select name="behaviour_type_id" required>
-                    <option value="">—</option>
-                    @foreach($types as $t)
-                        <option value="{{ $t->id }}">{{ $t->title }} ({{ $t->point }})</option>
-                    @endforeach
-                </select>
-            </div>
-            <div><label>Date *</label>
-                <input type="date" name="incident_date" value="{{ old('incident_date', now()->toDateString()) }}" required>
-            </div>
-            <div><label>Comment</label>
-                <input type="text" name="comment" maxlength="255" value="{{ old('comment') }}">
-            </div>
-        </div>
-        <div style="margin-top:1rem"><button class="btn">{{ __('ui.save') }}</button></div>
-    </form>
-    @endif
-</div>
+<x-ui.table :paginator="$records" search trash selectable
+            :bulk="route('behaviour.records.bulk')" bulk-can="behaviour.delete"
+            :empty="request()->boolean('trashed') ? null : __('a8.no_behaviour_yet')">
+    <x-slot:filters>
+        @if(request()->filled('student_id'))<input type="hidden" name="student_id" value="{{ (int) request('student_id') }}">@endif
+        <x-form.select name="behaviour_type_id" :options="$types" :value="request('behaviour_type_id')" :placeholder="__('a8.all_types')" />
+        <x-form.input type="date" name="from" :value="is_string(request('from')) ? request('from') : ''" aria-label="{{ __('ui.from') }}" title="{{ __('ui.from') }}" />
+        <x-form.input type="date" name="to" :value="is_string(request('to')) ? request('to') : ''" aria-label="{{ __('ui.to') }}" title="{{ __('ui.to') }}" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.date') }}</th>
+        <th>{{ __('ui.student') }}</th>
+        <th>{{ __('ui.class') }}</th>
+        <th>{{ __('a8.behaviour') }}</th>
+        <th class="col-num">{{ __('ui.points') }}</th>
+        <th>{{ __('ui.comment') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    <h3 style="margin-top:0">Recorded behaviour</h3>
-    @if($records->isEmpty())
-        <div class="empty">No behaviour recorded yet.</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Section</th><th>Roll</th><th>ID</th><th>Type</th><th>Points</th><th>Comment</th><th></th></tr></thead>
-        <tbody>
-        @foreach($records as $r)
-            @php($rec = optional($r->student)->liveRecord?->first())
-            <tr>
-                <td>{{ $r->incident_date?->format('d M Y') }}</td>
-                <td>{{ $r->student?->full_name }}</td>
-                <td>{{ optional(optional($rec)->schoolClass)->name ?? '—' }}</td>
-                <td>{{ optional(optional($rec)->section)->name ?? '—' }}</td>
-                <td>{{ $rec->roll_no ?? '—' }}</td>
-                <td>{{ $r->student?->admission_no }}</td>
-                <td>{{ $r->type?->title }}</td>
-                <td>
-                    <span class="badge" style="color:var(--{{ $r->points >= 0 ? 'success' : 'danger' }})">{{ $r->points }}</span>
-                </td>
-                <td>{{ $r->comment }}</td>
-                <td>
-                    <form method="POST" action="{{ route('behaviour.records.destroy', $r) }}" onsubmit="return confirm('Remove this record?')">
-                        @csrf
-                        @method('DELETE')
-                        <button class="btn btn-sm">Delete</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    <div class="mt-4">{{ $records->links() }}</div>
-    @endif
-</div>
+    @foreach($records as $r)
+        @php($rec = $r->student?->liveRecord?->first())
+        <x-ui.tr :loop="$loop" :row="$r">
+            <td>{{ $r->incident_date?->format('d M Y') }}</td>
+            <td>
+                <div class="ui-cell-main">
+                    <span class="ui-avatar">{{ mb_substr((string) $r->student?->full_name, 0, 1) }}</span>
+                    <div><div class="ui-cell-title">{{ $r->student?->full_name }}</div><div class="ui-cell-sub">{{ $r->student?->admission_no }}</div></div>
+                </div>
+            </td>
+            <td>
+                <div class="ui-cell-title">{{ trim(($rec?->schoolClass?->name ?? '').' '.($rec?->section?->name ?? '')) ?: '—' }}</div>
+                @if($rec?->roll_no)<div class="ui-cell-sub">{{ __('ui.roll') }} {{ $rec->roll_no }}</div>@endif
+            </td>
+            <td>{{ $r->type?->title }}</td>
+            <td class="col-num"><x-ui.badge :tone="$r->points >= 0 ? 'success' : 'danger'" :label="($r->points > 0 ? '+' : '').rtrim(rtrim(number_format($r->points, 2, '.', ''), '0'), '.')" /></td>
+            <td>{{ $r->comment ?: '—' }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('behaviour.records.show', $r)" view-can="behaviour.view"
+                    :edit="route('behaviour.records.edit', $r)" edit-can="behaviour.edit"
+                    :delete="route('behaviour.records.destroy', $r)" delete-can="behaviour.delete"
+                    :restore="route('behaviour.records.restore', $r->id)"
+                    :force="route('behaviour.records.force', $r->id)"
+                    :trashed="$r->trashed()" :name="($r->student?->full_name ?? '').' — '.($r->type?->title ?? '')" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection
