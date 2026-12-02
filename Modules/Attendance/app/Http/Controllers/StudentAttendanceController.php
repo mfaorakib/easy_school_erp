@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\ValidationException;
 use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Attendance\Enums\AttendanceStatus;
@@ -27,7 +28,7 @@ class StudentAttendanceController extends Controller implements HasMiddleware
     {
         $classId = $request->integer('class_id') ?: null;
         $sectionId = $request->integer('section_id') ?: null;
-        $date = $this->resolveDate($request);
+        $date = AttendanceDate::resolve($request);
 
         $roster = collect();
         if ($classId && $sectionId) {
@@ -35,8 +36,8 @@ class StudentAttendanceController extends Controller implements HasMiddleware
         }
 
         return view('attendance::student.index', [
-            'classes' => SchoolClass::active()->orderBy('name')->get(),
-            'sections' => Section::active()->orderBy('name')->get(),
+            'classes' => SchoolClass::active()->orderBy('name')->pluck('name', 'id'),
+            'sections' => Section::active()->orderBy('name')->pluck('name', 'id'),
             'statuses' => AttendanceStatus::markable(),
             'classId' => $classId,
             'sectionId' => $sectionId,
@@ -52,8 +53,8 @@ class StudentAttendanceController extends Controller implements HasMiddleware
             'section_id' => ['required', 'integer', 'exists:sections,id'],
             // Attendance is a record of a day that has happened; a future
             // date used to be accepted and polluted every attendance report.
-            'date' => ['required', 'date', 'before_or_equal:today'],
-            'status' => ['required', 'array', 'min:1'],
+            'date' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:'.AttendanceDate::earliest()],
+            'status' => ['required', 'array', 'min:1', 'max:2000'],
             'status.*' => ['required', 'in:P,L,A,F'],
             'note' => ['array'],
             // The column is a varchar(255): a longer note died with a 500 (data too long).
@@ -65,20 +66,17 @@ class StudentAttendanceController extends Controller implements HasMiddleware
             $data['status'], $request->input('note', []),
         );
 
-        return redirect()
-            ->route('attendance.student.index', ['class_id' => $data['class_id'], 'section_id' => $data['section_id'], 'date' => $data['date']])
-            ->with('status', "Attendance saved for {$count} students.");
-    }
-
-    /** A malformed ?date= (e.g. hand-edited in the URL) must fall back to today, not throw. */
-    private function resolveDate(Request $request): string
-    {
-        $raw = $request->query('date');
-
-        if (! $raw || ! \DateTime::createFromFormat('Y-m-d', $raw)) {
-            return now()->toDateString();
+        // The staff sheet behaves the same way: unknown ids are skipped, and nothing valid is an error.
+        if ($count === 0) {
+            throw ValidationException::withMessages(['status' => __('a2.attendance_none_valid_students')]);
         }
 
-        return $raw;
+        $skipped = count($data['status']) - $count;
+
+        $redirect = redirect()
+            ->route('attendance.student.index', ['class_id' => $data['class_id'], 'section_id' => $data['section_id'], 'date' => $data['date']])
+            ->with('status', __('a2.attendance_saved_students', ['n' => $count]));
+
+        return $skipped > 0 ? $redirect->with('error', __('a2.attendance_skipped', ['n' => $skipped])) : $redirect;
     }
 }

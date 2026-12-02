@@ -2,75 +2,79 @@
 @section('title', __('ui.student_attendance'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.student_attendance') }}</h1></div>
+<x-ui.page-head :title="__('ui.student_attendance')" />
 
-{{-- Filter --}}
-<div class="card">
-    <form method="GET" action="{{ route('attendance.student.index') }}">
-        <div class="grid">
-            <div><label>{{ __('ui.classes') }}</label>
-                <select name="class_id">
-                    <option value="">—</option>
-                    @foreach($classes as $c)
-                        <option value="{{ $c->id }}" {{ $classId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div><label>{{ __('ui.sections') }}</label>
-                <select name="section_id">
-                    <option value="">—</option>
-                    @foreach($sections as $s)
-                        <option value="{{ $s->id }}" {{ $sectionId == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div><label>{{ __('ui.date') }}</label><input type="date" name="date" value="{{ $date }}"></div>
-            <div style="display:flex;align-items:flex-end"><button class="btn">{{ __('ui.load') }}</button></div>
-        </div>
-    </form>
-</div>
+{{-- Which class, section and day: a filter, so a GET form --}}
+<x-form method="GET" :action="route('attendance.student.index')" :submit="__('ui.load')">
+    <x-form.select name="class_id" :label="__('ui.classes')" :options="$classes" :value="$classId" col="4" />
+    <x-form.select name="section_id" :label="__('ui.sections')" :options="$sections" :value="$sectionId" col="4" />
+    <x-form.input type="date" name="date" :label="__('ui.date')" :value="$date" :min="now()->subYear()->toDateString()" :max="date('Y-m-d')" col="4" />
+</x-form>
 
 @if($classId && $sectionId)
-<div class="card">
-    @if($roster->isEmpty())
-        <div class="empty">No live students in this class/section.</div>
-    @else
-    <form method="POST" action="{{ route('attendance.student.store') }}">
-        @csrf
-        <input type="hidden" name="class_id" value="{{ $classId }}">
-        <input type="hidden" name="section_id" value="{{ $sectionId }}">
-        <input type="hidden" name="date" value="{{ $date }}">
+@can('attendance.student.mark')
+<x-form :action="route('attendance.student.store')" :card="false" :grid="false" :submit="__('ui.save')">
+    <input type="hidden" name="class_id" value="{{ $classId }}">
+    <input type="hidden" name="section_id" value="{{ $sectionId }}">
+    <input type="hidden" name="date" value="{{ $date }}">
 
+    @if($roster->isNotEmpty())
         <div style="margin-bottom:.75rem">
-            <button type="button" class="btn btn-sm btn-ghost"
-                onclick="document.querySelectorAll('select[data-att]').forEach(s=>s.value='P')">{{ __('ui.present_all') }}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-att-all="P"><i class="fa-solid fa-check-double" aria-hidden="true"></i>{{ __('ui.present_all') }}</button>
         </div>
-
-        <div class="overflow-x-auto">
-        <table>
-            <thead><tr><th>Roll</th><th>{{ __('ui.name') }}</th><th>{{ __('ui.status') }}</th><th>Note</th></tr></thead>
-            <tbody>
-            @foreach($roster as $row)
-                <tr>
-                    <td>{{ $row['roll_no'] ?? '—' }}</td>
-                    <td>{{ $row['student']->full_name }}</td>
-                    <td>
-                        <select name="status[{{ $row['student']->id }}]" data-att>
-                            @foreach($statuses as $st)
-                                <option value="{{ $st->value }}" {{ ($row['status'] ?? 'P') === $st->value ? 'selected' : '' }}>{{ $st->label() }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td><input name="note[{{ $row['student']->id }}]" value="{{ $row['note'] }}" placeholder="—"></td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-        </div>
-
-        <div style="margin-top:1.25rem"><button class="btn">{{ __('ui.save') }}</button></div>
-    </form>
     @endif
-</div>
+
+    <x-ui.table :title="__('a2.attendance_for', ['date' => \Illuminate\Support\Carbon::parse($date)->format('d M Y')])" :empty="__('a2.no_live_students')">
+        <x-slot:head>
+            <th>{{ __('a2.roll') }}</th>
+            <th>{{ __('ui.name') }}</th>
+            <th>{{ __('ui.status') }}</th>
+            <th>{{ __('a2.note') }}</th>
+        </x-slot:head>
+        @foreach($roster as $row)
+            <x-ui.tr :loop="$loop" :id="$row['student']->id" :trashed="false">
+                <td>{{ $row['roll_no'] ?? '—' }}</td>
+                <td><div class="ui-cell-title">{{ $row['student']->full_name }}</div></td>
+                <td>
+                    <x-form.select name="status[{{ $row['student']->id }}]" :aria-label="__('ui.status')" :blank="false" data-att
+                                   :value="$row['status'] ?? 'P'"
+                                   :options="collect($statuses)->mapWithKeys(fn ($st) => [$st->value => $st->label()])" />
+                </td>
+                <td><x-form.input name="note[{{ $row['student']->id }}]" :aria-label="__('a2.note')" maxlength="255" :value="$row['note']" placeholder="—" /></td>
+            </x-ui.tr>
+        @endforeach
+    </x-ui.table>
+</x-form>
+@else
+<x-ui.table :title="__('a2.attendance_for', ['date' => \Illuminate\Support\Carbon::parse($date)->format('d M Y')])" :empty="__('a2.no_live_students')">
+    <x-slot:head>
+        <th>{{ __('a2.roll') }}</th><th>{{ __('ui.name') }}</th><th>{{ __('ui.status') }}</th><th>{{ __('a2.note') }}</th>
+    </x-slot:head>
+    @foreach($roster as $row)
+        <x-ui.tr :loop="$loop" :id="$row['student']->id" :trashed="false">
+            <td>{{ $row['roll_no'] ?? '—' }}</td>
+            <td>{{ $row['student']->full_name }}</td>
+            <td>{{ collect($statuses)->first(fn ($st) => $st->value === $row['status'])?->label() ?? '—' }}</td>
+            <td>{{ $row['note'] ?: '—' }}</td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
+@endcan
 @endif
+
+@push('scripts')
+<script>
+if (!window.__esAttAll) {
+window.__esAttAll = true;
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-att-all]');
+    if (!btn) return;
+    document.querySelectorAll('select[data-att]').forEach(function (s) {
+        s.value = btn.getAttribute('data-att-all');
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+});
+}
+</script>
+@endpush
 @endsection

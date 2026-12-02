@@ -72,7 +72,7 @@ class AttendanceService
         return DB::transaction(function () use ($classId, $sectionId, $date, $statuses, $notes, $subjectId, $yearId) {
             $count = 0;
             foreach ($statuses as $studentId => $code) {
-                StudentAttendance::updateOrCreate(
+                $row = StudentAttendance::withTrashed()->updateOrCreate(
                     ['student_id' => (int) $studentId, 'date' => $date, 'subject_id' => $subjectId],
                     [
                         'class_id' => $classId,
@@ -82,6 +82,9 @@ class AttendanceService
                         'note' => $notes[$studentId] ?? null,
                     ],
                 );
+                if ($row->trashed()) {
+                    $row->restore();
+                }
                 $count++;
             }
 
@@ -156,16 +159,36 @@ class AttendanceService
         ]);
     }
 
-    /** Save staff day. $statuses = [staff_id => code]. */
+    /**
+     * Save staff day. $statuses = [staff_id => code].
+     *
+     * Only staff who are on the roster (active, not deleted) are written — an id that
+     * isn't is skipped, exactly like the student sheet skips a student who is not
+     * enrolled in the class. It used to be handed to the database and died as an FK 500.
+     *
+     * @return int number of rows written
+     */
     public function saveStaffAttendance(string $date, array $statuses, array $notes = []): int
     {
+        $onRoster = Staff::where('is_active', true)
+            ->whereIn('id', array_filter(array_map('intval', array_keys($statuses))))
+            ->pluck('id')
+            ->all();
+
+        $statuses = array_intersect_key($statuses, array_flip($onRoster));
+
         return DB::transaction(function () use ($date, $statuses, $notes) {
             $count = 0;
             foreach ($statuses as $staffId => $code) {
-                StaffAttendance::updateOrCreate(
+                // withTrashed(): the (staff, date) pair is unique even for a removed row, so a day that
+                // was once deleted is brought back and rewritten instead of colliding with it.
+                $row = StaffAttendance::withTrashed()->updateOrCreate(
                     ['staff_id' => (int) $staffId, 'date' => $date],
                     ['status' => $code, 'note' => $notes[$staffId] ?? null],
                 );
+                if ($row->trashed()) {
+                    $row->restore();
+                }
                 $count++;
             }
 
