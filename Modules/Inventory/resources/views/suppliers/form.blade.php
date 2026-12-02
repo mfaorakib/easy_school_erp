@@ -1,23 +1,16 @@
 @extends('layouts.admin')
-@section('title', 'Suppliers')
+@section('title', __('ui.suppliers'))
 
 @section('content')
-<div class="page-head"><h1>{{ $supplier->exists ? __('ui.edit') : __('ui.add') }} — Suppliers</h1>
-    <a href="{{ route('inventory.suppliers.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $supplier->exists ? route('inventory.suppliers.update', $supplier) : route('inventory.suppliers.store') }}">
-        @csrf @if($supplier->exists) @method('PUT') @endif
-        <label>{{ __('ui.name') }} *</label>
-        <input name="name" value="{{ old('name', $supplier->name) }}" required>
-        <label>Phone</label>
-        <input name="phone" value="{{ old('phone', $supplier->phone) }}">
-        <label>Email</label>
-        <input name="email" type="email" value="{{ old('email', $supplier->email) }}">
-        <label>Contact Person</label>
-        <input name="contact_person" value="{{ old('contact_person', $supplier->contact_person) }}">
-        <label>Address</label>
-        <textarea name="address">{{ old('address', $supplier->address) }}</textarea>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $supplier->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($supplier->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.suppliers')" :back="route('inventory.suppliers.index')" />
+
+<x-form :action="$supplier->exists ? route('inventory.suppliers.update', $supplier) : route('inventory.suppliers.store')"
+        :method="$supplier->exists ? 'PUT' : 'POST'" :model="$supplier" :cancel="route('inventory.suppliers.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="6" />
+    <x-form.input name="contact_person" :label="__('a7.contact_person')" maxlength="150" col="6" />
+    <x-form.input name="phone" :label="__('ui.phone')" type="tel" maxlength="50" col="6" />
+    <x-form.input name="email" :label="__('ui.email')" type="email" maxlength="150" col="6" />
+    <x-form.textarea name="address" :label="__('ui.address')" maxlength="1000" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" />
+</x-form>
 @endsection

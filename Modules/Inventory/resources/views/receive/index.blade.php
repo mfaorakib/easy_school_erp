@@ -1,79 +1,57 @@
 @extends('layouts.admin')
-@section('title', 'Receive stock')
+@section('title', __('a7.receive_stock'))
 
 @section('content')
-<div class="page-head"><h1>Receive stock</h1></div>
+<x-ui.page-head :title="__('a7.receive_stock')" :subtitle="__('a7.receive_sub')">
+    <x-ui.btn-add :href="route('inventory.receive.create')" :label="__('a7.receive_stock')" can="inventory.create" />
+</x-ui.page-head>
 
-<div class="card">
-    <h3 style="margin-top:0">Receive (stock-in)</h3>
-    <form method="POST" action="{{ route('inventory.receive.store') }}">
-        @csrf
-        <div class="grid">
-            <div><label>Item</label>
-                <select name="item_id" required>
-                    <option value="">—</option>
-                    @foreach($items as $it)<option value="{{ $it->id }}">{{ $it->name }} ({{ $it->stock }} in stock)</option>@endforeach
-                </select></div>
-            <div><label>Store</label>
-                <select name="item_store_id">
-                    <option value="">—</option>
-                    @foreach($stores as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
-                </select></div>
-            <div><label>Supplier</label>
-                <select name="supplier_id">
-                    <option value="">—</option>
-                    @foreach($suppliers as $sp)<option value="{{ $sp->id }}">{{ $sp->name }}</option>@endforeach
-                </select></div>
-            <div><label>Quantity</label><input type="number" name="quantity" min="1" step="1" required></div>
-            <div><label>Unit price</label><input type="number" name="unit_price" min="0" step="0.01"></div>
-            <div><label>Received on</label><input type="date" name="received_on" value="{{ $today }}" required></div>
-            <div><label>Note</label><input type="text" name="note"></div>
-            <div style="display:flex;align-items:flex-end"><button class="btn">Receive</button></div>
-        </div>
-    </form>
-</div>
+<x-ui.table :paginator="$receives" search trash>
+    <x-slot:filters>
+        <x-form.select name="item_id" :options="$itemOptions" :value="request('item_id')" :placeholder="__('a7.all_items')" />
+        <x-form.input type="date" name="from" :value="request('from')" :title="__('ui.from_date')" />
+        <x-form.input type="date" name="to" :value="request('to')" :title="__('ui.to_date')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('a7.voucher_item') }}</th>
+        <th>{{ __('a7.store') }}</th>
+        <th>{{ __('ui.supplier') }}</th>
+        <th class="col-num">{{ __('ui.quantity') }}</th>
+        <th class="col-num">{{ __('a7.unit_price') }}</th>
+        <th class="col-num">{{ __('ui.total') }}</th>
+        <th>{{ __('ui.date') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    <h3 style="margin-top:0">Recent receives</h3>
-    @if($recent->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Item</th><th>Store</th><th>Supplier</th><th>Qty</th><th>Date</th><th></th></tr></thead>
-        <tbody>
-        @foreach($recent as $r)
-            <tr>
-                <td>
-                    <strong>{{ optional($r->item)->name }}</strong>
-                    @if($r->voucher_no)<div style="font-size:.78rem;color:#64748b">{{ $r->voucher_no }}</div>@endif
-                </td>
-                <td>{{ optional($r->store)->name ?? '—' }}</td>
-                <td>{{ optional($r->supplier)->name ?? '—' }}</td>
-                <td>
-                    {{ $r->quantity }}
-                    @if($r->returned_quantity > 0)
-                        <span style="font-size:.78rem;color:#b45309">({{ $r->returned_quantity }} returned)</span>
-                    @endif
-                </td>
-                <td>{{ optional($r->received_on)->format('d M Y') }}</td>
-                <td style="white-space:nowrap">
-                    <a href="{{ route('inventory.receive.voucher', $r->id) }}" target="_blank" class="btn btn-sm btn-ghost">Voucher</a>
-                    @if($r->net_quantity > 0)
-                        <details style="display:inline-block">
-                            <summary class="btn btn-sm" style="display:inline-block;cursor:pointer">{{ __('ui.return') }}</summary>
-                            <form method="POST" action="{{ route('inventory.receive.adjust', $r->id) }}" style="margin-top:.4rem;display:flex;gap:.4rem;align-items:center">
-                                @csrf
-                                <input type="number" name="return_quantity" min="1" max="{{ $r->net_quantity }}" step="1" placeholder="Qty" style="width:70px" required>
-                                <input type="text" name="reason" placeholder="{{ __('ui.reason') }}" style="width:140px" required>
-                                <button class="btn btn-sm">{{ __('ui.save') }}</button>
-                            </form>
-                        </details>
-                    @endif
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+    @foreach($receives as $r)
+        <x-ui.tr :loop="$loop" :row="$r">
+            <td>
+                <div class="ui-cell-title">{{ $r->item?->name ?? '—' }}</div>
+                @if($r->voucher_no)<div class="ui-cell-sub">{{ $r->voucher_no }}</div>@endif
+            </td>
+            <td>{{ $r->store?->name ?? '—' }}</td>
+            <td>{{ $r->supplier?->name ?? '—' }}</td>
+            <td class="col-num">
+                {{ $r->quantity }}
+                @if($r->returned_quantity > 0)<div class="ui-cell-sub">{{ __('a7.n_returned', ['n' => $r->returned_quantity]) }}</div>@endif
+            </td>
+            <td class="col-num">{{ number_format((float) $r->unit_price, 2) }}</td>
+            <td class="col-num">{{ number_format((float) $r->quantity * (float) $r->unit_price, 2) }}</td>
+            <td>{{ $r->received_on?->format('d M Y') }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('inventory.receive.show', $r)" view-can="inventory.view"
+                    :edit="route('inventory.receive.edit', $r)" edit-can="inventory.edit"
+                    :delete="route('inventory.receive.destroy', $r)" delete-can="inventory.delete"
+                    :restore="route('inventory.receive.restore', $r->id)"
+                    :force="route('inventory.receive.force', $r->id)"
+                    :trashed="$r->trashed()" :name="$r->voucher_no ?: $r->item?->name">
+                    @unless($r->trashed())
+                        <a href="{{ route('inventory.receive.voucher', $r) }}" target="_blank" rel="noopener" class="ui-act is-extra" title="{{ __('a7.voucher') }}" aria-label="{{ __('a7.voucher') }}"><i class="fa-solid fa-print" aria-hidden="true"></i><span>{{ __('a7.voucher') }}</span></a>
+                    @endunless
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

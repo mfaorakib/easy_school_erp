@@ -1,17 +1,13 @@
 @extends('layouts.admin')
-@section('title', 'Stores')
+@section('title', __('ui.item_stores'))
 
 @section('content')
-<div class="page-head"><h1>{{ $store->exists ? __('ui.edit') : __('ui.add') }} — Stores</h1>
-    <a href="{{ route('inventory.stores.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $store->exists ? route('inventory.stores.update', $store) : route('inventory.stores.store') }}">
-        @csrf @if($store->exists) @method('PUT') @endif
-        <label>{{ __('ui.name') }} *</label>
-        <input name="name" value="{{ old('name', $store->name) }}" required>
-        <label>Code</label>
-        <input name="code" value="{{ old('code', $store->code) }}">
-        <div style="margin-top:1.25rem"><button class="btn">{{ $store->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($store->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.item_stores')" :back="route('inventory.stores.index')" />
+
+<x-form :action="$store->exists ? route('inventory.stores.update', $store) : route('inventory.stores.store')"
+        :method="$store->exists ? 'PUT' : 'POST'" :model="$store" :cancel="route('inventory.stores.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="6" />
+    <x-form.input name="code" :label="__('a7.code')" maxlength="50" col="6" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" />
+</x-form>
 @endsection

@@ -1,15 +1,12 @@
 @extends('layouts.admin')
-@section('title', 'Item Categories')
+@section('title', __('ui.item_categories'))
 
 @section('content')
-<div class="page-head"><h1>{{ $category->exists ? __('ui.edit') : __('ui.add') }} — Item Categories</h1>
-    <a href="{{ route('inventory.categories.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $category->exists ? route('inventory.categories.update', $category) : route('inventory.categories.store') }}">
-        @csrf @if($category->exists) @method('PUT') @endif
-        <label>{{ __('ui.name') }} *</label>
-        <input name="name" value="{{ old('name', $category->name) }}" required>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $category->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($category->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.item_categories')" :back="route('inventory.categories.index')" />
+
+<x-form :action="$category->exists ? route('inventory.categories.update', $category) : route('inventory.categories.store')"
+        :method="$category->exists ? 'PUT' : 'POST'" :model="$category" :cancel="route('inventory.categories.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="150" col="8" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" col="4" />
+</x-form>
 @endsection

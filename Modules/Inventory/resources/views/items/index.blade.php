@@ -2,40 +2,41 @@
 @section('title', __('ui.items'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.items') }}</h1>
-    <a href="{{ route('inventory.items.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<form method="GET" class="card" style="margin-bottom:1rem;display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap">
-    <div style="flex:1;min-width:200px">
-        <label style="margin-top:0">{{ __('ui.search') }}</label>
-        <input type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('ui.name') }}">
-    </div>
-    <button type="submit" class="btn btn-sm">{{ __('ui.search') }}</button>
-    @if(request('q'))<a href="{{ route('inventory.items.index') }}" class="btn btn-sm btn-ghost">{{ __('ui.clear') }}</a>@endif
-</form>
-<div class="card">
-    @if($items->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Name</th><th>Category</th><th>Unit</th><th>Stock</th><th></th></tr></thead>
-        <tbody>
-        @foreach($items as $item)
-            <tr>
-                <td><strong>{{ $item->name }}</strong></td>
-                <td>{{ optional($item->category)->name ?? '—' }}</td>
-                <td>{{ $item->unit ?? '—' }}</td>
-                <td><span class="badge">{{ $item->stock }}</span></td>
-                <td class="actions">
-                    <a href="{{ route('inventory.items.edit', $item) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('inventory.items.destroy', $item) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    <div style="margin-top:1rem">{{ $items->links() }}</div>
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.items')">
+    <x-ui.btn-add :href="route('inventory.items.create')" can="inventory.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$items" search trash selectable
+            :bulk="route('inventory.items.bulk')" bulk-can="inventory.delete">
+    <x-slot:filters>
+        <x-form.select name="category_id" :options="$categories" :value="request('category_id')" :placeholder="__('a7.all_categories')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.category') }}</th>
+        <th>{{ __('ui.unit') }}</th>
+        <th class="col-num">{{ __('a7.stock') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($items as $item)
+        <x-ui.tr :loop="$loop" :row="$item">
+            <td><div class="ui-cell-title">{{ $item->name }}</div></td>
+            <td>{{ $item->category?->name ?? '—' }}</td>
+            <td>{{ $item->unit ?: '—' }}</td>
+            <td class="col-num"><x-ui.badge :tone="$item->stock > 0 ? 'success' : 'danger'">{{ $item->stock }}</x-ui.badge></td>
+            <td><x-ui.badge :status="$item->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('inventory.items.show', $item)" view-can="inventory.view"
+                    :edit="route('inventory.items.edit', $item)" edit-can="inventory.edit"
+                    :delete="route('inventory.items.destroy', $item)" delete-can="inventory.delete"
+                    :restore="route('inventory.items.restore', $item->id)"
+                    :force="route('inventory.items.force', $item->id)"
+                    :trashed="$item->trashed()" :name="$item->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

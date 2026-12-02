@@ -1,61 +1,63 @@
 @extends('layouts.admin')
-@section('title', 'Issue items')
+@section('title', __('a7.issue_items'))
 
 @section('content')
-<div class="page-head"><h1>Issue items</h1></div>
+<x-ui.page-head :title="__('a7.issue_items')" :subtitle="__('a7.issue_sub')">
+    <x-ui.btn-add :href="route('inventory.issue.create')" :label="__('a7.issue_items')" can="inventory.edit" />
+</x-ui.page-head>
 
-<div class="card">
-    <h3 style="margin-top:0">Issue (stock-out, returnable)</h3>
-    <form method="POST" action="{{ route('inventory.issue.store') }}">
-        @csrf
-        <div class="grid">
-            <div><label>Item</label>
-                <select name="item_id" required>
-                    <option value="">—</option>
-                    @foreach($items as $it)<option value="{{ $it->id }}">{{ $it->name }} ({{ $it->stock }} in stock)</option>@endforeach
-                </select></div>
-            <div><label>Store</label>
-                <select name="item_store_id">
-                    <option value="">—</option>
-                    @foreach($stores as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
-                </select></div>
-            <div><label>Issued to</label>
-                <select name="issued_to">
-                    <option value="">—</option>
-                    @foreach($users as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach
-                </select></div>
-            <div><label>Quantity</label><input type="number" name="quantity" min="1" step="1" required></div>
-            <div><label>Issue date</label><input type="date" name="issue_date" value="{{ $today }}" required></div>
-            <div><label>Note</label><input type="text" name="note"></div>
-            <div style="display:flex;align-items:flex-end"><button class="btn">{{ __('ui.issue') }}</button></div>
-        </div>
-    </form>
-</div>
+<x-ui.table :paginator="$issues" search trash>
+    <x-slot:filters>
+        <x-form.select name="item_id" :options="$itemOptions" :value="request('item_id')" :placeholder="__('a7.all_items')" />
+        <x-form.select name="status" :options="['open' => __('a7.not_returned'), 'returned' => __('a7.returned')]" :value="request('status')" :placeholder="__('a7.any_status')" />
+        <x-form.input type="date" name="from" :value="request('from')" :title="__('ui.from_date')" />
+        <x-form.input type="date" name="to" :value="request('to')" :title="__('ui.to_date')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('a7.item') }}</th>
+        <th>{{ __('a7.issued_to') }}</th>
+        <th class="col-num">{{ __('ui.quantity') }}</th>
+        <th>{{ __('a7.issue_date') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    <h3 style="margin-top:0">Open issues (not returned)</h3>
-    @if($open->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Item</th><th>Issued to</th><th>Qty</th><th>Issued</th><th></th></tr></thead>
-        <tbody>
-        @foreach($open as $i)
-            <tr>
-                <td><strong>{{ optional($i->item)->name }}</strong></td>
-                <td>{{ optional($i->issuedTo)->name ?? '—' }}</td>
-                <td>{{ $i->quantity }}</td>
-                <td>{{ optional($i->issue_date)->format('d M Y') }}</td>
-                <td>
-                    <form method="POST" action="{{ route('inventory.issue.return', $i) }}">
-                        @csrf<button class="btn btn-sm">{{ __('ui.return') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $open->links() }}
-    @endif
-</div>
+    @foreach($issues as $i)
+        <x-ui.tr :loop="$loop" :row="$i">
+            <td>
+                <div class="ui-cell-title">{{ $i->item?->name ?? '—' }}</div>
+                @if($i->note)<div class="ui-cell-sub">{{ \Illuminate\Support\Str::limit($i->note, 60) }}</div>@endif
+            </td>
+            <td>{{ $i->issuedTo?->name ?? '—' }}</td>
+            <td class="col-num">{{ $i->quantity }}</td>
+            <td>{{ $i->issue_date?->format('d M Y') }}</td>
+            <td>
+                @if($i->is_returned)
+                    <x-ui.badge tone="success" :label="__('a7.returned')" />
+                    @if($i->return_date)<div class="ui-cell-sub">{{ $i->return_date->format('d M Y') }}</div>@endif
+                @else
+                    <x-ui.badge tone="warning" :label="__('a7.not_returned')" />
+                @endif
+            </td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('inventory.issue.show', $i)" view-can="inventory.view"
+                    :edit="route('inventory.issue.edit', $i)" edit-can="inventory.edit"
+                    :delete="route('inventory.issue.destroy', $i)" delete-can="inventory.delete"
+                    :restore="route('inventory.issue.restore', $i->id)"
+                    :force="route('inventory.issue.force', $i->id)"
+                    :trashed="$i->trashed()" :name="($i->item?->name ?? '#'.$i->item_id).' × '.$i->quantity">
+                    @if(! $i->trashed() && ! $i->is_returned)
+                        @can('inventory.edit')
+                            <form method="POST" action="{{ route('inventory.issue.return', $i) }}" data-confirm="{{ __('a7.confirm_return') }}" data-confirm-tone="neutral" data-confirm-ok="{{ __('ui.return') }}">
+                                @csrf
+                                <button type="submit" class="ui-act is-extra" title="{{ __('ui.return') }}" aria-label="{{ __('ui.return') }}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>{{ __('ui.return') }}</span></button>
+                            </form>
+                        @endcan
+                    @endif
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

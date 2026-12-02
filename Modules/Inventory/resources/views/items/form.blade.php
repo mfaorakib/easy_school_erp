@@ -2,22 +2,17 @@
 @section('title', __('ui.items'))
 
 @section('content')
-<div class="page-head"><h1>{{ $item->exists ? __('ui.edit') : __('ui.add') }} — {{ __('ui.items') }}</h1>
-    <a href="{{ route('inventory.items.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $item->exists ? route('inventory.items.update', $item) : route('inventory.items.store') }}">
-        @csrf @if($item->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>Name *</label><input name="name" value="{{ old('name', $item->name) }}" required></div>
-            <div><label>Category</label>
-                <select name="item_category_id"><option value="">—</option>
-                    @foreach($categories as $c)<option value="{{ $c->id }}" {{ old('item_category_id', $item->item_category_id) == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>@endforeach
-                </select></div>
-            <div><label>Unit</label><input name="unit" value="{{ old('unit', $item->unit) }}"></div>
-            <div><label>Description</label><input name="description" value="{{ old('description', $item->description) }}"></div>
-        </div>
-        @if($item->exists)<p class="empty" style="text-align:left;color:var(--muted);padding:.5rem 0 0">Current stock: {{ $item->stock }}</p>@endif
-        <div style="margin-top:1.25rem"><button class="btn">{{ $item->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($item->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.items')" :back="route('inventory.items.index')" />
+
+<x-form :action="$item->exists ? route('inventory.items.update', $item) : route('inventory.items.store')"
+        :method="$item->exists ? 'PUT' : 'POST'" :model="$item" :cancel="route('inventory.items.index')">
+    <x-form.input name="name" :label="__('ui.name')" required maxlength="200" col="6" />
+    <x-form.select name="item_category_id" :label="__('ui.category')" :options="$categories" col="6" />
+    <x-form.input name="unit" :label="__('ui.unit')" maxlength="30" col="4" :placeholder="__('a7.unit_hint')" />
+    <x-form.input name="description" :label="__('ui.description')" maxlength="255" col="8" />
+    <x-form.checkbox name="is_active" :label="__('ui.active')" :hint="__('a7.item_active_hint')" />
+    @if($item->exists)
+        <div class="es-field col-12"><p class="es-hint">{{ __('a7.current_stock') }}: <strong>{{ $item->stock }}</strong></p></div>
+    @endif
+</x-form>
 @endsection

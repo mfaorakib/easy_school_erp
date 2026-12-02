@@ -1,33 +1,39 @@
 @extends('layouts.admin')
-@section('title', 'Suppliers')
+@section('title', __('ui.suppliers'))
 
 @section('content')
-<div class="page-head"><h1>Suppliers</h1>
-    <a href="{{ route('inventory.suppliers.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<div class="card">
-    @if($suppliers->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th>Phone</th><th>Email</th><th>Contact Person</th><th></th></tr></thead>
-        <tbody>
-        @foreach($suppliers as $supplier)
-            <tr>
-                <td><strong>{{ $supplier->name }}</strong></td>
-                <td>{{ $supplier->phone }}</td>
-                <td>{{ $supplier->email }}</td>
-                <td>{{ $supplier->contact_person }}</td>
-                <td class="actions">
-                    <a href="{{ route('inventory.suppliers.edit', $supplier) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('inventory.suppliers.destroy', $supplier) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $suppliers->links() }}
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.suppliers')">
+    <x-ui.btn-add :href="route('inventory.suppliers.create')" can="inventory.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$suppliers" search trash selectable
+            :bulk="route('inventory.suppliers.bulk')" bulk-can="inventory.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.phone') }}</th>
+        <th>{{ __('ui.email') }}</th>
+        <th>{{ __('a7.contact_person') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($suppliers as $s)
+        <x-ui.tr :loop="$loop" :row="$s">
+            <td><div class="ui-cell-title">{{ $s->name }}</div></td>
+            <td>{{ $s->phone ?: '—' }}</td>
+            <td>{{ $s->email ?: '—' }}</td>
+            <td>{{ $s->contact_person ?: '—' }}</td>
+            <td><x-ui.badge :status="$s->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('inventory.suppliers.show', $s)" view-can="inventory.view"
+                    :edit="route('inventory.suppliers.edit', $s)" edit-can="inventory.edit"
+                    :delete="route('inventory.suppliers.destroy', $s)" delete-can="inventory.delete"
+                    :restore="route('inventory.suppliers.restore', $s->id)"
+                    :force="route('inventory.suppliers.force', $s->id)"
+                    :trashed="$s->trashed()" :name="$s->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

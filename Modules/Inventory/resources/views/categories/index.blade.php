@@ -1,29 +1,35 @@
 @extends('layouts.admin')
-@section('title', 'Item Categories')
+@section('title', __('ui.item_categories'))
 
 @section('content')
-<div class="page-head"><h1>Item Categories</h1>
-    <a href="{{ route('inventory.categories.create') }}" class="btn">+ {{ __('ui.add') }}</a></div>
-<div class="card">
-    @if($categories->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th></th></tr></thead>
-        <tbody>
-        @foreach($categories as $category)
-            <tr>
-                <td><strong>{{ $category->name }}</strong></td>
-                <td class="actions">
-                    <a href="{{ route('inventory.categories.edit', $category) }}" class="btn btn-sm btn-ghost">{{ __('ui.edit') }}</a>
-                    <form method="POST" action="{{ route('inventory.categories.destroy', $category) }}" onsubmit="return confirm('Delete?')">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-danger">{{ __('ui.delete') }}</button>
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+<x-ui.page-head :title="__('ui.item_categories')">
+    <x-ui.btn-add :href="route('inventory.categories.create')" can="inventory.create" />
+</x-ui.page-head>
+
+<x-ui.table :paginator="$categories" search trash selectable
+            :bulk="route('inventory.categories.bulk')" bulk-can="inventory.delete">
+    <x-slot:head>
+        <th>{{ __('ui.name') }}</th>
+        <th class="col-num">{{ __('ui.items') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
+
+    @foreach($categories as $c)
+        <x-ui.tr :loop="$loop" :row="$c">
+            <td><div class="ui-cell-title">{{ $c->name }}</div></td>
+            <td class="col-num">{{ $c->items_count }}</td>
+            <td><x-ui.badge :status="$c->is_active ? 'active' : 'inactive'" /></td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('inventory.categories.show', $c)" view-can="inventory.view"
+                    :edit="route('inventory.categories.edit', $c)" edit-can="inventory.edit"
+                    :delete="route('inventory.categories.destroy', $c)" delete-can="inventory.delete"
+                    :restore="route('inventory.categories.restore', $c->id)"
+                    :force="route('inventory.categories.force', $c->id)"
+                    :trashed="$c->trashed()" :name="$c->name" />
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

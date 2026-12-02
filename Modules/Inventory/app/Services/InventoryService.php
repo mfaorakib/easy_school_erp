@@ -4,6 +4,7 @@ namespace Modules\Inventory\Services;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Modules\Accounting\Models\AccountTransaction;
 use Modules\Accounting\Services\AccountingService;
 use Modules\Foundation\Services\SettingService;
 use Modules\Foundation\Support\IdPattern;
@@ -185,6 +186,48 @@ class InventoryService
             'is_returned' => true,
             'return_date' => now()->toDateString(),
         ]));
+    }
+
+    /**
+     * Why a purchase cannot be deleted right now, or null when it can. Deleting a
+     * receive takes its net quantity back out of stock, so it is refused if that
+     * stock has already been issued or sold (it would drive the count below zero).
+     * Call inside a transaction: the item row is locked while the stock is read.
+     */
+    public function receiveDeleteBlocker(ItemReceive $receive): ?string
+    {
+        $item = Item::withTrashed()->lockForUpdate()->find($receive->item_id);
+        $stock = $item ? $item->stock : 0;
+        $net = $receive->net_quantity;
+
+        return $net > $stock
+            ? __('a7.receive_delete_blocked', ['net' => $net, 'stock' => $stock])
+            : null;
+    }
+
+    /** Void the Accounting entry (and its return adjustments) a purchase/sale posted — used when that movement is trashed. */
+    public function voidLedgerEntry(string $source, int $sourceId): void
+    {
+        $original = AccountTransaction::allYears()->where('source_module', $source)->where('source_id', $sourceId)->first();
+        if (! $original) {
+            return;
+        }
+
+        AccountTransaction::allYears()->where('parent_transaction_id', $original->id)->get()->each->delete();
+        $original->delete();
+    }
+
+    /** Bring a voided Accounting entry (and its adjustments) back — used when the movement is restored. */
+    public function reviveLedgerEntry(string $source, int $sourceId): void
+    {
+        $original = AccountTransaction::onlyTrashed()->allYears()
+            ->where('source_module', $source)->where('source_id', $sourceId)->first();
+        if (! $original) {
+            return;
+        }
+
+        $original->restore();
+        AccountTransaction::onlyTrashed()->allYears()->where('parent_transaction_id', $original->id)->get()->each->restore();
     }
 
     /** The next formatted voucher number for a purchase or a sale, per an admin-configurable pattern (same IdPattern used for fee receipts). */

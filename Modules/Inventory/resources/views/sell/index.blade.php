@@ -1,81 +1,55 @@
 @extends('layouts.admin')
-@section('title', 'Sell items')
+@section('title', __('a7.sell_items'))
 
 @section('content')
-<div class="page-head"><h1>Sell items</h1></div>
+<x-ui.page-head :title="__('a7.sell_items')" :subtitle="__('a7.sell_sub')">
+    <x-ui.btn-add :href="route('inventory.sell.create')" :label="__('a7.sell_items')" can="inventory.sell" />
+</x-ui.page-head>
 
-<div class="card">
-    <h3 style="margin-top:0">Sell (stock-out by sale)</h3>
-    <form method="POST" action="{{ route('inventory.sell.store') }}">
-        @csrf
-        <div class="grid">
-            <div><label>Item</label>
-                <select name="item_id" required>
-                    <option value="">—</option>
-                    @foreach($items as $it)<option value="{{ $it->id }}">{{ $it->name }} ({{ $it->stock }} in stock)</option>@endforeach
-                </select></div>
-            <div><label>Store</label>
-                <select name="item_store_id">
-                    <option value="">—</option>
-                    @foreach($stores as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
-                </select></div>
-            <div><label>Sold to</label>
-                <select name="sold_to">
-                    <option value="">—</option>
-                    @foreach($users as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach
-                </select></div>
-            <div><label>— or — Walk-in buyer name</label><input type="text" name="buyer_name"></div>
-            <div><label>Walk-in buyer contact</label><input type="text" name="buyer_contact"></div>
-            <div><label>Quantity</label><input type="number" name="quantity" min="1" step="1" required></div>
-            <div><label>Unit price</label><input type="number" name="unit_price" min="0" step="0.01"></div>
-            <div><label>Sold on</label><input type="date" name="sold_on" value="{{ $today }}" required></div>
-            <div><label>Note</label><input type="text" name="note"></div>
-            <div style="display:flex;align-items:flex-end"><button class="btn">Sell</button></div>
-        </div>
-    </form>
-</div>
+<x-ui.table :paginator="$sells" search trash>
+    <x-slot:filters>
+        <x-form.select name="item_id" :options="$itemOptions" :value="request('item_id')" :placeholder="__('a7.all_items')" />
+        <x-form.input type="date" name="from" :value="request('from')" :title="__('ui.from_date')" />
+        <x-form.input type="date" name="to" :value="request('to')" :title="__('ui.to_date')" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('a7.voucher_item') }}</th>
+        <th>{{ __('a7.sold_to') }}</th>
+        <th class="col-num">{{ __('ui.quantity') }}</th>
+        <th class="col-num">{{ __('a7.unit_price') }}</th>
+        <th class="col-num">{{ __('ui.total') }}</th>
+        <th>{{ __('ui.date') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    <h3 style="margin-top:0">Recent sells</h3>
-    @if($recent->isEmpty())<div class="empty">{{ __('ui.no_records') }}</div>@else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>Item</th><th>Sold to</th><th>Qty</th><th>Unit price</th><th>Date</th><th></th></tr></thead>
-        <tbody>
-        @foreach($recent as $r)
-            <tr>
-                <td>
-                    <strong>{{ optional($r->item)->name }}</strong>
-                    @if($r->voucher_no)<div style="font-size:.78rem;color:#64748b">{{ $r->voucher_no }}</div>@endif
-                </td>
-                <td>{{ $r->buyerLabel() }}</td>
-                <td>
-                    {{ $r->quantity }}
-                    @if($r->returned_quantity > 0)
-                        <span style="font-size:.78rem;color:#b45309">({{ $r->returned_quantity }} returned)</span>
-                    @endif
-                </td>
-                <td>{{ number_format($r->unit_price, 2) }}</td>
-                <td>{{ optional($r->sold_on)->format('d M Y') }}</td>
-                <td style="white-space:nowrap">
-                    <a href="{{ route('inventory.sell.voucher', $r->id) }}" target="_blank" class="btn btn-sm btn-ghost">Voucher</a>
-                    @if($r->net_quantity > 0)
-                        <details style="display:inline-block">
-                            <summary class="btn btn-sm" style="display:inline-block;cursor:pointer">{{ __('ui.return') }}</summary>
-                            <form method="POST" action="{{ route('inventory.sell.adjust', $r->id) }}" style="margin-top:.4rem;display:flex;gap:.4rem;align-items:center">
-                                @csrf
-                                <input type="number" name="return_quantity" min="1" max="{{ $r->net_quantity }}" step="1" placeholder="Qty" style="width:70px" required>
-                                <input type="text" name="reason" placeholder="{{ __('ui.reason') }}" style="width:140px" required>
-                                <button class="btn btn-sm">{{ __('ui.save') }}</button>
-                            </form>
-                        </details>
-                    @endif
-                </td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
-</div>
+    @foreach($sells as $r)
+        <x-ui.tr :loop="$loop" :row="$r">
+            <td>
+                <div class="ui-cell-title">{{ $r->item?->name ?? '—' }}</div>
+                @if($r->voucher_no)<div class="ui-cell-sub">{{ $r->voucher_no }}</div>@endif
+            </td>
+            <td>{{ $r->buyerLabel() }}</td>
+            <td class="col-num">
+                {{ $r->quantity }}
+                @if($r->returned_quantity > 0)<div class="ui-cell-sub">{{ __('a7.n_returned', ['n' => $r->returned_quantity]) }}</div>@endif
+            </td>
+            <td class="col-num">{{ number_format((float) $r->unit_price, 2) }}</td>
+            <td class="col-num">{{ number_format((float) $r->quantity * (float) $r->unit_price, 2) }}</td>
+            <td>{{ $r->sold_on?->format('d M Y') }}</td>
+            <td class="ui-actions-cell">
+                <x-ui.row-actions
+                    :view="route('inventory.sell.show', $r)" view-can="inventory.view"
+                    :edit="route('inventory.sell.edit', $r)" edit-can="inventory.edit"
+                    :delete="route('inventory.sell.destroy', $r)" delete-can="inventory.delete"
+                    :restore="route('inventory.sell.restore', $r->id)"
+                    :force="route('inventory.sell.force', $r->id)"
+                    :trashed="$r->trashed()" :name="$r->voucher_no ?: $r->item?->name">
+                    @unless($r->trashed())
+                        <a href="{{ route('inventory.sell.voucher', $r) }}" target="_blank" rel="noopener" class="ui-act is-extra" title="{{ __('a7.voucher') }}" aria-label="{{ __('a7.voucher') }}"><i class="fa-solid fa-print" aria-hidden="true"></i><span>{{ __('a7.voucher') }}</span></a>
+                    @endunless
+                </x-ui.row-actions>
+            </td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

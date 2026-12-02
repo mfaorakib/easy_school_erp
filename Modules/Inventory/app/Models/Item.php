@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
 
 class Item extends Model
 {
@@ -16,9 +17,20 @@ class Item extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    protected static function booted(): void
+    {
+        // Names are unique among live items; bringing one back from the trash must not
+        // create a second item with a name that has since been re-used.
+        static::restoring(function (Item $item) {
+            if (static::query()->where('name', $item->name)->whereKeyNot($item->getKey())->exists()) {
+                throw ValidationException::withMessages(['restore' => __('a7.restore_name_taken', ['name' => $item->name])]);
+            }
+        });
+    }
+
     public function category(): BelongsTo
     {
-        return $this->belongsTo(ItemCategory::class, 'item_category_id');
+        return $this->belongsTo(ItemCategory::class, 'item_category_id')->withTrashed();
     }
 
     public function receives(): HasMany
