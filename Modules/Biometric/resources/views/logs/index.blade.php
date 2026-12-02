@@ -2,40 +2,33 @@
 @section('title', __('ui.logs'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.biometric_devices') }} — {{ __('ui.logs') }}</h1>
-    <a href="{{ route('biometric.devices.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
+<x-ui.page-head :title="__('ui.biometric_devices').' — '.__('ui.logs')" :subtitle="__('a8.logs_sub')" :back="route('biometric.devices.index')" />
 
-<div class="card">
-    <form method="GET" action="{{ route('biometric.logs.index') }}" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-        <select name="device_id" onchange="this.form.submit()">
-            <option value="">{{ __('ui.biometric_devices') }}: {{ __('ui.all') }}</option>
-            @foreach($devices as $d)<option value="{{ $d->id }}" {{ (string) $deviceId === (string) $d->id ? 'selected' : '' }}>{{ $d->name }}</option>@endforeach
-        </select>
-        <input type="date" name="date" value="{{ $date }}" onchange="this.form.submit()">
-    </form>
-</div>
+<x-ui.table :paginator="$logs" :search="__('a8.search_logs_ph')">
+    <x-slot:filters>
+        <x-form.select name="device_id" :options="$devices" :value="$deviceId" :placeholder="__('a8.all_devices')" />
+        <x-form.select name="status" :value="request('status')" :placeholder="__('a8.all_statuses')"
+                       :options="['applied' => __('ui.applied'), 'pending' => __('ui.pending')]" />
+        <x-form.input type="date" name="date" :value="$date" aria-label="{{ __('ui.date') }}" title="{{ __('ui.date') }}" />
+    </x-slot:filters>
+    <x-slot:head>
+        <th>{{ __('ui.biometric_devices') }}</th>
+        <th>Device User ID</th>
+        <th>{{ __('ui.name') }}</th>
+        <th>{{ __('ui.punch_time') }}</th>
+        <th>{{ __('ui.status') }}</th>
+        <th class="col-actions">{{ __('ui.actions') }}</th>
+    </x-slot:head>
 
-<div class="card">
-    @if($logs->isEmpty())
-        <div class="empty">{{ __('ui.no_records') }}</div>
-    @else
-    <div class="overflow-x-auto">
-    <table>
-        <thead><tr><th>{{ __('ui.biometric_devices') }}</th><th>Device User ID</th><th>{{ __('ui.name') }}</th><th>{{ __('ui.punch_time') }}</th><th>{{ __('ui.status') }}</th></tr></thead>
-        <tbody>
-        @foreach($logs as $log)
-            <tr>
-                <td>{{ $log->device->name ?? '—' }}</td>
-                <td><code>{{ $log->device_user_id }}</code></td>
-                <td>{{ $log->enrollable->full_name ?? __('ui.unmapped') }}</td>
-                <td>{{ $log->punch_time->format('Y-m-d H:i:s') }}</td>
-                <td><span class="badge">{{ $log->attendance_written_at ? __('ui.applied') : __('ui.pending') }}</span></td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    <div style="margin-top:1rem">{{ $logs->links() }}</div>
-    @endif
-</div>
+    @foreach($logs as $log)
+        <x-ui.tr :loop="$loop" :row="$log">
+            <td>{{ $log->device->name ?? '—' }}</td>
+            <td><code>{{ $log->device_user_id }}</code></td>
+            <td>{{ $log->enrollable->full_name ?? __('ui.unmapped') }}</td>
+            <td>{{ $log->punch_time->format('Y-m-d H:i:s') }}</td>
+            <td><x-ui.badge :tone="$log->attendance_written_at ? 'success' : 'warning'" :label="$log->attendance_written_at ? __('ui.applied') : __('ui.pending')" /></td>
+            <td class="ui-actions-cell"><x-ui.row-actions :view="route('biometric.logs.show', $log)" view-can="biometric.view" /></td>
+        </x-ui.tr>
+    @endforeach
+</x-ui.table>
 @endsection

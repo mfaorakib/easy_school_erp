@@ -43,9 +43,10 @@ class DeviceFormTest extends BiometricTestCase
 
     public function test_an_ipv6_address_is_accepted_and_stored(): void
     {
-        $this->post('/biometric/devices', $this->devicePost(['ip_address' => '2001:db8::8a2e:370:7334']))->assertSessionHasNoErrors();
+        // fd00::/8 is the IPv6 private (unique-local) range - a public 2001:db8:: address would be refused.
+        $this->post('/biometric/devices', $this->devicePost(['ip_address' => 'fd12:3456:789a::7334']))->assertSessionHasNoErrors();
 
-        $this->assertSame('2001:db8::8a2e:370:7334', BiometricDevice::firstOrFail()->ip_address);
+        $this->assertSame('fd12:3456:789a::7334', BiometricDevice::firstOrFail()->ip_address);
     }
 
     public function test_things_that_are_not_ip_addresses_are_rejected(): void
@@ -74,7 +75,7 @@ class DeviceFormTest extends BiometricTestCase
 
         // An unticked checkbox posts nothing, so the form sends a hidden 0 ahead of it.
         $html = $this->get("/biometric/devices/{$device->id}/edit")->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<input type="hidden" name="is_active" value="0">\s*<input type="checkbox" name="is_active" value="1"/', $html);
+        $this->assertMatchesRegularExpression('/<input type="hidden" name="is_active" value="0">\s*<input [^>]*type="checkbox" name="is_active" value="1"/', $html);
 
         $this->put("/biometric/devices/{$device->id}", $this->devicePost(['is_active' => '0']))->assertSessionHasNoErrors();
         $this->assertFalse($device->fresh()->is_active);
