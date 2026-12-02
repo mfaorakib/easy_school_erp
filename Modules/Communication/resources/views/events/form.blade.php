@@ -1,21 +1,15 @@
 @extends('layouts.admin')
-@section('title', 'Events')
+@section('title', __('ui.events'))
 
 @section('content')
-<div class="page-head"><h1>{{ $event->exists ? __('ui.edit') : __('ui.add') }} — Events</h1>
-    <a href="{{ route('communication.events.index') }}" class="btn btn-ghost">{{ __('ui.back') }}</a></div>
-<div class="card form-full">
-    <form method="POST" action="{{ $event->exists ? route('communication.events.update', $event) : route('communication.events.store') }}">
-        @csrf @if($event->exists) @method('PUT') @endif
-        <div class="grid">
-            <div><label>Title *</label><input name="title" value="{{ old('title', $event->title) }}" required></div>
-            <div><label>Location</label><input name="location" value="{{ old('location', $event->location) }}"></div>
-            <div><label>Start Date *</label><input name="start_date" type="date" value="{{ old('start_date', $event->start_date?->format('Y-m-d')) }}" required></div>
-            <div><label>End Date</label><input name="end_date" type="date" value="{{ old('end_date', $event->end_date?->format('Y-m-d')) }}"></div>
-        </div>
-        <div style="margin-top:1rem"><label>Description</label>
-            <textarea name="description" rows="4">{{ old('description', $event->description) }}</textarea></div>
-        <div style="margin-top:1.25rem"><button class="btn">{{ $event->exists ? __('ui.update') : __('ui.create') }}</button></div>
-    </form>
-</div>
+<x-ui.page-head :title="($event->exists ? __('ui.edit') : __('ui.add')).' — '.__('ui.events')" :back="route('communication.events.index')" />
+
+<x-form :action="$event->exists ? route('communication.events.update', $event) : route('communication.events.store')"
+        :method="$event->exists ? 'PUT' : 'POST'" :model="$event" :cancel="route('communication.events.index')">
+    <x-form.input name="title" :label="__('a9.title')" required maxlength="200" col="6" />
+    <x-form.input name="location" :label="__('ui.location')" maxlength="150" col="6" />
+    <x-form.input type="date" name="start_date" :label="__('a9.start_date')" required min="2000-01-01" max="2100-12-31" col="6" />
+    <x-form.input type="date" name="end_date" :label="__('a9.end_date')" min="2000-01-01" max="2100-12-31" col="6" />
+    <x-form.textarea name="description" :label="__('ui.description')" rows="4" maxlength="5000" />
+</x-form>
 @endsection

@@ -9,8 +9,12 @@ use Modules\Communication\Http\Controllers\NoticeController;
 
 Route::middleware('auth')->prefix('communication')->name('communication.')->group(function () {
     Route::get('board', [NoticeBoardController::class, 'index'])->name('board.index');
-    Route::resource('notices', NoticeController::class)->except('show')->parameters(['notices' => 'notice']);
-    Route::resource('events', EventController::class)->except('show')->parameters(['events' => 'event']);
+
+    Route::trashRoutes('notices', NoticeController::class, 'notices');
+    Route::resource('notices', NoticeController::class)->parameters(['notices' => 'notice']);
+
+    Route::trashRoutes('events', EventController::class, 'events');
+    Route::resource('events', EventController::class)->parameters(['events' => 'event']);
 
     // "Send message": push + bell messages to guardians / students / staff (free; no SMS gateway).
     Route::get('send', [BroadcastController::class, 'create'])->name('broadcasts.create');

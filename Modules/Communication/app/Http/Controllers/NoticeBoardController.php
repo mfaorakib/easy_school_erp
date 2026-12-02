@@ -30,7 +30,8 @@ class NoticeBoardController extends Controller implements HasMiddleware
             ->limit(30)
             ->get();
 
-        $events = Event::upcoming()->get();
+        // Paged, with its own page name so it never fights another list's ?page=.
+        $events = Event::upcoming()->paginate(10, ['*'], 'events_page')->withQueryString();
 
         return view('communication::board.index', compact('notices', 'events', 'role'));
     }
