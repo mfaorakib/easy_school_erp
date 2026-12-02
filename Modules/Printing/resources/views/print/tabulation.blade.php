@@ -1,4 +1,4 @@
-@extends('documents::print.layout', ['title' => 'Tabulation Sheet'])
+@extends('printing::print.layout', ['title' => 'Tabulation Sheet'])
 
 @section('print-styles')
     @page{size:A4 landscape;margin:10mm}

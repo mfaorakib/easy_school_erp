@@ -1,4 +1,4 @@
-@extends('documents::print.layout', ['title' => 'Marksheet'])
+@extends('printing::print.layout', ['title' => 'Marksheet'])
 
 @section('print-styles')
     .msheet{background:#fff;max-width:800px;margin:24px auto;padding:34px 40px;box-shadow:0 14px 36px -18px rgba(2,6,23,.35);

@@ -3,7 +3,6 @@
 namespace Modules\Printing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -11,6 +10,7 @@ use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Examination\Models\Exam;
 use Modules\Examination\Services\ExamRoutineService;
+use Modules\Printing\Support\PrintOutput;
 
 /**
  * The printable exam routine — the sheet that goes on the notice board.
@@ -30,9 +30,10 @@ class ExamRoutineController extends Controller implements HasMiddleware
     public function index()
     {
         return view('printing::routine', [
-            'exams' => Exam::with('type')->latest()->get(),
-            'classes' => SchoolClass::active()->orderBy('name')->get(),
-            'sections' => Section::active()->orderBy('name')->get(),
+            'exams' => Exam::with('type')->latest()->get()
+                ->mapWithKeys(fn ($e) => [$e->id => $e->name.($e->type?->name ? ' — '.$e->type->name : '')])->all(),
+            'classes' => SchoolClass::active()->orderBy('name')->pluck('name', 'id'),
+            'sections' => Section::active()->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -55,14 +56,8 @@ class ExamRoutineController extends Controller implements HasMiddleware
             ),
         ];
 
-        $rendered = view('printing::print.routine', compact('data'));
-
         // HTML is the default print path; ?format=pdf gives a file to email or
-        // archive (see BanglaPdf for why the print CSS is stripped first).
-        if ($request->get('format') === 'pdf') {
-            return BanglaPdf::stream($rendered->render(), 'exam-routine.pdf');
-        }
-
-        return $rendered;
+        // archive (see BanglaPdf).
+        return PrintOutput::respond($request, view('printing::print.routine', compact('data')), 'exam-routine.pdf');
     }
 }

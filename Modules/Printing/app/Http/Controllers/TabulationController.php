@@ -3,7 +3,6 @@
 namespace Modules\Printing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -11,6 +10,7 @@ use Modules\AcademicCore\Models\SchoolClass;
 use Modules\AcademicCore\Models\Section;
 use Modules\Examination\Models\Exam;
 use Modules\Printing\Services\PrintService;
+use Modules\Printing\Support\PrintOutput;
 
 class TabulationController extends Controller implements HasMiddleware
 {
@@ -24,9 +24,10 @@ class TabulationController extends Controller implements HasMiddleware
     public function index()
     {
         return view('printing::tabulation', [
-            'exams' => Exam::with('type')->latest()->get(),
-            'classes' => SchoolClass::active()->orderBy('name')->get(),
-            'sections' => Section::active()->orderBy('name')->get(),
+            'exams' => Exam::with('type')->latest()->get()
+                ->mapWithKeys(fn ($e) => [$e->id => $e->name.($e->type?->name ? ' — '.$e->type->name : '')])->all(),
+            'classes' => SchoolClass::active()->orderBy('name')->pluck('name', 'id'),
+            'sections' => Section::active()->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -44,14 +45,8 @@ class TabulationController extends Controller implements HasMiddleware
             (int) $request->section_id
         );
 
-        $rendered = view('printing::print.tabulation', compact('data'));
-
-        // HTML stays the default print path; ?format=pdf yields a real
-        // file for emailing or archiving (see BanglaPdf).
-        if ($request->get('format') === 'pdf') {
-            return BanglaPdf::stream($rendered->render(), 'tabulation.pdf', 'A4', 'L');
-        }
-
-        return $rendered;
+        // HTML stays the default print path; ?format=pdf yields a real file for
+        // emailing or archiving (see BanglaPdf). The grid is wide, so the file is landscape.
+        return PrintOutput::respond($request, view('printing::print.tabulation', compact('data')), 'tabulation.pdf', 'L');
     }
 }

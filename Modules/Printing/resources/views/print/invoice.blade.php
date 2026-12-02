@@ -1,4 +1,4 @@
-@extends('documents::print.layout', ['title' => 'Fee Statement'])
+@extends('printing::print.layout', ['title' => 'Fee Statement'])
 
 @section('print-styles')
     .inv{background:#fff;max-width:760px;margin:24px auto;padding:32px 40px;box-shadow:0 14px 36px -18px rgba(2,6,23,.35);

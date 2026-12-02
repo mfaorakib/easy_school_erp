@@ -1,4 +1,4 @@
-@extends('documents::print.layout', ['title' => 'Progress Card'])
+@extends('printing::print.layout', ['title' => 'Progress Card'])
 
 @section('print-styles')
     .pcard{background:#fff;max-width:640px;margin:24px auto;padding:32px 38px;box-shadow:0 14px 36px -18px rgba(2,6,23,.35);

@@ -25,7 +25,28 @@ class PrintService
 
     public function schoolName(): string
     {
-        return SiteSetting::current()->site_name ?: config('app.name');
+        return \App\Support\School::name();
+    }
+
+    /**
+     * Every student live in a class + section, in roll order - what "print the whole section"
+     * means. The pickers are paginated, so a page of ticks can never mean "everyone".
+     *
+     * @return list<int>
+     */
+    public function sectionStudentIds(int $classId, int $sectionId): array
+    {
+        return StudentRecord::live()
+            ->where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->orderBy('roll_no')
+            ->limit(300)
+            ->pluck('student_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     private function grade(float $obtained, float $full, bool $absent): array

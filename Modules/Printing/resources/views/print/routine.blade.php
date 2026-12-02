@@ -1,4 +1,4 @@
-@extends('documents::print.layout', ['title' => __('ui.exam_routine')])
+@extends('printing::print.layout', ['title' => __('ui.exam_routine')])
 
 @section('print-styles')
     @page{size:A4;margin:12mm}
