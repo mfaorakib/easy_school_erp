@@ -79,6 +79,9 @@
     @include('dashboard::partials.quick')
 </div>
 
+{{-- The user's pinned pages as one-tap chips (filled by the pins script; hidden when nothing is pinned). --}}
+<div class="pin-strip" data-pin-strip="chips" hidden></div>
+
 @include('partials.push-prompt')
 
 @include('dashboard::partials.onboarding')

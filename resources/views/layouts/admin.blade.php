@@ -19,6 +19,11 @@
             });
         }
     </script>
+    <script>
+        // Icon-rail preference (desktop sidebar collapsed to icons). Read here, before the first paint, so a
+        // collapsed menu does not flash open and then shrink. See partials/rail.blade.php.
+        try { if (localStorage.getItem('es:rail') === '1') document.documentElement.classList.add('es-rail'); } catch (e) {}
+    </script>
     <style>
         :root{
             --bg:#fbf8f1; --surface:#fffdf9; --surface-2:#f5efe2; --border:#eee3cf;
@@ -502,6 +507,8 @@
             .stat-grid{ grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }  /* two-up stat tiles on phones */
         }
     </style>
+    {{-- Icon rail styles live in <head> so a collapsed menu paints collapsed (see partials/rail-style.blade.php). --}}
+    @include('partials.rail-style')
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     {{-- Tailwind utilities, loaded AFTER the inline design system above so the
          mobile-responsive utility classes win same-specificity conflicts. --}}
@@ -521,6 +528,10 @@
     --}}
     @php($sidebarNav = app(\App\Support\SidebarNav::class))
     @php($navSections = $sidebarNav->orderedSections())
+    {{-- Pinned pages (favourites): read from the same SidebarNav instance, so the menu is only built once per page. --}}
+    @php($__menuPins = app()->makeWith(\App\Support\MenuPins::class, ['nav' => $sidebarNav]))
+    @php($__pinned = $__menuPins->pinned())
+    @php($__pinCurrent = $__menuPins->current())
     {{--
         data-turbo-permanent (id="esSidebar"): Turbo Drive matches elements by
         this id across navigations and keeps this exact DOM node instead of
@@ -535,10 +546,16 @@
              documents already carry, so a school that renames itself does not
              keep seeing the old name here. Links to the dashboard, which is
              what people expect of a sidebar's brand. --}}
-        <a href="{{ route('dashboard') }}" class="brand">
-            {{ \Modules\Builder\Models\SiteSetting::current()->site_name ?: config('app.name') }}
-            <small>{{ optional(\Modules\Foundation\Models\AcademicYear::current())->title }}</small>
-        </a>
+        <div class="brand-row">
+            <a href="{{ route('dashboard') }}" class="brand">
+                {{ \App\Support\School::name() }}
+                <small>{{ optional(\Modules\Foundation\Models\AcademicYear::current())->title }}</small>
+            </a>
+            {{-- Desktop only: collapse the sidebar to an icon rail (or expand it again). Driven by partials/rail.blade.php. --}}
+            <button type="button" class="rail-toggle" id="esRailToggle" aria-pressed="false" title="{{ __('rl.collapse') }}" aria-label="{{ __('rl.collapse') }}">
+                <i class="fa-solid fa-angles-left rail-ic-collapse" aria-hidden="true"></i><i class="fa-solid fa-angles-right rail-ic-expand" aria-hidden="true"></i>
+            </button>
+        </div>
         <a href="{{ route('dashboard') }}" class="nav-toplink {{ request()->routeIs('dashboard') ? 'active' : '' }}">
             <i class="acc-icon fa-solid fa-house" aria-hidden="true"></i>{{ __('ui.dashboard') }}
         </a>
@@ -548,6 +565,7 @@
             <button type="button" id="navSearchClear" hidden aria-label="{{ __('ui.clear') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div id="navNoResults" class="nav-no-results" hidden>{{ __('ui.no_menu_matches') }}</div>
+        @include('partials.sidebar-pins', ['pins' => $__pinned])
         @foreach($navSections as $section)
             @continue(empty($section['groups']))
             @continue($sidebarNav->isHiddenForCurrentUser($section['key']))
@@ -559,7 +577,7 @@
                     <span class="acc-title">@if(str_starts_with($section['icon'], 'fa-'))<i class="acc-icon {{ $section['icon'] }}" aria-hidden="true"></i>@else<span class="acc-icon" aria-hidden="true">{{ $section['icon'] }}</span>@endif{{ $section['label'] }}</span>
                     <i class="acc-caret fa-solid fa-chevron-right" aria-hidden="true"></i>
                 </button>
-                <div class="acc-panel">
+                <div class="acc-panel" data-title="{{ $section['label'] }}">
                     @if($__subgroups->count() > 1)
                         @foreach($__subgroups as $sub)
                             @php($__subActive = collect($sub['links'])->contains(fn ($l) => !empty($l[3] ?? false)))
@@ -598,6 +616,8 @@
             <div class="topbar-left">
                 <button class="hamburger" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
                 <div class="title" id="esPageTitle">@yield('title', 'Dashboard')</div>
+                {{-- Pin / unpin this page. Shown only on pages that are in the menu; driven by partials/pins.blade.php. --}}
+                <button type="button" class="pin-star" id="esPinBtn" hidden aria-pressed="false" title="{{ __('pn.pin') }}" aria-label="{{ __('pn.pin') }}"><i class="fa-regular fa-star" aria-hidden="true"></i></button>
             </div>
             <div class="userbox">
                 @include('partials.global-search-trigger')
@@ -670,7 +690,7 @@
                 </div>
             </div>
         </header>
-        <main class="content">
+        <main class="content"{!! $__pinCurrent ? ' data-pin-key="'.e($__pinCurrent['key']).'"' : '' !!}>
             @include('partials.toast-stack')
             @yield('content')
         </main>
@@ -678,6 +698,12 @@
 
     {{-- Top-bar search overlay (students, staff, menu pages) — see partials/global-search.blade.php. --}}
     @include('partials.global-search')
+
+    {{-- Pinned pages: star, sidebar block, dashboard chips, More list — see partials/pins.blade.php. --}}
+    @include('partials.pins', ['pins' => $__pinned])
+
+    {{-- Desktop icon rail: sidebar collapsed to icons with a flyout per section — see partials/rail.blade.php. --}}
+    @include('partials.rail')
 
     {{-- Phone navigation: bottom tab bar + the "More" page, instead of a drawer — see partials/mobile-tabbar.blade.php. --}}
     @include('partials.mobile-tabbar')

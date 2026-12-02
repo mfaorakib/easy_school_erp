@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MenuPinController;
 use App\Http\Controllers\MoreController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PickerSearchController;
@@ -49,6 +50,12 @@ Route::middleware('auth')->prefix('picker')->name('picker.')->group(function () 
 Route::middleware(['auth', 'throttle:120,1'])->group(function () {
     Route::get('search', GlobalSearchController::class)->name('search');
     Route::get('search/pages', [GlobalSearchController::class, 'pages'])->name('search.pages');
+});
+
+// Pinned menu pages (favourites): list + pin/unpin, per user.
+Route::middleware(['auth', 'throttle:120,1'])->prefix('pins')->name('pins.')->group(function () {
+    Route::get('/', [MenuPinController::class, 'index'])->name('index');
+    Route::post('toggle', [MenuPinController::class, 'toggle'])->name('toggle');
 });
 
 // Phone "More" page: the full menu as tappable cards (the phone has a bottom tab bar, not a drawer).
