@@ -17,7 +17,7 @@
             <i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV
         </a>
         <a href="{{ route($route, array_merge($__params, ['format' => 'excel'])) }}" class="user-menu-item">
-            <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel
+            <i class="fa-solid fa-file-excel" aria-hidden="true"></i> {{ __('ui.export_spreadsheet') }}
         </a>
         <a href="{{ route($route, array_merge($__params, ['format' => 'pdf'])) }}" class="user-menu-item">
             <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF

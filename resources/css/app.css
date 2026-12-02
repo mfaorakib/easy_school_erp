@@ -14,6 +14,7 @@
  */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css';
+@import './ui.css';
 
 /* Scan the root resources views, EVERY module's blade files, and the compiled
  * view cache — otherwise responsive utilities used in module views would be

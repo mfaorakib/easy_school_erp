@@ -2,7 +2,7 @@
 @section('title', __('ui.my_profile'))
 
 @section('content')
-<div class="page-head"><h1>{{ __('ui.my_profile') }}</h1></div>
+<x-ui.page-head :title="__('ui.my_profile')" />
 
 @include('partials.profile-form')
 @endsection

@@ -1,5 +1,6 @@
 import './bootstrap';
 import * as Turbo from '@hotwired/turbo';
+import './ui';
 
 window.Turbo = Turbo;
 

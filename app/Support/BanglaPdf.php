@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Http\Response;
+use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 
@@ -46,13 +47,25 @@ class BanglaPdf
             'margin_right' => 10,
         ];
 
-        // Deliberately NOT setting autoScriptToLang + autoLangToFont: with BOTH
-        // enabled mPDF switches Bengali runs to a font without Indic shaping and
-        // "রিফাত" renders as "িরফাত" (the vowel sign jumps in front) — isolated by
-        // testing each flag alone, where either one is harmless. mPDF's default
-        // font handles Bengali conjuncts correctly, so leave its choice alone.
-        // Registering the project's own kalpurush.ttf was also tried and mangles
-        // the same way; the browser print views keep using it, the PDF does not.
+        // autoScriptToLang + autoLangToFont make mPDF pick a Bengali-capable font
+        // (FreeSerif, bundled with mPDF) for every Bengali run. WITHOUT them the
+        // default DejaVu font has no Bengali glyphs at all and every Bengali name
+        // in a PDF is a row of empty boxes (checked by rendering the pages).
+        //
+        // An earlier version left both off because "রিফাত" came out as "িরফাত" and
+        // that looked like a vowel sign jumping to the wrong place - but that IS
+        // how Bengali is written: the i-kar (ি) is drawn to the LEFT of the
+        // consonant it follows in the text. The shaping is right; the boxes were not.
+        $config += ['autoScriptToLang' => true, 'autoLangToFont' => true];
+
+        // FreeSerif's own Bold / Bold-Italic files have NO Bengali glyphs, so bold Bengali
+        // (table headings, names, titles) came out as boxes even with the font chosen right.
+        // With no bold entry registered, mPDF thickens the regular face instead - real Bengali,
+        // slightly synthetic bold.
+        $fonts = (new FontVariables)->getDefaults()['fontdata'];
+        unset($fonts['freeserif']['B'], $fonts['freeserif']['BI']);
+        $config['fontdata'] = $fonts;
+
         $mpdf = new Mpdf($config);
 
         $mpdf->SetCreator(config('app.name'));

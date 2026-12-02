@@ -4,6 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'EasySchool ERP') — {{ config('app.name') }}</title>
+    {{-- Sign-in / password pages carry their own inline <style>. If Turbo (alive in an admin page that
+         has just logged out or lost its session) rendered one of them, that CSS would stay in <head>
+         and break the dashboard after the next login (QA L-1). "reload" makes Turbo do a normal full
+         page load for any visit to a page using this layout. --}}
+    <meta name="turbo-visit-control" content="reload">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <meta name="theme-color" content="#0d7d5e">
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}">

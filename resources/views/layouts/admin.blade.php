@@ -506,6 +506,37 @@
             .btn{ padding:.5rem .8rem; }
             .stat-grid{ grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }  /* two-up stat tiles on phones */
         }
+
+        /* ===== Phone shell (QA M-12) =====
+           The header must show the page title, "Staff Portal" must not wrap, and every
+           control is at least 44px to tap. Additive to the rules above. */
+        .theme-toggle[hidden]{ display:none; }   /* the author display rule above would otherwise beat [hidden] */
+        .staff-portal-link{ white-space:nowrap; display:inline-flex; align-items:center; gap:.4rem; flex-shrink:0; }
+        .user-menu-item.only-phone{ display:none; }
+        .logout-overlay{ position:fixed; inset:0; z-index:300; display:none; flex-direction:column; align-items:center; justify-content:center;
+                         gap:.8rem; background:rgba(15,23,20,.6); color:#fff; font-weight:600; backdrop-filter:blur(2px); }
+        body.is-logging-out .logout-overlay{ display:flex; }
+        .logout-overlay i{ font-size:1.8rem; }
+        @media (max-width: 900px){
+            .topbar-left{ flex:1 1 0; min-width:0; }
+            .topbar .title{ flex:1 1 auto; min-width:0; padding-inline-start:.6rem; border-inline-start-width:2px; }
+            .userbox{ flex:0 0 auto; }
+            .hamburger, .theme-toggle, .lang-toggle, .userbox-name{ min-width:44px; min-height:44px; justify-content:center; }
+            .hamburger{ padding:.25rem; margin-inline-end:.25rem; }
+            .staff-portal-link{ min-height:44px; min-width:44px; justify-content:center; padding:0 .6rem; }
+            .staff-portal-link .sp-label{ display:none; }
+            .btn, .btn-sm{ min-height:44px; }
+            input:not([type="checkbox"]):not([type="radio"]), select, textarea{ min-height:44px; }
+            .nav a, .nav-toplink, .acc-header, .nav-search input{ min-height:44px; }
+            .notif-mark-all{ min-height:44px; padding:0 .5rem; }
+            .user-menu-item{ min-height:44px; }
+        }
+        @media (max-width: 600px){
+            /* Theme + language move into the avatar menu so the title keeps its room. */
+            #themeToggle, #langMenu{ display:none; }
+            .user-menu-item.only-phone{ display:flex; }
+            .user-menu-panel{ min-width:min(260px, 86vw); }
+        }
     </style>
     {{-- Icon rail styles live in <head> so a collapsed menu paints collapsed (see partials/rail-style.blade.php). --}}
     @include('partials.rail-style')
@@ -515,8 +546,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body data-page-title="@yield('title', 'Dashboard')" data-back-label="{{ __('ui.back') }}"
+      data-ui="{{ json_encode(['search' => __('kit.search_ph'), 'none' => __('kit.no_results'), 'choose' => __('kit.choose'), 'more' => __('kit.keep_typing'), 'remove' => __('kit.remove'), 'cancel' => __('ui.cancel'), 'confirm' => __('kit.confirm_title'), 'confirm_ok' => __('ui.confirm'), 'sure' => __('kit.sure')], JSON_UNESCAPED_UNICODE) }}"
       data-edit-label="{{ __('ui.edit') }}" data-delete-label="{{ __('ui.delete') }}" data-actions-label="{{ __('ui.actions') }}"
-      data-user-photo-url="{{ auth()->user()->photoUrl() }}" data-user-initial="{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}">
+      data-user-photo-url="{{ auth()->user()->photoUrl() }}" data-user-initial="{{ \App\Support\School::initial(auth()->user()->name) }}">
     {{--
         Sidebar structure (which routes/links exist under which sub-group,
         and which sub-groups belong to which of the 10 umbrella sections) now
@@ -601,6 +633,8 @@
         @endforeach
     </aside>
     <div class="sidebar-overlay" onclick="document.body.classList.remove('nav-open')"></div>
+    {{-- Shown the moment "Log out" is pressed (QA L-2: signing out gave no feedback for a few seconds). --}}
+    <div class="logout-overlay" role="status" aria-live="polite"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>{{ __('a11.signing_out') }}</span></div>
 
     <div class="main">
         {{--
@@ -656,7 +690,7 @@
                     </div>
                 </div>
                 @if(\Modules\HumanResource\Models\Staff::where('user_id', auth()->id())->exists())
-                    <a href="{{ route('staffportal.dashboard') }}" title="{{ __('ui.staff_portal') }}" class="btn-ghost btn-sm" style="padding:.35rem .7rem;border:1px solid var(--border);border-radius:7px">{{ __('ui.staff_portal') }}</a>
+                    <a href="{{ route('staffportal.dashboard') }}" title="{{ __('ui.staff_portal') }}" aria-label="{{ __('ui.staff_portal') }}" class="btn btn-ghost btn-sm staff-portal-link"><i class="fa-solid fa-id-badge" aria-hidden="true"></i><span class="sp-label">{{ __('ui.staff_portal') }}</span></a>
                 @endif
                 <div class="userbox-divider"></div>
                 @php($__photoUrl = auth()->user()->photoUrl())
@@ -665,7 +699,7 @@
                         @if($__photoUrl)
                             <img class="avatar es-topbar-avatar" src="{{ $__photoUrl }}" alt="">
                         @else
-                            <span class="avatar es-topbar-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                            <span class="avatar es-topbar-avatar">{{ \App\Support\School::initial(auth()->user()->name) }}</span>
                         @endif
                         <span>{{ auth()->user()->name }}</span>
                         <i class="fa-solid fa-chevron-down user-menu-caret" aria-hidden="true"></i>
@@ -675,7 +709,7 @@
                             @if($__photoUrl)
                                 <img class="avatar es-topbar-avatar" src="{{ $__photoUrl }}" alt="">
                             @else
-                                <span class="avatar es-topbar-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                                <span class="avatar es-topbar-avatar">{{ \App\Support\School::initial(auth()->user()->name) }}</span>
                             @endif
                             <div class="user-menu-who">
                                 <strong>{{ auth()->user()->name }}</strong>
@@ -683,7 +717,14 @@
                             </div>
                         </div>
                         <a href="{{ route('profile.edit') }}" class="user-menu-item"><i class="fa-solid fa-user" aria-hidden="true"></i>{{ __('ui.my_profile') }}</a>
-                        <form method="POST" action="{{ route('logout') }}">@csrf
+                        {{-- Phones: theme + language live here (the topbar has no room for them). --}}
+                        <button type="button" class="user-menu-item only-phone" onclick="document.getElementById('themeToggle').click()"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i>{{ __('ui.toggle_theme') }}</button>
+                        @foreach($__locales as $__code => $__lang)
+                            <a href="{{ url('locale') }}/{{ $__code }}" class="user-menu-item only-phone {{ app()->getLocale() === $__code ? 'is-selected' : '' }}"><i class="fa-solid {{ app()->getLocale() === $__code ? 'fa-check' : 'fa-globe' }}" aria-hidden="true"></i>{{ $__lang['native'] }}</a>
+                        @endforeach
+                        {{-- data-turbo="false": a full page load, so the login page starts from a clean document (QA L-1)
+                             and the next person to sign in never inherits this one's permanent topbar. --}}
+                        <form method="POST" action="{{ route('logout') }}" data-turbo="false" data-logout>@csrf
                             <button type="submit" class="user-menu-item user-menu-item-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>{{ __('ui.log_out') }}</button>
                         </form>
                     </div>
@@ -1047,6 +1088,19 @@
                 }, 10000);
             }, true);
         })();
+
+        // Logging out: show the "Signing out…" cover straight away (the request itself can take
+        // a few seconds on a slow link) and ignore a second press. The form is a plain full-page
+        // POST (data-turbo="false"), so the browser then loads a clean login page.
+        document.addEventListener('submit', function (e) {
+            if (!e.target.matches || !e.target.matches('form[data-logout]')) return;
+            if (document.body.classList.contains('is-logging-out')) { e.preventDefault(); return; }
+            document.body.classList.add('is-logging-out');
+        });
+        window.addEventListener('pageshow', function (e) {
+            // Back button after logging out: don't leave the cover stuck on a restored page.
+            if (e.persisted) document.body.classList.remove('is-logging-out');
+        });
 
         // Type-ahead picker: turns a plain container into a searchable
         // "pick one record" control backed by the /picker/{students|staff}

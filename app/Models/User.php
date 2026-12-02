@@ -47,6 +47,25 @@ class User extends Authenticatable
         return $this->hasRole(Role::SuperAdmin->value);
     }
 
+    /**
+     * Where this person lands after signing in (and from the installed app's start URL):
+     * guardians and students their own portal; admins and super admins the school dashboard;
+     * every other staff member (teacher, accountant, librarian, receptionist, driver, any
+     * non-admin with a staff record) the staff portal; anyone else the dashboard.
+     */
+    public function homePath(): string
+    {
+        if ($this->hasAnyRole([Role::Parents->value, Role::Student->value])) {
+            return '/portal';
+        }
+
+        if ($this->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value])) {
+            return '/dashboard';
+        }
+
+        return \Modules\HumanResource\Models\Staff::where('user_id', $this->getKey())->exists() ? '/staff-portal' : '/dashboard';
+    }
+
     /** Absolute URL for the avatar, or null if none uploaded — the caller falls back to an initial-letter avatar in that case. */
     public function photoUrl(): ?string
     {

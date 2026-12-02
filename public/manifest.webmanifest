@@ -1,13 +1,18 @@
 {
+    "id": "/app",
     "name": "EasySchool ERP",
     "short_name": "EasySchool",
     "description": "School management ERP — academics, attendance, fees, exams, and more.",
+    "lang": "en",
+    "dir": "auto",
     "start_url": "/app",
     "scope": "/",
     "display": "standalone",
     "background_color": "#fbf8f1",
     "theme_color": "#0d7d5e",
     "orientation": "portrait-primary",
+    "categories": ["education", "productivity", "business"],
+    "prefer_related_applications": false,
     "icons": [
         { "src": "/icons/icon-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
         { "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
@@ -19,5 +24,35 @@
         { "src": "/icons/icon-384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
         { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
         { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        {
+            "name": "Dashboard",
+            "short_name": "Dashboard",
+            "description": "Open the dashboard (guardians and students land in their portal)",
+            "url": "/dashboard",
+            "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+        },
+        {
+            "name": "Staff Portal",
+            "short_name": "Staff Portal",
+            "description": "My attendance, leave and payslips",
+            "url": "/staff-portal",
+            "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+        },
+        {
+            "name": "Notice Board",
+            "short_name": "Notices",
+            "description": "Latest notices and events",
+            "url": "/communication/board",
+            "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+        },
+        {
+            "name": "My Profile",
+            "short_name": "Profile",
+            "description": "Update my details and password",
+            "url": "/profile",
+            "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+        }
     ]
 }

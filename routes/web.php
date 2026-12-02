@@ -8,7 +8,6 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PickerSearchController;
 use App\Http\Controllers\PushSubscriptionController;
 use Illuminate\Support\Facades\Route;
-use Modules\Access\Enums\Role;
 
 // The site root ('/') is the public website, served by the Builder module
 // (Modules\Builder\routes\web.php → PublicController@home).
@@ -27,12 +26,7 @@ Route::get('app', function () {
         return redirect()->route('login');
     }
 
-    return redirect()->to(
-        auth()->user()->hasAnyRole([
-            Role::Parents->value,
-            Role::Student->value,
-        ]) ? '/portal' : '/dashboard'
-    );
+    return redirect()->to(auth()->user()->homePath());
 })->name('app.home');
 
 // Language switcher (available to everyone).
